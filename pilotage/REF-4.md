@@ -15,6 +15,10 @@ statut: à venir
   et remplace les 29 existantes
 - [ ] Une base neuve créée par la migration et une base créée par
   `Base.metadata.create_all` ont le même schéma (test)
+- [ ] `Collection.parent_id` existe : parent facultatif, du même fonds, sans cycle
+  (test), selon `docs/developpeurs/structure-projet.md`
+- [ ] Les colonnes de collection retirées par `structure-projet.md` § 3 n'existent
+  plus dans le schéma, ni `doi_collection_nakala_parent`
 
 ### Élagage
 - [ ] Le renommage transactionnel est gardé ou retiré, décision écrite avec son usage

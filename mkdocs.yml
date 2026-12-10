@@ -78,6 +78,7 @@ exclude_docs: |
   developpeurs/moderation-future.md
   developpeurs/refondation.md
   developpeurs/decisions.md
+  developpeurs/structure-projet.md
 
 markdown_extensions:
   - admonition

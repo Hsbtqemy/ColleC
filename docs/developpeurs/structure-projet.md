@@ -1,0 +1,132 @@
+# Structure d'un projet : fonds, collections imbriquées, Nakala — note de cadrage
+
+> Ouverte le 2026-12-10 avec Hugo, pendant REF-3, à partir d'une question
+> d'apparence locale (huit colonnes de collection éditables nulle part).
+> **Statut : décisions prises, rien de codé.** Le schéma se fait dans REF-4
+> (migration de départ) ; la synchronisation avec Nakala dans un chantier à
+> part, après REF-4. Prime sur la section « Hiérarchie archivistique » de
+> `decisions.md`, qui décrivait un `parent_id` retiré à la refonte V0.9.0.
+
+## 1. Le besoin
+
+Le prochain usage réel est un **fonds de presse** : des journaux, des
+magazines et des revues, dont Por Favor, encore à numériser et à déposer.
+L'organisation de ce fonds (un titre, puis des années ou des contenants) se
+construit **dans ColleC**, puis se pousse vers Nakala. Les contenants physiques
+(caisses, chemises) sont des collections, comme les séries.
+
+ColleC ne connaît aujourd'hui qu'un niveau : un fonds, sa miroir, des
+collections libres à plat. Et il suppose « un fonds = une revue » : éditeur,
+périodicité et ISSN sont des colonnes du fonds (et, sans usage, de la
+collection).
+
+## 2. Ce que font les déposants sur Nakala
+
+Nakala est **plat** : une collection ne contient pas d'autre collection, mais
+une donnée peut appartenir à plusieurs collections. Toute hiérarchie y est une
+convention. Deux fonds publics d'autres déposants, mesurés le 2026-12-10
+(listes complètes des données, comparées) :
+
+- **Un arbre** (Archivo Armonía Somers, `10.34847/nkl.d8der2w4`) : fonds ›
+  série › sous-série, encodé dans les titres (« Archivo Armonía Somers / Obras,
+  Creaciones, Producciones – Entrevistas »), chaque donnée rattachée à toutes
+  ses collections ancêtres. Les séries sont entièrement incluses dans le fonds,
+  les sous-séries dans leur série — **sauf une** : la seule donnée d'une
+  sous-série manque dans sa série. C'est le risque d'une cohérence tenue à la
+  main.
+- **Des axes qui se croisent** (Archivo Julio Cortázar, `10.34847/nkl.dcfeojtz`) :
+  une donation et une caisse se recouvrent partiellement (32 données communes
+  sur 113 et 56) ; une chemise et une œuvre ont exactement le même contenu.
+  Ni arbre ni erreur : deux découpages du même fonds.
+
+Ces collections ne sont pas à gérer dans ColleC : elles disent quelles
+organisations le modèle doit permettre.
+
+## 3. Décisions
+
+| Question | Décision |
+|---|---|
+| Rôles | Le **fonds** dit la provenance. Une **collection** est un sous-ensemble : série, sous-série, titre de périodique, contenant, ensemble thématique. L'**item** est l'unité décrite (un numéro, une lettre, une photo). |
+| Imbrication | Une collection a **au plus un parent, facultatif**. Sans parent, elle est directement sous son fonds. Le parent appartient au même fonds (les transversales ne s'imbriquent qu'entre elles). Pas de cycle (contrôle applicatif) ; profondeur libre. |
+| Axes parallèles | Pas de mécanisme dédié : deux collections sœurs, et un item dans les deux. Un item appartient à autant de collections que nécessaire, dans plusieurs branches. |
+| Appartenance | **Seule l'appartenance directe est enregistrée.** L'appartenance aux ancêtres se **calcule** — à l'affichage, dans les comptes, aux exports, au push. Elle ne peut donc pas dériver. Conséquence assumée : un item ne peut pas être dans une sous-collection sans être dans son parent ; si c'est voulu, les deux sont sœurs. La miroir garde son invariant actuel (tout item de son fonds), cohérent avec ce calcul. |
+| Métadonnées | Pas d'héritage parent → enfant (principe 8, autonomie des items). L'identité d'une publication (titre de la revue, éditeur, périodicité, ISSN, lieu) vit **sur chaque item** — c'est ce que Nakala lit, et c'est la pratique observée. Une collection peut proposer des valeurs à la saisie ; elles s'écrivent sur l'item. |
+| Colonnes de périodique de la collection | **Retirées** dans la migration de départ : `titre_secondaire`, `editeur`, `lieu_edition`, `periodicite`, `issn`, `date_debut`, `date_fin`, `notes_internes` (aucune valeur dans les bases, aucun équivalent sur une collection Nakala, `description_interne` couvre les notes). Aussi `metadonnees` (vide) et `doi_collection_nakala_parent`, remplacé par le parent ColleC. |
+| Titres Nakala | **Libres.** À la création d'une collection, ColleC propose « Fonds / Série – Sous-série » calculé depuis l'arbre ; modifiable. |
+
+## 4. Pousser l'organisation vers Nakala
+
+La base locale est la référence (principe 1) ; Nakala en reçoit une
+projection à plat :
+
+- chaque collection ColleC déposée ↔ une collection Nakala (`doi_nakala`) ;
+  la miroir ↔ la collection Nakala du fonds ;
+- un item déposé appartient, sur Nakala, à ses collections directes **et à
+  tous leurs ancêtres**, plus la miroir.
+
+**Synchroniser** = comparer cet état voulu à l'état réel lu sur Nakala, puis
+montrer l'aperçu (principe 3) avant d'appliquer :
+
+- collections Nakala manquantes : créées ; titres changés : corrigés ;
+- rattachements manquants (dont ceux aux ancêtres) : appliqués, visibles dans
+  l'aperçu ;
+- **détachements** (un item déplacé dans ColleC) : **listés un par un, à
+  cocher** ;
+- collection Nakala vidée : **signalée, jamais supprimée**.
+
+Dry-run par défaut (le poste vise la production). Au dépôt d'un item, ses
+collections Nakala sont toutes données d'un coup (`collectionsIds`). Contraintes
+connues (`nakala-savoir-api.md`) : rattacher = `POST /datas/{id}/collections`,
+détacher = `DELETE /datas/{id}/collections` ; une collection ne passe pas en
+`public` tant qu'elle contient une donnée `pending`.
+
+**À vérifier sur apitest avant de coder** : rattacher et détacher une donnée
+**publiée** (les 178 numéros de Por Favor le sont).
+
+## 5. Rapatrier : Por Favor seulement
+
+Seul Por Favor est à reprendre pour l'instant : une collection Nakala plate et
+publique (`10.34847/nkl.716dhx95`, titre « Por Favor » en espagnol,
+description en français), 178 données qui n'appartiennent à rien d'autre.
+Dans le nouveau modèle, Por Favor devient **une collection du fonds de
+presse**, pas un fonds. La base actuelle se re-rapatrie (refondation, § 4) :
+créer le fonds de presse et la collection Por Favor (DOI `nkl.716dhx95`), puis
+rapatrier **vers cette collection**. Aujourd'hui, le rapatriement fait d'une
+collection Nakala un fonds et pose son DOI sur la miroir : il faut une cible
+« collection d'un fonds existant ». Le push suivant rattachera les numéros à la
+collection Nakala du fonds de presse.
+
+Reconstruire l'organisation d'un fonds déposé par d'autres n'est **pas** un
+objectif. Si un jour il le devient, l'inclusion des appartenances (toutes les
+données de B sont dans A) suffit à proposer l'arbre, même quand les titres ne
+l'encodent pas.
+
+## 6. Ce que ça change
+
+**REF-4 (migration de départ)** — schéma : `Collection.parent_id` (FK, même
+fonds, anti-cycle, suppression d'un parent : à trancher dans REF-4, refus tant
+qu'il a des enfants par défaut) ; retrait des colonnes du § 3.
+
+**Chantier suivant (à ouvrir)** :
+
+- services : ancêtres et descendants d'une collection, comptes directs / totaux ;
+- interface : arbre des collections sur la page du fonds, choix du parent,
+  titre Nakala proposé ;
+- dépôt : `collectionsIds` complets ; documents déjà déposés rattachés au lieu
+  d'être sautés ;
+- synchronisation de l'organisation avec aperçu (§ 4) ;
+- rapatriement vers une collection d'un fonds existant (§ 5) ;
+- import (assistant et profils) vers une collection, pas seulement le fonds.
+
+## 7. Questions ouvertes
+
+- Les colonnes de périodique du **fonds** (`editeur`, `lieu_edition`,
+  `periodicite`, `issn`) : un fonds de presse en contient plusieurs titres,
+  elles n'y ont plus de sens. Proposé : les retirer aussi dans REF-4 ; à
+  confirmer. `date_debut` / `date_fin` (période du fonds) restent.
+- Titres et descriptions **multilingues** : Nakala les accepte (Por Favor :
+  titre espagnol, description française ; d'autres fonds ont un titre en deux
+  langues), ColleC n'en garde qu'un. Rapatrier puis repousser perdrait l'autre
+  langue.
+- Convention de cote pour plusieurs titres dans un même fonds (la cote d'item
+  est unique par fonds) : un préfixe par titre ?

@@ -279,25 +279,12 @@ Les profils d'import déclarent une granularité source (`item` ou
 
 ## Hiérarchie archivistique
 
-Les collections peuvent être imbriquées via `Collection.parent_id`.
-Cas d'usage : fonds d'archives avec séries et sous-séries, éditeur
-avec plusieurs revues, bibliothèque avec sous-ensembles thématiques.
-
-Règles :
-
-- Collection racine : `parent_id = NULL`.
-- La cote reste unique globalement (pas de cote relative au parent).
-- Un item peut être rattaché à une collection à n'importe quel niveau
-  de l'arbre.
-- Pas d'héritage automatique des métadonnées parent → enfant
-  (cohérent avec le principe d'autonomie).
-- Pas de limite de profondeur dans le schéma. 2–3 niveaux attendus
-  en pratique.
-- Validation anti-cycle au niveau applicatif (listener SQLAlchemy
-  `before_flush` dans `models/collection.py` — SQLite ne supporte
-  pas les CHECK récursifs).
-- Cascade de suppression complet : parent → enfants → items des
-  enfants.
+**Révisée le 2026-12-10** : voir [`structure-projet.md`](structure-projet.md).
+Le `parent_id` d'avril 2026 a disparu à la refonte V0.9.0 ; il revient dans la
+migration de départ (REF-4) avec d'autres règles : parent facultatif et unique,
+dans le même fonds ; seule l'appartenance directe d'un item est enregistrée,
+celle aux ancêtres se calcule ; collections sœurs pour les découpages qui se
+croisent ; pas d'héritage de métadonnées (principe 8).
 
 En complément, certaines collections expriment aussi une hiérarchie
 **interne** dans la cote elle-même (exemple : fonds avec cote type

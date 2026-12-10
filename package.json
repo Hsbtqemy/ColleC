@@ -6,7 +6,10 @@
   "scripts": {
     "build:css": "tailwindcss -i ./src/archives_tool/web/static/css/input.css -o ./src/archives_tool/web/static/css/output.css",
     "watch:css": "tailwindcss -i ./src/archives_tool/web/static/css/input.css -o ./src/archives_tool/web/static/css/output.css --watch",
-    "vendor": "node scripts/vendor.mjs"
+    "vendor": "node scripts/vendor.mjs",
+    "journal": "pilote --days 240 --port 4125",
+    "verifier": "pilote verifier",
+    "arreter": "pilote arreter --port 4125"
   },
   "dependencies": {
     "@recogito/annotorious-openseadragon": "^2.7.0",
@@ -16,6 +19,7 @@
     "sortablejs": "^1.15.2"
   },
   "devDependencies": {
+    "pilote": "github:Hsbtqemy/pilote#5a7d465e8ab9b0d92a0416e754a3c62909ae7bd8",
     "tailwindcss": "^3.4.0"
   }
 }

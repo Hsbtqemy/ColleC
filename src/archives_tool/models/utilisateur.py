@@ -15,7 +15,7 @@ non lue (principe directeur n°6).
 `nom` est **unique** : c'est le roster de connexion (on sélectionne par
 nom au login ; deux homonymes prêteraient à confusion). Distinct de la
 chaîne d'audit libre `cree_par`/`modifie_par` (décision « Identité
-simplifiée » du CLAUDE.md) — la table est le référentiel des comptes,
+simplifiée » de `docs/developpeurs/decisions.md`) — la table est le référentiel des comptes,
 pas une contrainte sur les champs de traçabilité.
 
 ⚠ Deux décisions à acter **avant le branchement de la Phase 2** (login /

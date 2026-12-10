@@ -446,3 +446,134 @@ def test_classif_sentinelles_ignorees_dans_groupby(tmp_path: Path) -> None:
     # Chaque cote a une seule valeur réelle ("Numero N"), les sentinelles
     # sont normalisées en null avant le groupby → classif par-item.
     assert stats["Titre"]["classif"] == "par-item"
+
+
+# ---------------------------------------------------------------------------
+# REF-2 : lecture sans pandas (csv + openpyxl)
+# ---------------------------------------------------------------------------
+
+
+def _profil_pour(tmp_path: Path, nom_tableur: str, extra: str = "") -> Path:
+    yml = tmp_path / "p.yaml"
+    yml.write_text(
+        "version_profil: 2\n"
+        'fonds:\n  cote: "X"\n  titre: "T"\n'
+        f'tableur:\n  chemin: "{nom_tableur}"\n{extra}'
+        'mapping:\n  cote: "Cote"\n',
+        encoding="utf-8",
+    )
+    return yml
+
+
+def test_xlsx_rendu_texte_des_cellules(tmp_path: Path) -> None:
+    """Les cellules xlsx sont rendues en texte comme le faisait pandas :
+    entier stocké en flottant sans `.0`, date en `AAAA-MM-JJ HH:MM:SS`,
+    booléen `True`, cellule d'erreur et « NA » nuls, en-tête vide
+    `Unnamed: N`, en-tête répété suffixé `.1`. La ligne vide du milieu
+    reste (numérotation du rapport), la ligne vide finale part."""
+    import datetime as dt
+
+    import openpyxl
+
+    wb = openpyxl.Workbook()
+    ws = wb.active
+    ws.append(["Cote", "N", "Date", "Bool", "Texte", None, "Cote"])
+    ws.append(["X1", 1.0, dt.datetime(1923, 5, 1), True, "NA", "z", "d"])
+    ws.append([None] * 7)
+    ws.append(["X2", 1.5, "vers 1924", False, "#N/A", None, None])
+    ws["A6"] = ""
+    wb.save(tmp_path / "t.xlsx")
+
+    yml = _profil_pour(tmp_path, "t.xlsx")
+    lignes = lire_tableur(charger_profil(yml), yml)
+    assert len(lignes) == 3
+    assert lignes[0] == {
+        "Cote": "X1",
+        "N": "1",
+        "Date": "1923-05-01 00:00:00",
+        "Bool": "True",
+        "Texte": None,
+        "Unnamed: 5": "z",
+        "Cote.1": "d",
+    }
+    assert all(v is None for v in lignes[1].values())
+    assert lignes[2]["N"] == "1.5"
+    assert lignes[2]["Date"] == "vers 1924"
+    assert lignes[2]["Texte"] is None  # cellule d'erreur #N/A
+
+
+def test_xlsx_feuille_et_ligne_entete(tmp_path: Path) -> None:
+    import openpyxl
+
+    wb = openpyxl.Workbook()
+    wb.active.append(["autre feuille"])
+    ws = wb.create_sheet("Inventaire")
+    ws.append(["Inventaire du fonds"])
+    ws.append(["Cote", "Titre"])
+    ws.append(["(aide)", "(aide)"])
+    ws.append(["X1", "Premier"])
+    wb.save(tmp_path / "t.xlsx")
+
+    yml = _profil_pour(
+        tmp_path,
+        "t.xlsx",
+        '  feuille: "Inventaire"\n  ligne_entete: 2\n  lignes_ignorer_apres_entete: 1\n',
+    )
+    assert lire_tableur(charger_profil(yml), yml) == [
+        {"Cote": "X1", "Titre": "Premier"}
+    ]
+
+
+def test_xlsx_feuille_absente(tmp_path: Path) -> None:
+    import openpyxl
+
+    openpyxl.Workbook().save(tmp_path / "t.xlsx")
+    yml = _profil_pour(tmp_path, "t.xlsx", '  feuille: "Nope"\n')
+    with pytest.raises(LectureTableurErreur, match="Feuille 'Nope' absente"):
+        lire_tableur(charger_profil(yml), yml)
+
+
+def test_xls_refuse_avec_consigne(tmp_path: Path) -> None:
+    """openpyxl ne lit pas le .xls : le message dit quoi faire."""
+    (tmp_path / "t.xls").write_bytes(b"\xd0\xcf\x11\xe0")
+    with pytest.raises(
+        LectureTableurErreur, match=r"enregistrer le classeur en \.xlsx"
+    ):
+        lire_entetes_tableur(tmp_path / "t.xls")
+
+
+def test_csv_separateur_final_ne_decale_pas_les_colonnes(tmp_path: Path) -> None:
+    """Un `;` en fin de ligne de données (et pas d'en-tête) ne décale
+    plus les colonnes — pandas prenait alors la cote pour un index."""
+    (tmp_path / "t.csv").write_text("Cote;A\nX1;a;\nX2;b;\n", encoding="utf-8")
+    yml = _profil_pour(tmp_path, "t.csv")
+    assert lire_tableur(charger_profil(yml), yml) == [
+        {"Cote": "X1", "A": "a"},
+        {"Cote": "X2", "A": "b"},
+    ]
+
+
+def test_csv_champs_en_trop_leve(tmp_path: Path) -> None:
+    (tmp_path / "t.csv").write_text("Cote;A\nX1;a;perdu\n", encoding="utf-8")
+    yml = _profil_pour(tmp_path, "t.csv")
+    with pytest.raises(LectureTableurErreur, match="3 champs pour 2 colonnes"):
+        lire_tableur(charger_profil(yml), yml)
+
+
+def test_csv_valeurs_na_heritees_et_bom(tmp_path: Path) -> None:
+    """BOM UTF-8 retiré du premier en-tête ; « NA », « NULL », « #N/A »
+    nuls (liste héritée de pandas), « NA » entouré d'espaces conservé ;
+    lignes entièrement vides sautées, ligne de séparateurs gardée."""
+    (tmp_path / "t.csv").write_text(
+        "﻿Cote;A\nX1;NA\n\nX2;NULL\nX3;#N/A\nX4; NA \n;\n", encoding="utf-8"
+    )
+    yml = _profil_pour(tmp_path, "t.csv")
+    lignes = lire_tableur(charger_profil(yml), yml)
+    assert [ligne["A"] for ligne in lignes] == [None, None, None, "NA", None]
+    assert lignes[-1] == {"Cote": None, "A": None}
+
+
+def test_entetes_doubles_et_vides(tmp_path: Path) -> None:
+    csv = tmp_path / "t.csv"
+    csv.write_text("Cote;A;A;;A.1\nX1;1;2;3;4\n", encoding="utf-8")
+    assert lire_entetes_tableur(csv) == ["Cote", "A", "A.2", "Unnamed: 3", "A.1"]

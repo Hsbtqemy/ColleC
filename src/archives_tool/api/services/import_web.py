@@ -121,7 +121,7 @@ def _chemin_tableur_absolu(session: SessionImport) -> Path | None:
     par `attacher_tableur` sous la forme `session_<id>.<ext>` — toujours
     relatif et sans `..`. Mais ce helper est consomme par
     `abandonner_session_import` qui fait `unlink()` et par
-    `composer_profil` qui passe le chemin a pandas. Si la valeur DB est
+    `composer_profil` qui passe le chemin au lecteur de tableur. Si la valeur DB est
     malformee (faille ailleurs, edition manuelle admin), un chemin
     absolu ou contenant `..` pourrait sortir de RACINE_IMPORT_TMP →
     suppression d'un fichier systeme, ou parsing de contenu hors
@@ -194,7 +194,7 @@ def attacher_tableur(
     if ext not in EXTENSIONS_TABLEUR:
         raise TableurInvalide(
             f"Format non supporté ({ext or 'sans extension'}). "
-            "Formats acceptés : xlsx, xls, csv, tsv."
+            "Formats acceptés : xlsx, csv, tsv (un .xls s'enregistre en .xlsx)."
         )
     if len(contenu) > TAILLE_MAX_TABLEUR:
         raise TableurInvalide(
@@ -211,10 +211,10 @@ def attacher_tableur(
     # nominal. `analyser_colonnes_tableur` liste les colonnes dans son
     # dict de stats (ordre garanti depuis Python 3.7) — on en dérive
     # `colonnes_detectees` au lieu d'un second `lire_entetes_tableur`
-    # à `nrows=1`. Sur PF (7466 lignes), économise ~1s d'upload.
+    # à la seule ligne d'en-tête. Sur PF (7466 lignes), économise ~1s d'upload.
     #
     # Fallback : si l'analyse échoue (cas dégradé — fichier exotique
-    # qui plante pandas sur le full read mais que l'entête lit OK), on
+    # qui plante la lecture complète mais que l'entête lit OK), on
     # retombe sur `lire_colonnes_tableur` pour préserver la robustesse.
     # L'utilisateur n'aura pas les stats d'échantillonnage à l'étape
     # mapping mais le wizard reste fonctionnel.

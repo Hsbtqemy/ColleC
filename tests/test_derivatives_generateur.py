@@ -344,3 +344,40 @@ def test_nettoyer_dry_run_n_efface_pas(session: Session, tmp_path: Path) -> None
     )
     assert rap.nb_nettoyes == 1
     assert (cible / "vignette" / "01.jpg").exists()
+
+
+def _ecrire_pdf(chemin: Path, pages: list[tuple[int, int, int]]) -> None:
+    """PDF de N pages de 2 × 1,5 pouces (200 × 150 px à 100 dpi), une
+    couleur unie par page."""
+    chemin.parent.mkdir(parents=True, exist_ok=True)
+    images = [Image.new("RGB", (200, 150), color=c) for c in pages]
+    images[0].save(chemin, resolution=100, save_all=True, append_images=images[1:])
+
+
+def test_pdf_premiere_page_a_200_dpi(session: Session, tmp_path: Path) -> None:
+    """REF-2 : le dérivé d'un PDF est sa première page rendue à 200 dpi
+    par pypdfium2 ; la source n'est pas verrouillée ensuite (Windows)."""
+    src = tmp_path / "src"
+    cible = tmp_path / "cible"
+    cible.mkdir()
+    _setup(session, src, ["scan.png"])
+    f = session.scalar(select(Fichier))
+    f.chemin_relatif = f.nom_fichier = "scan.pdf"
+    session.commit()
+    _ecrire_pdf(src / "scan.pdf", [(200, 30, 30), (30, 30, 200)])
+
+    rap = generer_derives(
+        session,
+        perimetre=Perimetre(fonds_cote="HK"),
+        racines={"src": src, "miniatures": cible},
+    )
+    assert rap.nb_generes == 1, rap
+    f = session.scalar(select(Fichier))
+    # 2 × 1,5 pouces à 200 dpi.
+    assert (f.largeur_px, f.hauteur_px) == (400, 300)
+    with Image.open(cible / "apercu" / "scan.jpg") as a:
+        assert a.size == (400, 300)
+        r, g, b = a.convert("RGB").getpixel((200, 150))
+    # Première page (rouge), pas la seconde (bleue).
+    assert r > 150 and b < 80
+    (src / "scan.pdf").unlink()

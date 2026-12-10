@@ -272,14 +272,14 @@ terrain).
 Recadré **text-first** (2026-06-17, cf. `ocr-module-future.md` révision en
 tête). Voie dominante = **extraction de couche texte**, pas OCR-moteur.
 
-- **A — Indexation texte** : `PyMuPDF` (déjà dépendance) extrait
+- **A — Indexation texte** : `pdfplumber` (PyMuPDF retiré par REF-2) extrait
   `texte_brut` par page des PDF à couche texte → modèle `OcrPage` +
   migration → colonne FTS `ocr_text` (réconciliée avec
   `description_externe`) → recherche FTS5. **Zéro ML / ALTO / outil
   externe** ; validable tout de suite sur le corpus PF (PDF à couche
   texte, disponibles en local comme simili).
 - **B — Crop pour illustrer** : recherche → région → crop net (coords
-  PyMuPDF + primitive de crop serveur + Annotorious + IIIF region). Pattern
+  pdfplumber + primitive de crop serveur (rendu pypdfium2) + Annotorious + IIIF region). Pattern
   emprunté à BD_ditor (`region_crop_png`).
 - **Backfill** des notices PF importées (rafraîchir pour enrichir ; piège :
   `rafraichir` ne re-synchronise pas les fichiers).

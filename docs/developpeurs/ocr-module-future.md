@@ -10,6 +10,18 @@
 
     Tenue à jour au fil des sessions. Pas une référence utilisateur.
 
+## Révision — pile PDF sans PyMuPDF (REF-2, 2026-12-10)
+
+!!! note "Pile PDF retenue"
+    PyMuPDF (AGPL) a quitté les dépendances avec REF-2
+    (`refondation.md` § 4). La voie *text-first* ci-dessous tient
+    telle quelle sur la pile retenue par BéDéditeur
+    (`BD_ditor/docs/import-pdf-et-ocr.md`) : **pdfplumber** (MIT)
+    extrait le texte et les mots avec leurs boîtes, **pypdfium2**
+    (Apache-2.0 / BSD-3, déjà dépendance pour les dérivés) rend les
+    pages et les régions à recadrer. pdfplumber entrera dans les
+    dépendances avec le chantier OCR, pas avant.
+
 ## Révision — recadrage *text-first* (2026-06-17)
 
 !!! note "Cette révision PRIME sur le corps ci-dessous"
@@ -31,7 +43,7 @@ catalogage + Nakala).
 
 **Voie dominante = extraction de couche texte, pas OCR.** La majorité du
 corpus visé est en **PDF avec couche texte** (validé sur PF, ~2000-2500
-car/page) → **PyMuPDF** (déjà dépendance) extrait `texte_brut` par page
+car/page) → **pdfplumber** extrait `texte_brut` par page
 **et** les coordonnées mot — zéro ML, zéro outil externe, zéro ALTO.
 L'OCR « moteur » ne sert qu'aux **rares corpus image** (El País), via un
 moteur **externe** (Tesseract/ABBYY) → texte/ALTO ingéré.
@@ -40,7 +52,7 @@ moteur **externe** (Tesseract/ABBYY) → texte/ALTO ingéré.
 unique » à **format d'export optionnel** (interop Mirador / portail
 public futur / archivage), au même rang que Dublin Core — cohérent avec
 « stocker relationnel, sérialiser aux frontières ». Plusieurs
-**adaptateurs d'ENTRÉE** (PyMuPDF dominant ; parseur ALTO pour le cas
+**adaptateurs d'ENTRÉE** (pdfplumber dominant ; parseur ALTO pour le cas
 image-OCRisé), pas un format imposé.
 
 **Source de vérité = la DB ColleC** (principe n°1). `OcrPage.texte_brut`
@@ -58,7 +70,7 @@ chantier « télécharger le binaire » (la reconstruction d'URL
 `vers_data` existe déjà ; manque le `GET` + extraction).
 
 **Crop-pour-illustrer = secondaire, SANS segmentation.** Servi par les
-coords (PyMuPDF) + une primitive de crop serveur + Annotorious (déjà
+coords (pdfplumber) + une primitive de crop serveur (rendu pypdfium2) + Annotorious (déjà
 là) + IIIF region crop. Pas de détection automatique de zones (ça, c'est
 BD_ditor).
 
@@ -73,7 +85,7 @@ noyer le titre sous l'OCR.
 
 ### Phase A minimale (text-first, faisable sur le réel *maintenant*)
 
-PDF à couche texte (PF, simili D:) → **PyMuPDF** extrait `texte_brut`
+PDF à couche texte (PF, simili D:) → **pdfplumber** extrait `texte_brut`
 par page → modèle `OcrPage` + migration → colonne FTS `ocr_text`
 (+ `description_externe` réconcilié dans le même index) → recherche
 FTS5. **Aucun ML, ALTO, outil externe ni serveur.** Suites : crop-région
@@ -120,7 +132,7 @@ sur `Fichier`.
 
 > **⚠ Superseded — révision 2026-06-17 (voir en tête).** ALTO passe de
 > *format pivot d'entrée* à *format d'export optionnel*. La voie d'entrée
-> dominante est désormais l'extraction de couche texte (**PyMuPDF**) ; un
+> dominante est désormais l'extraction de couche texte (**pdfplumber**) ; un
 > parseur ALTO reste un adaptateur d'entrée pour le seul cas image-OCRisé.
 > Le contenu ci-dessous reste valable pour **décrire ALTO** et son usage en
 > **export** / interop.

@@ -6,7 +6,7 @@ valider la valeur DB. Si compromise (faille SQL injection ailleurs,
 edition manuelle), un chemin absolu ou contenant `..` :
 - via `abandonner_session_import` → `chemin.unlink()` sur fichier
   systeme (suppression !).
-- via `composer_profil` → pandas parse contenu hors racine.
+- via `composer_profil` → le lecteur de tableur parse un contenu hors racine.
 
 Fix : valider_chemin_relatif (rejette `..` et absolu) +
 is_relative_to apres resolve. Pattern identique a derives.py /

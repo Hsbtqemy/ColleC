@@ -6,7 +6,7 @@ fichier source :
 - **vignette** — côté long 300 px ;
 - **aperçu** — côté long 1 200 px.
 
-Lecture via Pillow (formats raster) ou PyMuPDF (PDF, première page
+Lecture via Pillow (formats raster) ou pypdfium2 (PDF, première page
 rasterisée à 200 dpi). Les TIFF multi-pages sont rendus sur leur
 première frame (comportement par défaut de Pillow).
 
@@ -85,7 +85,7 @@ rien automatiquement.
 | ------------- | ------------------------------------------------------- |
 | PNG, JPEG     | Pillow direct.                                          |
 | TIFF          | Pillow, première frame.                                 |
-| PDF           | PyMuPDF rend la première page à 200 dpi.                |
+| PDF           | pypdfium2 rend la première page à 200 dpi.              |
 | RGBA          | Composé sur fond blanc avant la conversion JPEG.        |
 | L, P, CMYK    | `convert("RGB")` standard de Pillow.                    |
 

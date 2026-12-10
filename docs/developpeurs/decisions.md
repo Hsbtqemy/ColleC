@@ -312,7 +312,7 @@ item individuel.
 
 Les tableurs sources utilisent des sentinelles variées pour
 représenter l'absence de valeur : `"none"`, `"n/a"`, `"s.d."`, chaîne
-vide, NaN pandas.
+vide, `NaN`.
 
 Les profils d'import déclareront une liste `valeurs_nulles`
 configurable. Ces valeurs sont converties en `NULL` avant toute autre

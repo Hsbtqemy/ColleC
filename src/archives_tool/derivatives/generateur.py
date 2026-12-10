@@ -1,6 +1,6 @@
 """Génération et nettoyage des dérivés.
 
-Lecture via Pillow (formats raster) ou PyMuPDF (PDF, première page).
+Lecture via Pillow (formats raster) ou pypdfium2 (PDF, première page).
 Sortie : JPEG qualité 85, recadré au côté long demandé via
 `Image.thumbnail` (préserve le ratio).
 """
@@ -42,20 +42,38 @@ def _ouvrir_image(chemin: Path) -> Image.Image:
     Pillow garde le fichier ouvert jusqu'à `load()` ; le retour ici
     fait `load()` puis `copy()` pour garantir qu'aucun lock ne traîne
     (essentiel sous Windows pour permettre rename/delete ultérieurs).
-    Les PDF passent par PyMuPDF, première page rasterisée.
+    Les PDF passent par pypdfium2, première page rasterisée.
     """
     if chemin.suffix.lower() == ".pdf":
-        import fitz  # gros module, import paresseux.
-
-        with fitz.open(chemin) as doc:
-            if doc.page_count == 0:
-                raise ValueError("PDF sans page.")
-            page = doc.load_page(0)
-            pix = page.get_pixmap(dpi=DPI_PDF)
-            return Image.frombytes("RGB", (pix.width, pix.height), pix.samples)
+        return _rendre_premiere_page_pdf(chemin)
     with Image.open(chemin) as fichier_ouvert:
         fichier_ouvert.load()
         return fichier_ouvert.copy()
+
+
+def _rendre_premiere_page_pdf(chemin: Path) -> Image.Image:
+    """Rend la première page du PDF à `DPI_PDF` (rotation de page comprise).
+
+    Le PDF est refermé avant le retour : l'image est copiée hors du
+    tampon de PDFium, et aucun verrou ne reste sur le fichier.
+    """
+    import pypdfium2 as pdfium  # import paresseux : bibliothèque native.
+
+    pdf = pdfium.PdfDocument(chemin)
+    try:
+        if len(pdf) == 0:
+            raise ValueError("PDF sans page.")
+        page = pdf[0]
+        try:
+            bitmap = page.render(scale=DPI_PDF / 72)
+            try:
+                return bitmap.to_pil().copy()
+            finally:
+                bitmap.close()
+        finally:
+            page.close()
+    finally:
+        pdf.close()
 
 
 def _convertir_rgb(img: Image.Image) -> Image.Image:

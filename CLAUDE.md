@@ -76,7 +76,7 @@ sections. Une case ailleurs est invisible.
 - **Identifiants** (Nakala, ShareDocs) : jamais sur disque, jamais en config, jamais
   dans les logs ni renvoyés au client.
 - **Licence MIT.** Pas de dépendance dont la licence s'imposerait au projet (GPL,
-  AGPL) ; PyMuPDF (AGPL) est en cours de remplacement (REF-2). Pas de code copié
+  AGPL) ; PyMuPDF (AGPL) a été retiré pour cette raison (REF-2). Pas de code copié
   depuis une source à licence incompatible (ex. scripts MSHB en CC BY-NC-SA) :
   réimplémenter à partir des faits.
 - **Nouvelle dépendance** : la justifier dans le message de commit et la documenter.

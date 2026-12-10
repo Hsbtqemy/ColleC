@@ -1,26 +1,34 @@
-"""Lecture d'un tableur (CSV ou Excel) selon un profil d'import.
+"""Lecture d'un tableur (CSV ou xlsx) selon un profil d'import.
 
 Retourne une liste de dictionnaires `{nom_colonne: valeur}`. Les
 valeurs sont déjà normalisées :
 - chaînes strip + NFC ;
 - sentinelles de `profil.tableur.valeurs_nulles` → `None` ;
-- NaN pandas → `None`.
+- cellules vides, cellules d'erreur Excel et valeurs de
+  :data:`_VALEURS_NA_HERITEES` → `None`.
 
-Les types ne sont pas inférés : toutes les cellules sont lues en
-`dtype=str` pour préserver les dates archivistiques incertaines
+Les types ne sont pas inférés : toutes les cellules sont lues comme
+du texte pour préserver les dates archivistiques incertaines
 (« s.d. », « vers 1923 ») telles quelles. Le mapping en aval se
 chargera de l'interprétation.
+
+Lecture par le module `csv` et openpyxl (REF-2 : pandas retiré). Le
+lecteur reproduit les conventions de pandas sur lesquelles reposent
+les imports existants (noms `Unnamed: N`, suffixes `.1`, valeurs NA,
+rendu texte des nombres Excel) ; elles sont nommées ici pour pouvoir
+être revues en connaissance de cause.
 """
 
 from __future__ import annotations
 
+import csv
+import io
 import re
 import unicodedata
-from collections import Counter
+import zipfile
+from collections import Counter, defaultdict
 from pathlib import Path
 from typing import Any
-
-import pandas as pd
 
 from archives_tool.profils.generateur import PATTERN_COTE
 from archives_tool.profils.schema import Profil
@@ -30,8 +38,41 @@ class LectureTableurErreur(Exception):
     """Erreur de lecture du tableur (fichier absent, feuille manquante, ...)."""
 
 
-# Extensions de tableur reconnues par le lecteur.
-EXTENSIONS_TABLEUR: frozenset[str] = frozenset({".xlsx", ".xls", ".csv", ".tsv"})
+# Extensions de tableur reconnues par le lecteur. Le `.xls` (Excel
+# 97-2003) n'en fait pas partie : openpyxl ne le lit pas.
+EXTENSIONS_TABLEUR: frozenset[str] = frozenset({".xlsx", ".csv", ".tsv"})
+
+_MESSAGE_XLS = (
+    "Le format .xls (Excel 97-2003) n'est pas lu : enregistrer le classeur en .xlsx."
+)
+
+# Valeurs brutes lues comme nulles avant toute normalisation, héritées
+# de la liste par défaut de pandas (`keep_default_na`) que le lecteur
+# appliquait jusqu'à REF-2. Comparées à la valeur brute, avant strip :
+# « NA » est nul, « NA » entouré d'espaces ne l'est pas.
+_VALEURS_NA_HERITEES: frozenset[str] = frozenset(
+    {
+        "",
+        "#N/A",
+        "#N/A N/A",
+        "#NA",
+        "-1.#IND",
+        "-1.#QNAN",
+        "-NaN",
+        "-nan",
+        "1.#IND",
+        "1.#QNAN",
+        "<NA>",
+        "N/A",
+        "NA",
+        "NULL",
+        "NaN",
+        "None",
+        "n/a",
+        "nan",
+        "null",
+    }
+)
 
 # Sentinelles nulles par défaut, utilisées par l'analyse de colonnes
 # avant que le profil n'existe (l'assistant n'a pas encore la liste
@@ -97,48 +138,255 @@ _PATTERNS_COTE_EXCLUS_DU_FALLBACK: tuple[re.Pattern[str], ...] = (
 _SEUIL_PAR_ITEM = 0.90
 _SEUIL_PAR_FICHIER = 0.50
 
+# Une grille : lignes de cellules brutes. `""` = cellule vide, `None` =
+# cellule d'erreur Excel (#N/A, #DIV/0!…), lue comme nulle.
+Grille = list[list[str | None]]
 
-def lire_entetes_tableur(chemin: Path, feuille: str | None = None) -> list[str]:
-    """Lit la seule ligne d'en-tête d'un tableur et renvoie ses colonnes.
 
-    Lecture minimale (`nrows=1`) — utilisée par l'assistant d'import
-    web et par `profils.generateur.analyser_tableur`. Pour les CSV,
-    tente UTF-8 puis CP1252 (tableurs anciens sous Windows). Lève
-    `LectureTableurErreur` si l'extension est inconnue ou le fichier
-    illisible.
-    """
-    chemin = Path(chemin)
+# ---------------------------------------------------------------------------
+# Lecture brute : fichier → grille
+# ---------------------------------------------------------------------------
+
+
+def _verifier_fichier(chemin: Path) -> str:
+    """Contrôle extension et présence ; renvoie l'extension en minuscules."""
     ext = chemin.suffix.lower()
+    if ext == ".xls":
+        raise LectureTableurErreur(_MESSAGE_XLS)
     if ext not in EXTENSIONS_TABLEUR:
         raise LectureTableurErreur(f"Extension non supportée : {ext!r}.")
     if not chemin.is_file():
         raise LectureTableurErreur(f"Fichier tableur introuvable : {chemin}")
-    try:
-        if ext in (".xlsx", ".xls"):
-            df = pd.read_excel(
-                chemin,
-                sheet_name=feuille if feuille else 0,
-                dtype=str,
-                nrows=1,
-            )
-        else:
-            sep = "\t" if ext == ".tsv" else ";"
-            try:
-                df = pd.read_csv(chemin, sep=sep, encoding="utf-8", dtype=str, nrows=1)
-            except UnicodeDecodeError:
-                df = pd.read_csv(chemin, sep=sep, encoding="cp1252", dtype=str, nrows=1)
-    except LectureTableurErreur:
-        raise
-    except Exception as e:  # noqa: BLE001 — toute erreur pandas → message propre
-        raise LectureTableurErreur(f"Lecture du tableur impossible : {e}") from e
+    return ext
 
-    colonnes = [str(c).strip() for c in df.columns]
+
+def _cellule_excel(cellule: Any) -> str | None:
+    """Rendu texte d'une cellule openpyxl, tel que pandas le produisait.
+
+    Les nombres entiers stockés en flottant perdent leur `.0` (1.0 → « 1 »),
+    les dates s'écrivent `AAAA-MM-JJ HH:MM:SS`, les booléens `True`/`False`.
+    """
+    valeur = cellule.value
+    if valeur is None:
+        return ""
+    if cellule.data_type == "e":
+        return None
+    if isinstance(valeur, float) and valeur.is_integer():
+        return str(int(valeur))
+    return str(valeur)
+
+
+def _grille_xlsx(chemin: Path, feuille: str | None, nb_lignes: int | None) -> Grille:
+    """Lit au plus `nb_lignes` lignes de la feuille (la première par défaut).
+
+    Les cellules vides en fin de ligne et les lignes vides en fin de
+    feuille sont retirées ; une ligne vide au milieu reste (elle compte
+    dans la numérotation des lignes du rapport d'import).
+    """
+    import openpyxl
+    from openpyxl.utils.exceptions import InvalidFileException
+
+    try:
+        classeur = openpyxl.load_workbook(
+            chemin, read_only=True, data_only=True, keep_links=False
+        )
+    except (InvalidFileException, zipfile.BadZipFile, KeyError, OSError) as e:
+        raise LectureTableurErreur(f"Classeur xlsx illisible : {e}") from e
+    try:
+        if feuille:
+            if feuille not in classeur.sheetnames:
+                raise LectureTableurErreur(
+                    f"Feuille {feuille!r} absente du classeur "
+                    f"(feuilles : {', '.join(classeur.sheetnames)})."
+                )
+            onglet = classeur[feuille]
+        else:
+            onglet = classeur.worksheets[0]
+        # Les dimensions déclarées dans le fichier sont parfois fausses
+        # (classeurs produits par d'autres outils) : on les recalcule.
+        onglet.reset_dimensions()
+        grille: Grille = []
+        for ligne in onglet.iter_rows():
+            if nb_lignes is not None and len(grille) >= nb_lignes:
+                break
+            cellules = [_cellule_excel(c) for c in ligne]
+            while cellules and cellules[-1] == "":
+                cellules.pop()
+            grille.append(cellules)
+    finally:
+        # read_only garde le fichier ouvert : le fermer, sinon Windows
+        # refuse ensuite de le déplacer ou de le supprimer.
+        classeur.close()
+    while grille and not grille[-1]:
+        grille.pop()
+    return grille
+
+
+def _decoder(chemin: Path, encodages: tuple[str, ...]) -> str:
+    """Décode le fichier avec le premier encodage qui réussit."""
+    donnees = chemin.read_bytes()
+    for encodage in encodages[:-1]:
+        try:
+            return donnees.decode(encodage)
+        except UnicodeDecodeError:
+            continue
+    try:
+        return donnees.decode(encodages[-1])
+    except UnicodeDecodeError as e:
+        raise LectureTableurErreur(
+            f"Encodage invalide ({encodages[-1]}) pour {chemin} : {e}"
+        ) from e
+    except LookupError as e:
+        raise LectureTableurErreur(f"Encodage inconnu : {encodages[-1]!r}.") from e
+
+
+def _grille_csv(texte: str, separateur: str, nb_lignes: int | None) -> Grille:
+    """Découpe un texte CSV ; les lignes entièrement vides sont sautées."""
+    texte = texte.removeprefix("﻿")
+    grille: Grille = []
+    try:
+        for ligne in csv.reader(io.StringIO(texte, newline=""), delimiter=separateur):
+            if nb_lignes is not None and len(grille) >= nb_lignes:
+                break
+            if ligne:
+                grille.append(list(ligne))
+    except csv.Error as e:
+        raise LectureTableurErreur(f"CSV mal formé : {e}") from e
+    return grille
+
+
+def _lire_grille(
+    chemin: Path,
+    ext: str,
+    *,
+    feuille: str | None,
+    encodages: tuple[str, ...],
+    separateur: str,
+    nb_lignes: int | None,
+) -> Grille:
+    if ext == ".xlsx":
+        return _grille_xlsx(chemin, feuille, nb_lignes)
+    sep = "\t" if ext == ".tsv" else separateur
+    return _grille_csv(_decoder(chemin, encodages), sep, nb_lignes)
+
+
+# ---------------------------------------------------------------------------
+# Grille → colonnes et lignes
+# ---------------------------------------------------------------------------
+
+
+def _nommer_colonnes(entete: list[str | None], largeur: int) -> list[str]:
+    """En-tête → noms de colonnes uniques.
+
+    Une cellule d'en-tête vide devient `Unnamed: <index>` ; un nom
+    répété reçoit le premier suffixe `.N` libre, sans prendre un nom
+    qui existe déjà ailleurs dans l'en-tête (`A;A;A.1` → `A`, `A.2`,
+    `A.1`). Conventions de pandas, gardées pour que les profils
+    existants retrouvent leurs colonnes.
+    """
+    bruts = [
+        (entete[i] if i < len(entete) else None) or f"Unnamed: {i}"
+        for i in range(largeur)
+    ]
+    presents = set(bruts)
+    pris: set[str] = set()
+    noms: list[str] = []
+    for nom in bruts:
+        if nom in pris:
+            suffixe = 1
+            while f"{nom}.{suffixe}" in pris or f"{nom}.{suffixe}" in presents:
+                suffixe += 1
+            nom = f"{nom}.{suffixe}"
+        pris.add(nom)
+        noms.append(nom)
+    return noms
+
+
+def _valeur_brute(cellule: str | None) -> str | None:
+    if cellule is None or cellule in _VALEURS_NA_HERITEES:
+        return None
+    return cellule
+
+
+def _decouper(
+    grille: Grille,
+    *,
+    index_entete: int,
+    ignorer: int = 0,
+    largeur_de_l_entete: bool,
+) -> tuple[list[str], list[list[str | None]]]:
+    """Sépare l'en-tête des données et aligne chaque ligne sur les colonnes.
+
+    CSV (`largeur_de_l_entete`) : l'en-tête fixe le nombre de colonnes ;
+    une ligne plus courte est complétée par des nulls, une ligne plus
+    longue n'est admise que si ses champs en trop sont vides (séparateur
+    final). xlsx : la largeur est celle de la ligne la plus longue.
+    """
+    if index_entete >= len(grille):
+        raise LectureTableurErreur(
+            f"Le tableur n'a pas de ligne d'en-tête en ligne {index_entete + 1}."
+        )
+    entete = grille[index_entete]
+    donnees = grille[index_entete + 1 + ignorer :]
+    if largeur_de_l_entete:
+        largeur = len(entete)
+    else:
+        largeur = max((len(r) for r in [entete, *donnees]), default=0)
+    lignes: list[list[str | None]] = []
+    for position, ligne in enumerate(donnees, start=1):
+        if len(ligne) > largeur:
+            if any(c not in ("", None) for c in ligne[largeur:]):
+                raise LectureTableurErreur(
+                    f"La ligne {index_entete + 1 + ignorer + position} a "
+                    f"{len(ligne)} champs pour {largeur} colonnes."
+                )
+            ligne = ligne[:largeur]
+        cellules = [_valeur_brute(c) for c in ligne]
+        cellules += [None] * (largeur - len(cellules))
+        lignes.append(cellules)
+    return _nommer_colonnes(entete, largeur), lignes
+
+
+def _lire_pour_analyse(
+    chemin: Path, feuille: str | None, nb_lignes_donnees: int
+) -> tuple[list[str], list[list[str | None]]]:
+    """Lecture commune de l'assistant : en-tête en 1re ligne, CSV en `;`
+    (UTF-8 puis CP1252 pour les tableurs anciens sous Windows)."""
+    chemin = Path(chemin)
+    ext = _verifier_fichier(chemin)
+    grille = _lire_grille(
+        chemin,
+        ext,
+        feuille=feuille,
+        encodages=("utf-8", "cp1252"),
+        separateur=";",
+        nb_lignes=nb_lignes_donnees + 1,
+    )
+    return _decouper(grille, index_entete=0, largeur_de_l_entete=ext != ".xlsx")
+
+
+# ---------------------------------------------------------------------------
+# API publique
+# ---------------------------------------------------------------------------
+
+
+def lire_entetes_tableur(chemin: Path, feuille: str | None = None) -> list[str]:
+    """Lit la seule ligne d'en-tête d'un tableur et renvoie ses colonnes.
+
+    Lecture minimale — utilisée par l'assistant d'import web et par
+    `profils.generateur.analyser_tableur`. Pour les CSV, tente UTF-8
+    puis CP1252 (tableurs anciens sous Windows). Lève
+    `LectureTableurErreur` si l'extension est inconnue ou le fichier
+    illisible.
+    """
+    colonnes, _ = _lire_pour_analyse(chemin, feuille, nb_lignes_donnees=1)
+    colonnes = [c.strip() for c in colonnes]
     if not colonnes:
         raise LectureTableurErreur("Le tableur ne contient aucune colonne.")
     return colonnes
 
 
-def _normaliser_pour_analyse(valeur: Any) -> str | None:
+def _normaliser_pour_analyse(valeur: str | None) -> str | None:
     """Cellule → ``str`` normalisée NFC, ou ``None`` si nulle/sentinelle.
 
     Utilisé pour l'analyse d'échantillonnage avant que le profil
@@ -147,25 +395,19 @@ def _normaliser_pour_analyse(valeur: Any) -> str | None:
     """
     if valeur is None:
         return None
-    try:
-        if pd.isna(valeur):
-            return None
-    except (TypeError, ValueError):
-        pass
-    brut = valeur if isinstance(valeur, str) else str(valeur)
-    brut = unicodedata.normalize("NFC", brut.strip())
+    brut = unicodedata.normalize("NFC", valeur.strip())
     if brut.lower() in _VALEURS_NULLES_DEFAUT:
         return None
     return brut
 
 
 def _identifier_colonne_cote(
-    df: pd.DataFrame, cote_col_force: str | None = None
+    colonnes: dict[str, list[str | None]], cote_col_force: str | None = None
 ) -> str | None:
-    """Devine quelle colonne du dataframe identifie chaque item.
+    """Devine quelle colonne identifie chaque item.
 
-    Si `cote_col_force` est fourni (et existe dans le df), il est
-    retourné tel quel. Utilisé par l'assistant d'import quand
+    Si `cote_col_force` est fourni (et existe parmi les colonnes), il
+    est retourné tel quel. Utilisé par l'assistant d'import quand
     l'utilisateur a explicitement choisi sa cote en mode simple —
     on contourne l'auto-détection pour recalculer la classif des
     autres colonnes par rapport à la cote choisie (cf. bug PF
@@ -187,44 +429,41 @@ def _identifier_colonne_cote(
     colonnes basculera alors en ``indetermine``.
     """
     if cote_col_force is not None:
-        return cote_col_force if cote_col_force in df.columns else None
-    for col in df.columns:
+        return cote_col_force if cote_col_force in colonnes else None
+    for col in colonnes:
         if _PATTERN_COTE_CANDIDATE.match(col):
             return col
-    for col in df.columns:
+    for col, valeurs in colonnes.items():
         if any(p.match(col) for p in _PATTERNS_COTE_EXCLUS_DU_FALLBACK):
             continue
-        serie = df[col].dropna()
-        if len(serie) >= 2 and int(serie.nunique()) == len(serie):
+        remplies = [v for v in valeurs if v is not None]
+        if len(remplies) >= 2 and len(set(remplies)) == len(remplies):
             return col
     return None
 
 
 def _classer_par_item_ou_fichier(
-    df: pd.DataFrame, cote_col: str, autre_col: str
+    cotes: list[str | None], valeurs: list[str | None]
 ) -> str:
-    """Pour `autre_col`, dit si la valeur est stable au sein d'une cote.
+    """Pour une colonne, dit si sa valeur est stable au sein d'une cote.
 
     Retourne :
-    - ``"par-item"`` : ≥90 % des cotes ont 1 seule valeur dans
-      `autre_col` → métadonnée d'item ;
+    - ``"par-item"`` : ≥90 % des cotes ont 1 seule valeur dans la
+      colonne → métadonnée d'item ;
     - ``"par-fichier"`` : >50 % des cotes ont 2 valeurs ou plus
       → métadonnée propre au scan ;
     - ``"melange"`` : entre les deux ;
     - ``"indetermine"`` : pas assez de cotes peuplées pour conclure.
     """
-    masque = df[cote_col].notna() & df[autre_col].notna()
-    sub = df.loc[masque, [cote_col, autre_col]]
-    if sub.empty:
-        return "indetermine"
-    # nunique par groupe — dropna=False sans effet ici puisqu'on a déjà
-    # masqué les NaN, mais explicite par sécurité.
-    counts = sub.groupby(cote_col, dropna=True)[autre_col].nunique(dropna=False)
-    total_groupes = int(len(counts))
+    par_cote: dict[str, set[str]] = defaultdict(set)
+    for cote, valeur in zip(cotes, valeurs, strict=True):
+        if cote is not None and valeur is not None:
+            par_cote[cote].add(valeur)
+    total_groupes = len(par_cote)
     if total_groupes < 2:
         return "indetermine"
-    nb_un = int((counts == 1).sum())
-    nb_plus = int((counts > 1).sum())
+    nb_un = sum(1 for v in par_cote.values() if len(v) == 1)
+    nb_plus = total_groupes - nb_un
     if nb_un / total_groupes >= _SEUIL_PAR_ITEM:
         return "par-item"
     if nb_plus / total_groupes > _SEUIL_PAR_FICHIER:
@@ -270,59 +509,19 @@ def analyser_colonnes_tableur(
     Windows). Lève :class:`LectureTableurErreur` si fichier inconnu /
     illisible — même contrat que :func:`lire_entetes_tableur`.
     """
-    chemin = Path(chemin)
-    ext = chemin.suffix.lower()
-    if ext not in EXTENSIONS_TABLEUR:
-        raise LectureTableurErreur(f"Extension non supportée : {ext!r}.")
-    if not chemin.is_file():
-        raise LectureTableurErreur(f"Fichier tableur introuvable : {chemin}")
-    try:
-        if ext in (".xlsx", ".xls"):
-            df = pd.read_excel(
-                chemin,
-                sheet_name=feuille if feuille else 0,
-                dtype=str,
-                nrows=n_lignes_max,
-            )
-        else:
-            sep = "\t" if ext == ".tsv" else ";"
-            try:
-                df = pd.read_csv(
-                    chemin,
-                    sep=sep,
-                    encoding="utf-8",
-                    dtype=str,
-                    nrows=n_lignes_max,
-                )
-            except UnicodeDecodeError:
-                df = pd.read_csv(
-                    chemin,
-                    sep=sep,
-                    encoding="cp1252",
-                    dtype=str,
-                    nrows=n_lignes_max,
-                )
-    except LectureTableurErreur:
-        raise
-    except Exception as e:  # noqa: BLE001 — toute erreur pandas → message propre
-        raise LectureTableurErreur(f"Lecture du tableur impossible : {e}") from e
+    noms, lignes = _lire_pour_analyse(chemin, feuille, nb_lignes_donnees=n_lignes_max)
+    # Valeurs normalisées colonne par colonne : sentinelles → None, pour
+    # qu'une sentinelle ne compte pas comme valeur distincte.
+    colonnes: dict[str, list[str | None]] = {}
+    for i, nom in enumerate(noms):
+        cle = unicodedata.normalize("NFC", nom.strip())
+        colonnes[cle] = [_normaliser_pour_analyse(ligne[i]) for ligne in lignes]
 
-    df.columns = [unicodedata.normalize("NFC", str(c).strip()) for c in df.columns]
-    # Normalisation in-place : sentinelles + NaN → None. On a besoin
-    # d'un df nettoyé pour le groupby de la classif (sinon "none" ou
-    # NaN serait compté comme valeur distincte).
-    for col in df.columns:
-        df[col] = df[col].map(_normaliser_pour_analyse)
-
-    total = int(len(df))
-    cote_col = _identifier_colonne_cote(df, cote_col_force=cote_col_force)
+    total = len(lignes)
+    cote_col = _identifier_colonne_cote(colonnes, cote_col_force=cote_col_force)
     stats: dict[str, dict[str, Any]] = {}
-    for col in df.columns:
-        # Après .map() qui retourne None pour les nulls, pandas peut
-        # convertir ces None en NaN dans la série object — `v is not
-        # None` laisserait alors passer les NaN. On filtre via isinstance
-        # (le post-normalize ne contient que str ou None/NaN).
-        non_nuls = [v for v in df[col].tolist() if isinstance(v, str)]
+    for col, valeurs in colonnes.items():
+        non_nuls = [v for v in valeurs if v is not None]
 
         exemples: list[str] = []
         vu: set[str] = set()
@@ -343,7 +542,7 @@ def analyser_colonnes_tableur(
         elif cote_col is None:
             classif = "indetermine"
         else:
-            classif = _classer_par_item_ou_fichier(df, cote_col, col)
+            classif = _classer_par_item_ou_fichier(colonnes[cote_col], valeurs)
 
         stats[col] = {
             "exemples": exemples,
@@ -354,31 +553,23 @@ def analyser_colonnes_tableur(
             "classif": classif,
         }
     # Filtre les colonnes 100 % vides (typiquement `Unnamed: 15`,
-    # `description_page`… — artefacts pandas de cellules fusionnées
-    # ou colonnes header sans données). Sans ce filtre, mode simple
-    # les promeut en `metadonnees.<slug>` libres et la page item
-    # affiche `Unnamed 15: non renseigne` — bruit visuel pour 0 valeur
-    # utile. La colonne cote, même 100 % vide théoriquement (cas
-    # absurde), serait quand même filtrée — l'utilisateur verra
-    # "colonne cote inconnue" à la soumission mode simple.
+    # `description_page`… — en-têtes sans nom ou colonnes sans
+    # données). Sans ce filtre, mode simple les promeut en
+    # `metadonnees.<slug>` libres et la page item affiche
+    # `Unnamed 15: non renseigne` — bruit visuel pour 0 valeur utile.
+    # La colonne cote, même 100 % vide théoriquement (cas absurde),
+    # serait quand même filtrée — l'utilisateur verra « colonne cote
+    # inconnue » à la soumission mode simple.
     return {col: s for col, s in stats.items() if s["remplies"] > 0}
 
 
-def _normaliser_cellule(valeur: Any, valeurs_nulles: set[str]) -> Any:
+def _normaliser_cellule(valeur: str | None, valeurs_nulles: set[str]) -> str | None:
     if valeur is None:
         return None
-    # pandas renvoie NaN (float) pour les cellules vides.
-    try:
-        if pd.isna(valeur):
-            return None
-    except (TypeError, ValueError):
-        pass
-    if isinstance(valeur, str):
-        brut = unicodedata.normalize("NFC", valeur.strip())
-        if brut in valeurs_nulles:
-            return None
-        return brut
-    return valeur
+    brut = unicodedata.normalize("NFC", valeur.strip())
+    if brut in valeurs_nulles:
+        return None
+    return brut
 
 
 def _chemin_tableur(profil: Profil, chemin_profil: Path) -> Path:
@@ -401,70 +592,29 @@ def lire_tableur(profil: Profil, chemin_profil: Path) -> list[dict[str, Any]]:
             encodage invalide, extension non gérée.
     """
     chemin = _chemin_tableur(profil, chemin_profil)
-    if not chemin.is_file():
-        raise LectureTableurErreur(f"Fichier tableur introuvable : {chemin}")
-
     tab = profil.tableur
-    ext = chemin.suffix.lower()
-
-    try:
-        if ext in (".xlsx", ".xls"):
-            df = pd.read_excel(
-                chemin,
-                sheet_name=tab.feuille if tab.feuille else 0,
-                header=tab.ligne_entete - 1,
-                skiprows=(
-                    range(
-                        tab.ligne_entete,
-                        tab.ligne_entete + tab.lignes_ignorer_apres_entete,
-                    )
-                    if tab.lignes_ignorer_apres_entete
-                    else None
-                ),
-                dtype=str,
-                engine="openpyxl",
-            )
-        elif ext in (".csv", ".tsv"):
-            sep = "\t" if ext == ".tsv" else tab.separateur_csv
-            df = pd.read_csv(
-                chemin,
-                sep=sep,
-                encoding=tab.encodage,
-                header=tab.ligne_entete - 1,
-                skiprows=(
-                    range(
-                        tab.ligne_entete,
-                        tab.ligne_entete + tab.lignes_ignorer_apres_entete,
-                    )
-                    if tab.lignes_ignorer_apres_entete
-                    else None
-                ),
-                dtype=str,
-                keep_default_na=True,
-            )
-        else:
-            raise LectureTableurErreur(f"Extension non supportée : {ext}")
-    except FileNotFoundError as e:
-        raise LectureTableurErreur(f"Fichier tableur introuvable : {chemin}") from e
-    except ValueError as e:
-        # pandas lève ValueError pour feuille inexistante, encodage KO, etc.
-        raise LectureTableurErreur(f"Lecture du tableur impossible : {e}") from e
-    except UnicodeDecodeError as e:
-        raise LectureTableurErreur(
-            f"Encodage invalide ({tab.encodage}) pour {chemin} : {e}"
-        ) from e
-
+    ext = _verifier_fichier(chemin)
+    grille = _lire_grille(
+        chemin,
+        ext,
+        feuille=tab.feuille,
+        encodages=(tab.encodage,),
+        separateur=tab.separateur_csv,
+        nb_lignes=None,
+    )
+    noms, lignes = _decouper(
+        grille,
+        index_entete=tab.ligne_entete - 1,
+        ignorer=tab.lignes_ignorer_apres_entete,
+        largeur_de_l_entete=ext != ".xlsx",
+    )
     # Noms de colonnes normalisés NFC (les valeurs le seront cellule par cellule).
-    df.columns = [
-        unicodedata.normalize("NFC", str(c)) if isinstance(c, str) else c
-        for c in df.columns
-    ]
-
+    noms = [unicodedata.normalize("NFC", n) for n in noms]
     valeurs_nulles = set(tab.valeurs_nulles)
-    lignes: list[dict[str, Any]] = []
-    for _, row in df.iterrows():
-        ligne: dict[str, Any] = {}
-        for col in df.columns:
-            ligne[col] = _normaliser_cellule(row[col], valeurs_nulles)
-        lignes.append(ligne)
-    return lignes
+    return [
+        {
+            nom: _normaliser_cellule(ligne[i], valeurs_nulles)
+            for i, nom in enumerate(noms)
+        }
+        for ligne in lignes
+    ]

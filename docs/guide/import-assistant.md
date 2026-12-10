@@ -27,10 +27,10 @@ Désactivé en mode lecture seule.
 ### 1. Tableur (`/import/<sid>/tableur`)
 
 Upload du fichier source : CSV (séparateur auto-détecté) ou Excel
-(`.xlsx`, `.xls`). Le contenu est lu avec pandas en `dtype=str`
-(préserve les zéros initiaux des cotes, les caractères Unicode),
+(`.xlsx` ; un `.xls` est à enregistrer d'abord en `.xlsx`). Le contenu
+est lu en texte, sans inférence de type (préserve les zéros initiaux des cotes, les caractères Unicode),
 NFC + strip, et les sentinelles nulles courantes (`""`, `"n/a"`,
-`"none"`, `"s.d."`, NaN) sont converties en `None`.
+`"none"`, `"s.d."`, `"NaN"`) sont converties en `None`.
 
 La table d'analyse calcule par colonne :
 

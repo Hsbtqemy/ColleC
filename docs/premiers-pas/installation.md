@@ -36,7 +36,7 @@ uv --version
 ### Dépendances système
 
 ColleC utilise [Pillow](https://pillow.readthedocs.io/) pour le
-traitement raster et [PyMuPDF](https://pymupdf.readthedocs.io/)
+traitement raster et [pypdfium2](https://pypdfium2.readthedocs.io/)
 pour la rasterisation des PDF. Sur la plupart des systèmes, les
 wheels précompilés suffisent — pas de dépendance C à installer.
 

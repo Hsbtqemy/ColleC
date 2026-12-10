@@ -30,7 +30,7 @@ levées dans des versions ultérieures — voir
   [`archives-tool deriver`](../guide/cli/deriver.md)) sont la
   solution recommandée.
 - **PDF** : pour la dérivation, seule la première page est
-  rasterisée (via PyMuPDF, à 200 dpi). Les PDF multipages
+  rasterisée (via pypdfium2, à 200 dpi). Les PDF multipages
   perdent les pages 2+ dans la prévisualisation.
 - **Type COAR non validé** contre la liste officielle. Le rapport
   d'export signale les valeurs hors

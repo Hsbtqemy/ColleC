@@ -24,8 +24,9 @@ items et fichiers en base.
 Quatre modules découpés sous `src/archives_tool/importers/` :
 
 - [`lecteur_tableur.py`]({{ repo_main }}/src/archives_tool/importers/lecteur_tableur.py)
-  — lit un CSV/Excel avec pandas en `dtype=str`, normalise strip + NFC,
-  convertit les sentinelles de `valeurs_nulles` et les `NaN` en `None`.
+  — lit un CSV (module `csv`) ou un xlsx (openpyxl) en texte, sans
+  inférence de type ; normalise strip + NFC, convertit les cellules
+  vides et les sentinelles de `valeurs_nulles` en `None`.
 - [`transformateur.py`]({{ repo_main }}/src/archives_tool/importers/transformateur.py)
   — fonction pure ligne → `ItemPrepare`. Applique les trois formes de
   mapping, les `valeurs_par_defaut`, la décomposition de cote par
@@ -102,7 +103,7 @@ fonds, pas globalement) :
 - Item absent → **créé** (`items_crees`), automatiquement rattaché
   à la miroir du fonds (invariant 6).
 
-La comparaison des colonnes numériques est tolérante : pandas lit en
+La comparaison des colonnes numériques est tolérante : le lecteur lit en
 `str`, SQLite stocke en `int` pour les colonnes `Integer`, donc
 `"1960"` et `1960` sont considérés équivalents. Sans cette tolérance,
 chaque ré-import marquerait artificiellement à jour tous les items

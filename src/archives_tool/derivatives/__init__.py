@@ -1,6 +1,6 @@
 """Génération de dérivés (vignettes, aperçus) pour les fichiers.
 
-Pillow est utilisé pour les formats raster ; PyMuPDF (fitz) pour
+Pillow est utilisé pour les formats raster ; pypdfium2 pour
 extraire la première page d'un PDF. Sortie : JPEG qualité 85 par défaut.
 
 Le module est idempotent : un fichier dont `derive_genere = True`

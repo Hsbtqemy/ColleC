@@ -1,0 +1,46 @@
+---
+chantier: ORG-1
+statut: à venir
+---
+
+# ORG-1 — organisation et Nakala
+
+**Point de départ** — `docs/developpeurs/structure-projet.md` (décisions du 2026-12-10) :
+collections imbriquées, projection à plat vers Nakala, rapatriement de n'importe quel
+fonds, deux couches. Le schéma (`parent_id`, colonnes retirées) se fait dans REF-4.
+
+## Reste
+
+### Organisation
+- [ ] Les services donnent les ancêtres et descendants d'une collection et ses comptes
+  directs et totaux (test sur un arbre à trois niveaux)
+- [ ] La page du fonds montre l'arbre des collections ; on choisit le parent d'une
+  collection, un cycle est refusé
+- [ ] À la création d'une collection, le titre Nakala proposé est « Fonds / Série –
+  Sous-série », modifiable
+
+### Dépôt et synchronisation
+- [ ] Au dépôt, un item reçoit toutes ses collections Nakala d'un coup, ancêtres
+  compris (`collectionsIds`)
+- [ ] Un item déjà déposé est rattaché à ses collections au lieu d'être sauté
+- [ ] La synchronisation montre un aperçu : collections créées, titres corrigés,
+  rattachements ; chaque détachement est à cocher ; une collection vidée est signalée,
+  jamais supprimée
+- [ ] Rattacher et détacher une donnée publiée est vérifié sur apitest avant le code
+
+### Rapatriement
+- [ ] On rapatrie vers une collection d'un fonds existant (Por Favor dans le fonds de
+  presse)
+- [ ] On rapatrie le fonds public d'un autre déposant ; ses collections arrivent à plat
+  et on peut l'organiser localement sans que rien ne soit poussé
+- [ ] La lecture seule s'applique par fonds et par couche : sans droits sur Nakala, les
+  métadonnées sont en lecture seule, l'organisation et l'index restent modifiables
+- [ ] La mise à jour d'un fonds tiers ne fait que tirer, avec un aperçu, et ne touche
+  pas la couche ColleC
+- [ ] L'import (assistant et profils) vise une collection, pas seulement le fonds
+
+## Contexte
+
+Dépend de REF-4. Questions ouvertes au § 8 de la note : unité de rapatriement d'un fonds
+tiers, cotes des items tiers, lecture des droits par l'API Nakala, colonnes de périodique
+du fonds, titres multilingues.

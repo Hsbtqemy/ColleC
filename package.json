@@ -2,6 +2,7 @@
   "name": "archives-tool-web",
   "version": "0.9.2",
   "private": true,
+  "license": "MIT",
   "scripts": {
     "build:css": "tailwindcss -i ./src/archives_tool/web/static/css/input.css -o ./src/archives_tool/web/static/css/output.css",
     "watch:css": "tailwindcss -i ./src/archives_tool/web/static/css/input.css -o ./src/archives_tool/web/static/css/output.css --watch",

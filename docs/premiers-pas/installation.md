@@ -106,15 +106,11 @@ Vous devez voir 5 fonds (HK, FA, etc.) listés.
 
 ## Lancer l'interface web (facultatif)
 
-L'interface web utilise Tailwind CSS compilé via npm. Première
-installation :
+L'interface web est prête à l'emploi : le CSS compilé et les
+bibliothèques JavaScript sont dans le dépôt. npm ne sert qu'à modifier
+les styles (`npm install` puis `npm run build:css`).
 
-```bash
-npm install
-npm run build:css
-```
-
-Puis lancer le serveur en pointant la base demo :
+Lancer le serveur en pointant la base demo :
 
 === "macOS / Linux"
 

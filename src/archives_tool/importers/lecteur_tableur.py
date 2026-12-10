@@ -242,6 +242,11 @@ def _decoder(chemin: Path, encodages: tuple[str, ...]) -> str:
 
 def _grille_csv(texte: str, separateur: str, nb_lignes: int | None) -> Grille:
     """Découpe un texte CSV ; les lignes entièrement vides sont sautées."""
+    # Le module csv refuse par défaut une cellule de plus de 131 072
+    # caractères ; un texte intégral (OCR, description de 40 pages) la
+    # dépasse. Réglage global, mais qui ne fait qu'élargir. 2**31 - 1 :
+    # sys.maxsize déborde le `long` C sous Windows.
+    csv.field_size_limit(2**31 - 1)
     texte = texte.removeprefix("﻿")
     grille: Grille = []
     try:
@@ -281,24 +286,32 @@ def _nommer_colonnes(entete: list[str | None], largeur: int) -> list[str]:
     Une cellule d'en-tête vide devient `Unnamed: <index>` ; un nom
     répété reçoit le premier suffixe `.N` libre, sans prendre un nom
     qui existe déjà ailleurs dans l'en-tête (`A;A;A.1` → `A`, `A.2`,
-    `A.1`). Conventions de pandas, gardées pour que les profils
-    existants retrouvent leurs colonnes.
+    `A.1`). Les colonnes nommées passent avant les colonnes vides : si
+    l'en-tête contient déjà, écrit en toutes lettres, le nom
+    `Unnamed: 15` (tableur réexporté par pandas), c'est la colonne vide
+    15 qui devient `Unnamed: 15.1`. Conventions de pandas, gardées pour
+    que les profils existants retrouvent leurs colonnes.
     """
-    bruts = [
-        (entete[i] if i < len(entete) else None) or f"Unnamed: {i}"
-        for i in range(largeur)
-    ]
-    presents = set(bruts)
-    pris: set[str] = set()
     noms: list[str] = []
-    for nom in bruts:
+    sans_nom: list[int] = []
+    for i in range(largeur):
+        cellule = entete[i] if i < len(entete) else None
+        if cellule:
+            noms.append(cellule)
+        else:
+            noms.append(f"Unnamed: {i}")
+            sans_nom.append(i)
+    vides = set(sans_nom)
+    ordre = [i for i in range(largeur) if i not in vides] + sans_nom
+    pris: set[str] = set()
+    for i in ordre:
+        nom = noms[i]
         if nom in pris:
             suffixe = 1
-            while f"{nom}.{suffixe}" in pris or f"{nom}.{suffixe}" in presents:
+            while f"{nom}.{suffixe}" in pris or f"{nom}.{suffixe}" in noms:
                 suffixe += 1
-            nom = f"{nom}.{suffixe}"
+            nom = noms[i] = f"{nom}.{suffixe}"
         pris.add(nom)
-        noms.append(nom)
     return noms
 
 

@@ -10,7 +10,8 @@ l'existant.
 ## Conventions de design
 
 - **Tailwind compilé** via la CLI npm (`npm run build:css`),
-  jamais via CDN. `output.css` est gitignoré.
+  jamais via CDN. `output.css` est versionné : le reconstruire et le
+  committer après tout changement de classes dans les gabarits.
 - **HTMX** pour les interactions dynamiques (tri, filtres,
   drag-drop, swap partiel).
 - **Pas de framework JS** au-delà : Sortable.js pour le drag-drop,

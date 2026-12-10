@@ -122,6 +122,7 @@ le bookmark d'une page précise.
   rapidement entre fichiers PDF, la couche texte d'un ancien
   rendu peut brièvement persister au-dessus du nouveau canvas.
   Mineur (200-300 ms), corrigeable V2 si gênant.
-- **Cache des assets vendor PDF.js** : si on upgrade pdfjs, faire
-  un `npm run vendor` puis Ctrl+F5 pour purger le cache navigateur
-  sur `pdf.min.mjs`.
+- **Cache des assets vendor PDF.js** : après une mise à jour de
+  pdfjs (`npm install pdfjs-dist@<version>`, `npm run vendor`, commit
+  de `vendor/`), Ctrl+F5 pour purger le cache navigateur sur
+  `pdf.min.mjs`.

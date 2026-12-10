@@ -577,3 +577,21 @@ def test_entetes_doubles_et_vides(tmp_path: Path) -> None:
     csv = tmp_path / "t.csv"
     csv.write_text("Cote;A;A;;A.1\nX1;1;2;3;4\n", encoding="utf-8")
     assert lire_entetes_tableur(csv) == ["Cote", "A", "A.2", "Unnamed: 3", "A.1"]
+
+
+def test_entete_vide_cede_son_nom_a_une_colonne_nommee_pareil(tmp_path: Path) -> None:
+    """Un tableur réexporté par pandas peut porter, en toutes lettres,
+    un en-tête `Unnamed: 1` : la colonne nommée garde ce nom, la colonne
+    vide 1 devient `Unnamed: 1.1` (cas réel du tableur PF)."""
+    csv = tmp_path / "t.csv"
+    csv.write_text("Cote;;Unnamed: 1\nX1;a;b\n", encoding="utf-8")
+    assert lire_entetes_tableur(csv) == ["Cote", "Unnamed: 1.1", "Unnamed: 1"]
+
+
+def test_csv_cellule_tres_longue(tmp_path: Path) -> None:
+    """Une cellule de texte intégral dépasse la limite par défaut du
+    module csv (131 072 caractères) : elle est lue entière."""
+    csv = tmp_path / "t.csv"
+    csv.write_text("Cote;Texte\nX1;" + "a" * 200_000 + "\n", encoding="utf-8")
+    yml = _profil_pour(tmp_path, "t.csv")
+    assert len(lire_tableur(charger_profil(yml), yml)[0]["Texte"]) == 200_000

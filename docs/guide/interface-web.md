@@ -44,7 +44,7 @@ src/archives_tool/
     └── static/
         ├── css/
         │   ├── input.css      # source Tailwind
-        │   └── output.css     # compilé (gitignoré)
+        │   └── output.css     # compilé (versionné)
         └── js/
 ```
 
@@ -250,16 +250,17 @@ Pas de framework introduit.
 
 ## OpenSeadragon
 
-Installé via npm (`openseadragon`). Build vendor :
+Installé via npm (`openseadragon`) et versionné dans
+`web/static/js/vendor/openseadragon/` (`openseadragon.min.js` et
+`images/` seulement), comme les autres bibliothèques JavaScript. Pour
+changer de version :
 
 ```bash
-npm install
-npm run vendor:osd     # copie node_modules/openseadragon/build/openseadragon/* vers web/static/js/vendor/openseadragon/
-npm run watch:css
+npm install openseadragon@<version>
+npm run vendor         # recopie tous les vendors et réécrit vendor/VERSIONS.md
 ```
 
-Le bundle vendor (`openseadragon.min.js` + images) est gitignoré comme
-`output.css`. Recompilation à la volée pendant le dev.
+puis committer `vendor/` avec le changement.
 
 ## Sélection des colonnes du tableau d'items (V0.6.3)
 

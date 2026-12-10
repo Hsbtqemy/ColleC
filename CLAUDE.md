@@ -61,7 +61,9 @@ sections. Une case ailleurs est invisible.
   **Ne jamais cocher soi-même une case d'une passe de QA.** Ne pas écrire `derniere:`.
 - Pas de fiche pour un finding traité en un seul commit.
 - Avant de clore une session : `npm run verifier` (code de retour non nul = l'outil
-  lira mal le dossier).
+  lira mal le dossier). L'avertissement « `audit:` manquant » est attendu sur toutes
+  les fiches actuelles : aucune ne vient d'un audit. `audit:` ne se met que sur une
+  fiche qui en vient réellement.
 - Avant un chantier structurant (mode transcription, site) : une **note de cadrage**
   dans `docs/developpeurs/`, avant tout code.
 

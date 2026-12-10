@@ -12,6 +12,19 @@ Ces fichiers reflètent les vocabulaires contrôlés acceptés par Nakala
 (snapshot des endpoints `https://api.nakala.fr/vocabularies/*`), eux-mêmes
 re-snapshotés côté plugin. **Aucune transformation** appliquée à la copie.
 
+## Licence
+
+Le plugin `madbot_nakala_metadata` est sous licence **BSD-3-Clause**
+(vérifié le 2026-12-10 à la révision `46b45a6` : son fichier `LICENSE`
+et `license = "BSD-3-Clause"` dans son `pyproject.toml`). Compatible avec la licence MIT de ColleC ;
+la clause de redistribution impose de garder la notice : elle est
+copiée telle quelle dans [`LICENSE-plugins-madbot`](LICENSE-plugins-madbot).
+
+Cette licence couvre les fichiers du plugin. Le contenu des
+vocabulaires vient de Nakala et des listes de référence qu'il reprend
+(COAR, ISO 639, SPDX) ; leurs conditions propres ne sont pas vérifiées
+ici.
+
 | Fichier | Contenu | Format |
 |---|---|---|
 | `coar_resource_types.json` | Types de dépôt acceptés par Nakala (~29 URIs COAR) | `[{uri, en, fr, es, definition}]` |

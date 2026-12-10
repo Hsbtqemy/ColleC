@@ -1041,7 +1041,7 @@ def test_inline_edit_champ_perso_texte(base_demo: Path) -> None:
     )
     assert resp.status_code == 200
     assert "Topor" in resp.text
-    assert "data-edit-new-version" in resp.text
+    assert 'hx-get="/item/HK-001/champ/auteur/editer?fonds=HK"' in resp.text
 
     engine = creer_engine(base_demo)
     factory = creer_session_factory(engine)
@@ -1053,8 +1053,8 @@ def test_inline_edit_champ_perso_texte(base_demo: Path) -> None:
 
 def test_inline_edit_champ_perso_avec_vocab_libelle_humain(base_demo: Path) -> None:
     """Inline edit d'un champ perso avec vocab DB attache : le
-    fragment renvoie le libelle humain + valeur brute en
-    data-edit-raw pour la prochaine edition."""
+    fragment renvoie le libelle humain, et l'editeur rouvert
+    preselectionne la valeur brute."""
     from archives_tool.api.services.vocabulaires_db import (
         FormulaireValeur,
         FormulaireVocabulaire,
@@ -1089,12 +1089,13 @@ def test_inline_edit_champ_perso_avec_vocab_libelle_humain(base_demo: Path) -> N
     )
     assert resp.status_code == 200
     assert "Bande dessin" in resp.text  # libelle humain affiche
-    assert 'data-edit-raw="bd"' in resp.text  # valeur brute preservee
+    editeur = client.get("/item/HK-001/champ/genre/editer?fonds=HK")
+    assert '<option value="bd" selected>' in editeur.text  # valeur brute
 
 
 def test_inline_edit_champ_perso_texte_long_mappe_multiligne(base_demo: Path) -> None:
     """Garde-fou : le composer rend type_donnee="multiligne" pour
-    type=texte_long, ce qui declenche un <textarea> cote inline_edit.js
+    type=texte_long, ce qui donne un <textarea> dans l'editeur en ligne
     au lieu d'un <input>. Sinon le user editerait une description riche
     dans une ligne unique — friction reelle vue avant V0.9.3."""
     from archives_tool.api.services.dashboard import composer_page_item
@@ -1122,7 +1123,7 @@ def test_inline_edit_champ_perso_texte_long_mappe_multiligne(base_demo: Path) ->
 
 def test_inline_edit_champ_perso_liste_multiple_refuse(base_demo: Path) -> None:
     """liste_multiple n'a pas d'UI inline (pas de multi-select via
-    input/select dans inline_edit.js). Route refuse en 403."""
+    input/select dans l'editeur en ligne). Route refuse en 403."""
     from archives_tool.api.services.vocabulaires_db import (
         FormulaireVocabulaire,
         creer_vocabulaire,

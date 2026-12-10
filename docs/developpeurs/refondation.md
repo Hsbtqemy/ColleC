@@ -89,7 +89,7 @@ Chaque choix de cette note se juge sur trois axes :
 | **pandas + numpy** (69 Mo) — utilisés dans un seul fichier (`importers/lecteur_tableur.py`) | **openpyxl** + module **`csv`** standard | ~70 Mo pour lire des tableurs en texte. |
 | **htmx 1.9.10** | **htmx 4** | Voir § 5 et l'essai (branche `essai/htmx4`). |
 | **Tailwind** (étape de build Node) | **CSS simple** avec variables CSS | Voir § 5. |
-| **`inline_edit.js`** (315 lignes qui réimplémentent HTMX) | Éditeur rendu serveur + îlot clavier | Fait pour l'item dans l'essai : 231 → 35 lignes de code JS. |
+| **`inline_edit.js`** (315 lignes qui réimplémentent HTMX) | Éditeur rendu serveur + îlot clavier | Fait (REF-3) pour l'item, la collection et le fonds : 231 → 57 lignes de code JS, ouverture au clavier comprise. |
 | **Login maison** prévu pour la V1.0 (cookie HMAC + sélection d'un nom) | **Point d'injection** compatible avec un proxy d'authentification | Voir § 7. N'était pas encore construit. |
 | **29 migrations** Alembic | **Une migration de départ** unique | Aucune donnée réelle à préserver : la base Por Favor se re-rapatrie depuis Nakala. |
 | **`CLAUDE.md`** de 168 Ko | Guide de travail court ; historique → `docs/annexes/changelog.md` et notes de décision ; état des chantiers → `pilotage/` | Économie de contexte, lisibilité. |

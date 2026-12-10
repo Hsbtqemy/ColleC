@@ -1,8 +1,10 @@
-"""Scénario de l'essai htmx 4, rejoué dans Chromium (REF-3).
+"""Scénario htmx 4, rejoué dans Chromium (REF-3).
 
-Édition inline du cartouche item (Entrée, Échap, clic ailleurs, Annuler,
-état, date, conflit de version), tri du tableau, panneau Colonnes et
-liseuse. Chaque test finit sans erreur JavaScript.
+Édition en ligne du cartouche item (Entrée, Échap, clic ailleurs, Annuler,
+état, date, conflit de version, clavier seul), des bandeaux et synthèses
+de collection et de fonds (phase, refus 422, suggestions), tri du
+tableau, panneau Colonnes et liseuse. Chaque test finit sans erreur
+JavaScript.
 """
 
 from __future__ import annotations
@@ -18,6 +20,7 @@ pytestmark = pytest.mark.e2e
 
 FICHE = "/item/HK-001?fonds=HK"
 COLLECTION = "/collection/HK?fonds=HK"
+FONDS = "/fonds/HK"
 LISEUSE = "/lire/HK/HK-001"
 
 
@@ -132,6 +135,84 @@ def test_conflit_de_version_409(
     # Le 409 est une réponse attendue, pas une erreur JavaScript ; le
     # navigateur journalise seulement l'échec HTTP de la ressource.
     assert [e for e in erreurs_js if "409" not in e] == []
+
+
+def test_clavier_seul_ouvre_enregistre_et_rend_le_focus(
+    page: Page, serveur: str, erreurs_js: list[str]
+) -> None:
+    """Tab jusqu'à la zone, Entrée l'ouvre ; après Entrée (enregistrer) ou
+    Échap (annuler), le focus revient sur la zone : on peut continuer au
+    clavier sans repartir du haut de la page."""
+    page.goto(serveur + FICHE)
+    zone = _valeur(page, "titre").locator(".zone-editable")
+    zone.focus()
+    page.keyboard.press("Enter")
+    champ = page.locator("[data-inline-editeur] input[name=valeur]")
+    expect(champ).to_be_focused()
+    page.keyboard.type("Titre tapé sans souris")
+    page.keyboard.press("Enter")
+    expect(page.locator("[data-inline-editeur]")).to_have_count(0)
+    expect(_valeur(page, "titre")).to_contain_text("Titre tapé sans souris")
+    zone = _valeur(page, "titre").locator(".zone-editable")
+    expect(zone).to_be_focused()
+
+    page.keyboard.press("Enter")
+    expect(champ).to_be_focused()
+    page.keyboard.press("Escape")
+    expect(page.locator("[data-inline-editeur]")).to_have_count(0)
+    expect(_valeur(page, "titre").locator(".zone-editable")).to_be_focused()
+    assert erreurs_js == []
+
+
+def test_collection_titre_et_phase(
+    page: Page, serveur: str, erreurs_js: list[str]
+) -> None:
+    page.goto(serveur + COLLECTION)
+    editeur = _ouvrir(page, "titre")
+    editeur.locator("input[name=valeur]").fill("Miroir HK renommée")
+    editeur.locator("input[name=valeur]").press("Enter")
+    expect(_valeur(page, "titre")).to_contain_text("Miroir HK renommée")
+
+    editeur = _ouvrir(page, "phase")
+    editeur.locator("select[name=valeur]").select_option("finalisation")
+    expect(page.locator("[data-inline-editeur]")).to_have_count(0)
+    expect(_valeur(page, "phase")).to_contain_text("finalisation")
+    page.reload()
+    expect(_valeur(page, "titre")).to_contain_text("Miroir HK renommée")
+    expect(_valeur(page, "phase")).to_contain_text("finalisation")
+    assert erreurs_js == []
+
+
+def test_collection_titre_vide_refuse_422(
+    page: Page, serveur: str, erreurs_js: list[str]
+) -> None:
+    """Le refus revient dans l'éditeur, avec la saisie et le motif."""
+    page.goto(serveur + COLLECTION)
+    avant = _valeur(page, "titre").inner_text()
+    editeur = _ouvrir(page, "titre")
+    editeur.locator("input[name=valeur]").fill("")
+    editeur.locator("input[name=valeur]").press("Enter")
+    expect(_valeur(page, "titre").locator("[role=alert]")).to_be_visible()
+    expect(page.locator("[data-inline-editeur]")).to_have_count(1)
+    page.reload()
+    expect(_valeur(page, "titre")).to_have_text(avant)
+    assert [e for e in erreurs_js if "422" not in e] == []
+
+
+def test_fonds_identifiant_avec_suggestions(
+    page: Page, serveur: str, erreurs_js: list[str]
+) -> None:
+    page.goto(serveur + FONDS)
+    editeur = _ouvrir(page, "editeur")
+    champ = editeur.locator("input[name=valeur]")
+    expect(champ).to_have_attribute("list", "suggestions-editeur")
+    assert editeur.locator("datalist option").count() >= 1
+    champ.fill("Éditions saisies en ligne")
+    page.locator("h1").first.click()  # clic ailleurs : enregistre
+    expect(_valeur(page, "editeur")).to_contain_text("Éditions saisies en ligne")
+    page.reload()
+    expect(_valeur(page, "editeur")).to_contain_text("Éditions saisies en ligne")
+    assert erreurs_js == []
 
 
 def test_tri_du_tableau(page: Page, serveur: str, erreurs_js: list[str]) -> None:

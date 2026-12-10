@@ -1,9 +1,8 @@
-{# Éditeur d'un champ du cartouche item, rendu SERVEUR.
+{# Éditeur d'un champ (item, collection, fonds), rendu SERVEUR.
 
-   Remplace la construction côté client d'`inline_edit.js` : le serveur
-   connaît le type, le vocabulaire (options) et la version FRAÎCHE de
-   l'item au moment où l'éditeur s'ouvre — plus de version à suivre dans
-   un <meta> côté navigateur.
+   Le serveur connaît le type, le vocabulaire (options), les suggestions
+   et la version FRAÎCHE de la fiche au moment où l'éditeur s'ouvre : rien
+   à suivre côté navigateur.
 
    Déclencheurs : `submit` (Entrée dans un input) et `enregistrer`
    (événement posé par `inline_edit_htmx.js` sur perte de focus, choix
@@ -11,7 +10,8 @@
    déclenchement pendant l'envoi est ignoré.
 
    Contexte : champ (ChampMetadonnee), url_post, url_lecture, version,
-   valeur (valeur à pré-remplir), erreurs (dict, optionnel). #}
+   valeur (valeur à pré-remplir), suggestions (valeurs déjà saisies, pour
+   un <datalist> ; optionnel), erreurs (dict, optionnel). #}
 <form class="inline-editeur" data-inline-editeur
       hx-post="{{ url_post }}"
       hx-trigger="submit, enregistrer"
@@ -32,7 +32,15 @@
     <textarea name="valeur" rows="10" autofocus aria-label="{{ champ.libelle }}">{{ valeur or '' }}</textarea>
   {%- else %}
     <input type="text" name="valeur" value="{{ valeur or '' }}" autofocus
-           aria-label="{{ champ.libelle }}">
+           aria-label="{{ champ.libelle }}"
+           {%- if suggestions %} list="suggestions-{{ champ.cle }}" autocomplete="off"{% endif %}>
+    {%- if suggestions %}
+    <datalist id="suggestions-{{ champ.cle }}">
+      {%- for s in suggestions %}
+      <option value="{{ s }}">
+      {%- endfor %}
+    </datalist>
+    {%- endif %}
   {%- endif %}
   {%- if erreurs %}
     <span class="erreur-htmx" role="alert">

@@ -344,9 +344,8 @@ def test_item_lecture_ne_charge_pas_inline_edit_en_lecture_seule(
     client_demo_lecture_seule: TestClient,
     base_demo_pour_lecture_seule: Path,
 ) -> None:
-    """V0.9.1 T1 — `inline_edit.js` n'est pas chargé en lecture seule.
-    Sans ce script, les hooks `data-edit-field` restent dormants et
-    l'utilisateur ne peut pas ouvrir un input par accident."""
+    """V0.9.1 T1 — en lecture seule, aucune zone éditable ni îlot
+    d'édition : l'utilisateur ne peut pas ouvrir un éditeur par accident."""
     # Trouve un item dans la base demo pour construire l'URL.
     from sqlalchemy.orm import sessionmaker
     from archives_tool.db import creer_engine
@@ -361,6 +360,7 @@ def test_item_lecture_ne_charge_pas_inline_edit_en_lecture_seule(
 
     resp = client_demo_lecture_seule.get(f"/item/{cote_item}?fonds=HK")
     assert resp.status_code == 200
-    assert "inline_edit.js" not in resp.text
+    assert "inline_edit_htmx.js" not in resp.text
+    assert "zone-editable" not in resp.text
     # Le bouton « Modifier » du bandeau item est aussi masqué.
     assert f"/item/{cote_item}/modifier" not in resp.text

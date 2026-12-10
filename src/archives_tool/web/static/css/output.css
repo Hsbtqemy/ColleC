@@ -557,8 +557,7 @@ video {
 /* Source unique des couleurs sémantiques (points de badges, accents,
      liens d'action). Référencées par les tokens Tailwind `state-*`
      (cf. tailwind.config.js) ET directement en `var(--state-*)` dans les
-     styles inline, les dicts Jinja et le JS (inline_edit.js,
-     panneau_colonnes.js). Pour changer une couleur d'état : ici, une fois. */
+     styles inline, les dicts Jinja et le JS (panneau_colonnes.js). Pour changer une couleur d'état : ici, une fois. */
 
 :root {
   --state-info: #378ADD;
@@ -1534,8 +1533,20 @@ body {
   background: rgba(55, 138, 221, 0.20);
 }
 
-/* Éditeur inline rendu serveur (htmx 4) (partials/inline_htmx_editeur.html).
-   Ces styles vivaient en dur dans inline_edit.js (input.style.cssText). */
+/* Zone éditable en ligne (components/zone_editable.html) : s'ouvre au
+   double-clic, ou par Tab puis Entrée — le focus doit donc se voir. */
+
+.zone-editable {
+  cursor: text;
+}
+
+.zone-editable:focus-visible {
+  outline: 2px solid var(--state-info);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+/* Éditeur inline rendu serveur (htmx 4) (partials/inline_htmx_editeur.html). */
 
 .inline-editeur {
   display: flex;

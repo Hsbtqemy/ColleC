@@ -53,10 +53,8 @@
 <div class="layout-liseuse flex gap-4"
      style="height:calc(100vh - 240px);min-height:500px;">
 
-  {# Gauche : cartouche métadonnées. La macro pose `data-editable="0"`
-     sur les lignes sans `editable` — `cartouche_metadonnees` est déjà
-     correctement read-only pour les champs `editable=False`. Pas besoin
-     de variante consultation. #}
+  {# Gauche : cartouche métadonnées, sans `url_champ` : aucune zone
+     éditable (consultation pure). #}
   <div class="zone-meta-liseuse"
        style="flex:0 0 280px;height:100%;overflow-y:auto;">
     {{ cartouche_metadonnees(detail.metadonnees_par_section, item.cote) }}
@@ -150,5 +148,4 @@
      Script chargé sur la page complète seulement — pas dans le partial
      swap (le listener global keydown reste persistent). #}
   <script src="{{ static_url('js/liseuse.js') }}"></script>
-  {# Pas de inline_edit.js : consultation pure. #}
 {% endblock %}

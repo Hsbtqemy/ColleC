@@ -12,34 +12,14 @@
 {% from 'components/avancement_jalons.html' import avancement_jalons %}
 {% from 'components/cellule_modifie.html' import cellule_modifie %}
 {% from 'components/tableau_collections.html' import tableau_collections %}
+{% from 'components/zone_editable.html' import zone_editable %}
+{% from 'components/valeur_editable.html' import affichage %}
 
 {% block title %}{{ detail.fonds.titre }} — archives-tool{% endblock %}
 
 {% block content %}
-{# Contexte fonds expose au JS d'edition inline (cf. inline_edit.js).
-   `data-fonds=""` car la route fonds n'utilise pas de query string
-   pour desambiguiser (Fonds.cote est unique globalement). #}
-{% if not est_lecture_seule() %}
-<meta name="entity-context"
-      data-cote="{{ detail.fonds.cote }}"
-      data-fonds=""
-      data-version="{{ detail.fonds.version }}"
-      data-edit-url-template="/fonds/{cote}/champ/{field}">
-{% endif %}
-
-{# Macro locale pour les lignes inline-editables du bandeau fonds.
-   Memes attributs que la macro `_zone_inline` de collection_lecture
-   (duplique a dessein : peu de code, evite un macros file partage). #}
-{% macro _zone_inline_fonds(field, type_donnee="texte", titre=None, classes="", styles="") -%}
-  {%- set _editable = not est_lecture_seule() -%}
-  <span data-edit-field="{{ field }}"
-        data-edit-type="{{ type_donnee }}"
-        data-editable="{{ '1' if _editable else '0' }}"
-        {% if _editable %}title="{{ titre or 'Double-cliquer pour modifier' }}" style="cursor:text;{{ styles }}"{% else %}style="{{ styles }}"{% endif %}
-        class="{{ classes }}">
-    <span data-value>{{ caller() }}</span>
-  </span>
-{%- endmacro %}
+{# Édition en ligne (htmx 4) : routes /fonds/<cote>/champ/<cle>. #}
+{% set _url_champ = url_champ('fonds', detail.fonds.cote) %}
 
 {# Flash après un rapatriement Nakala (redirigé ici par /nakala/rapatrier). #}
 {% set nakala_crees = request.query_params.get('nakala_crees') %}
@@ -85,17 +65,11 @@
   <div class="flex items-start justify-between mt-2 gap-4">
     <div>
       <h1 class="text-2xl font-medium">
-        {% call _zone_inline_fonds("titre") %}{{ detail.fonds.titre | surligner_q(q_surligne) }}{% endcall %}
+        {% call zone_editable("titre", _url_champ) %}{{ affichage("titre", detail.fonds.titre, q_surligne) }}{% endcall %}
       </h1>
       <p class="text-sm text-gray-500 font-mono">{{ detail.fonds.cote }}</p>
       <p class="text-sm text-gray-700 mt-1">
-        {% call _zone_inline_fonds("description", type_donnee="multiligne") -%}
-          {% if detail.fonds.description -%}
-            {{ detail.fonds.description | surligner_q(q_surligne) }}
-          {%- else -%}
-            <span class="text-gray-400 italic" style="font-size:12px;">description non renseignée</span>
-          {%- endif %}
-        {%- endcall %}
+        {% call zone_editable("description", _url_champ) %}{{ affichage("description", detail.fonds.description, q_surligne) }}{% endcall %}
       </p>
     </div>
     <div class="flex items-center gap-2 shrink-0">
@@ -427,10 +401,9 @@
 {% endblock %}
 
 {% block scripts %}
-  {# Edition inline du bandeau fonds (titre, description) + bloc
-     Identifiants dans la synthese. Inactif en lecture seule — le
-     meta entity-context n'est pas rendu, les hooks restent dormants. #}
+  {# Édition en ligne du bandeau et des identifiants : îlot clavier/focus.
+     Inutile en lecture seule (aucune zone éditable n'est rendue). #}
   {% if not est_lecture_seule() %}
-    <script src="{{ static_url('js/inline_edit.js') }}"></script>
+    <script src="{{ static_url('js/inline_edit_htmx.js') }}"></script>
   {% endif %}
 {% endblock %}

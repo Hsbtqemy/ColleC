@@ -16,9 +16,9 @@
      liste_auteurs(valeurs)                               (helper)
      tags_sujets(valeurs)                                 (helper)
 
-   Hooks pour l'édition inline (câblage dans `web/static/js/inline_edit.js`) :
+   Édition en ligne (htmx 4, `components/zone_editable.html`) :
      - `[data-edit-field="<key>"]` sur chaque conteneur `<div>` de ligne
-     - `[data-value]` sur le conteneur de la valeur
+     - `[data-value]` sur le conteneur de la valeur, cible de l'éditeur
 
    Compat : la macro de haut niveau `cartouche_metadonnees(sections,
    cote)` reste exposée pour les consommateurs data-driven existants
@@ -28,6 +28,7 @@
    --------------------------------------------------------------------------- #}
 
 {% from 'components/lien_doi.html' import lien_doi %}
+{% from 'components/zone_editable.html' import zone_lecture %}
 
 {%- macro cartouche_wrapper() -%}
 <div class="cartouche-metadonnees bg-white rounded-lg overflow-hidden"
@@ -84,40 +85,25 @@
 {%- endmacro %}
 
 
-{%- macro ligne(label, field=None, type_donnee=None, editable=true, options=None, url_editer=None) -%}
-{# `data-editable="1"` -> inline_edit.js active la ligne au double-clic.
-   Le tooltip + cursor:text signale la découvrabilité (l'utilisateur ne
-   devine pas spontanément qu'un double-clic active l'édition).
-
-   htmx 4 : si `url_editer` est fourni, l'édition passe par HTMX
-   (double-clic → GET de l'éditeur rendu serveur) et `inline_edit.js`
-   ignore la ligne (`data-editable="0"`). #}
-{% set est_inline = field and editable %}
-{% set via_htmx = est_inline and url_editer %}
+{%- macro ligne(label, field=None, editable=true, url_editer=None) -%}
+{# Une ligne du cartouche. Éditable si le champ l'est ET qu'une URL
+   d'éditeur est fournie (pas en lecture seule ni en consultation) :
+   la valeur s'ouvre alors au double-clic ou au clavier
+   (`components/zone_editable.html`). #}
+{% set via_htmx = field and editable and url_editer %}
 <div class="flex border-t first:border-t-0 group"
-     style="border-color: rgba(0,0,0,0.08);padding:6px 14px;font-size:13px;line-height:20px;{% if est_inline %}cursor:text;{% endif %}"
-     {% if est_inline %}title="Double-cliquer pour modifier"{% endif %}
-     {% if field %}data-edit-field="{{ field }}"{% endif %}
-     {% if type_donnee %}data-edit-type="{{ type_donnee }}"{% endif %}
-     {% if options and not via_htmx %}data-edit-options="{{ options|tojson|forceescape }}"{% endif %}
-     data-editable="{{ '1' if est_inline and not via_htmx else '0' }}">
+     style="border-color: rgba(0,0,0,0.08);padding:6px 14px;font-size:13px;line-height:20px;"
+     {% if field %}data-edit-field="{{ field }}"{% endif %}>
   <div class="break-words" style="width:150px;flex:0 0 150px;color:#6b7280;padding-right:12px;">{{ label }}</div>
   <div class="flex-1 min-w-0 break-words" style="color:#1f1f1f;" data-value
        {% if field == 'annee' %}id="valeur-annee"{% endif %}>
     {%- if via_htmx -%}
-      {{ zone_lecture_htmx(url_editer, caller()) }}
+      {{ zone_lecture(url_editer, caller()) }}
     {%- else -%}
       {{ caller() }}
     {%- endif -%}
   </div>
 </div>
-{%- endmacro %}
-
-{# Zone de lecture d'une ligne éditable : le double-clic
-   demande l'éditeur au serveur, qui le rend avec la version fraîche. #}
-{%- macro zone_lecture_htmx(url_editer, contenu) -%}
-<div hx-get="{{ url_editer }}" hx-trigger="dblclick"
-     hx-target="closest [data-value]" hx-swap="innerHTML">{{ contenu }}</div>
 {%- endmacro %}
 
 {# Rendu d'une valeur du cartouche (lecture). Source unique partagée par
@@ -128,9 +114,9 @@
     {%- if not champ.valeur -%}
       {{ valeur_non_renseigne() }}
     {%- elif champ.options -%}
-      {# Vocabulaire : libellé humain ; la valeur brute reste en
-         data-edit-raw (utilisée par inline_edit.js pour pré-remplir). #}
-      <span data-edit-raw="{{ champ.valeur }}">{{ champ.valeur_affichee }}</span>
+      {# Vocabulaire : libellé humain (l'éditeur, rendu serveur, connaît
+         la valeur brute). #}
+      {{ champ.valeur_affichee }}
     {%- elif champ.type_donnee == 'uri' -%}
       {{ lien_doi(champ.valeur) }}
     {%- elif champ.type_donnee == 'mono' -%}
@@ -233,9 +219,9 @@
 {%- macro cartouche_metadonnees(sections, cote, q_surligne="",
                                   promouvoir_url=None, gestion_champs_url=None,
                                   url_champ=None) -%}
-{# `url_champ` (htmx 4) : fonction `cle -> URL de base du champ`
-   (ex. `/item/X/champ/<cle>`) ; active l'édition HTMX sur les lignes
-   éditables. Absent → ancien chemin `inline_edit.js`. #}
+{# `url_champ` : fabrique `url_champ_item(cote, fonds)` ; active
+   l'édition en ligne des champs éditables. Absent (consultation) → pas
+   d'édition. #}
 {% call cartouche_wrapper() %}
   {% for nom_section, champs in sections.items() %}
     {# Lien « Gérer » uniquement sur la section « Champs personnalisés »,
@@ -251,9 +237,7 @@
           {% call ligne(
               champ.libelle,
               field=champ.cle,
-              type_donnee=champ.type_donnee,
               editable=champ.editable,
-              options=champ.options,
               url_editer=(url_champ(champ.cle, '/editer') if url_champ and not est_lecture_seule() else None)) %}
             {{ contenu_valeur(champ, q_surligne, promouvoir_url) }}
           {% endcall %}

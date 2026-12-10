@@ -12,40 +12,20 @@
 {% from 'components/avancement.html' import avancement_detaille %}
 {% from 'components/cellule_modifie.html' import cellule_modifie %}
 {% from 'components/phase_chantier.html' import phase_chantier %}
+{% from 'components/zone_editable.html' import zone_editable %}
+{% from 'components/valeur_editable.html' import affichage %}
 
 {% set col = detail.collection %}
 {% set est_miroir = detail.est_miroir %}
 {% set est_transversale = detail.est_transversale %}
 {% set base_url = '/collection/' ~ col.cote %}
 {% set base_url_avec_fonds = base_url ~ ('?fonds=' ~ fonds_query if fonds_query else '') %}
+{# Édition en ligne (htmx 4) : routes /collection/<cote>/champ/<cle>. #}
+{% set _url_champ = url_champ('collection', col.cote, detail.fonds_parent.cote if detail.fonds_parent else None) %}
 
 {% block title %}{{ col.titre }} — archives-tool{% endblock %}
 
 {% block content %}
-{# Contexte collection exposé au JS d'édition inline (cf.
-   `inline_edit.js`). Marche aussi pour les transversales : `data-fonds`
-   est vide, la route le ré-interprète en None. #}
-{% if not est_lecture_seule() %}
-<meta name="entity-context"
-      data-cote="{{ col.cote }}"
-      data-fonds="{{ detail.fonds_parent.cote if detail.fonds_parent else '' }}"
-      data-version="{{ col.version }}"
-      data-edit-url-template="/collection/{cote}/champ/{field}?fonds={fonds}">
-{% endif %}
-
-{# Macro locale pour les lignes inline-editables du bandeau. Évite la
-   répétition des attributs data-edit-* et garde le markup lisible. #}
-{% macro _zone_inline(field, type_donnee="texte", options=None, titre=None, classes="", styles="") -%}
-  {%- set _editable = not est_lecture_seule() -%}
-  <span data-edit-field="{{ field }}"
-        data-edit-type="{{ type_donnee }}"
-        data-editable="{{ '1' if _editable else '0' }}"
-        {% if options %}data-edit-options='{{ options|tojson }}'{% endif %}
-        {% if _editable %}title="{{ titre or 'Double-cliquer pour modifier' }}" style="cursor:text;{{ styles }}"{% else %}style="{{ styles }}"{% endif %}
-        class="{{ classes }}">
-    <span data-value>{{ caller() }}</span>
-  </span>
-{%- endmacro %}
 
 <header class="mb-6">
   <p class="text-sm text-gray-500">
@@ -60,7 +40,7 @@
   <div class="flex items-start justify-between mt-2 gap-4">
     <div>
       <h1 class="text-2xl font-medium">
-        {% call _zone_inline("titre") %}{{ col.titre | surligner_q(q_surligne) }}{% endcall %}
+        {% call zone_editable("titre", _url_champ) %}{{ affichage("titre", col.titre, q_surligne) }}{% endcall %}
       </h1>
       <p class="text-sm text-gray-500 mt-1">
         <span class="font-mono">{{ col.cote }}</span>
@@ -81,22 +61,10 @@
           {% endif %}
         {% endif %}
         <span aria-hidden="true">·</span>
-        {% call _zone_inline("phase", options=phases_options) -%}
-          {% if col.phase -%}
-            {{ phase_chantier(col.phase | libelle_phase) }}
-          {%- else -%}
-            <span class="text-gray-400 italic" style="font-size:12px;">phase non renseignée</span>
-          {%- endif %}
-        {%- endcall %}
+        {% call zone_editable("phase", _url_champ) %}{{ affichage("phase", col.phase) }}{% endcall %}
       </p>
       <p class="text-sm text-gray-700 mt-1">
-        {% call _zone_inline("description", type_donnee="multiligne") -%}
-          {% if col.description -%}
-            {{ col.description | surligner_q(q_surligne) }}
-          {%- else -%}
-            <span class="text-gray-400 italic" style="font-size:12px;">description non renseignée</span>
-          {%- endif %}
-        {%- endcall %}
+        {% call zone_editable("description", _url_champ) %}{{ affichage("description", col.description, q_surligne) }}{% endcall %}
       </p>
       {# DOI Nakala : déplacé dans la boîte Synthèse (cf.
          components/synthese_collection.html section Identifiants).
@@ -363,10 +331,9 @@
      l'utilisateur n'a pas fait un hard refresh. #}
   <script src="{{ static_url('js/panneau_filtres.js') }}"></script>
   <script src="{{ static_url('js/panneau_colonnes.js') }}"></script>
-  {# Édition inline du bandeau collection (titre, description, phase).
-     Inactif en lecture seule — le meta entity-context n'est pas rendu
-     dans ce mode et les hooks restent dormants. #}
+  {# Édition en ligne du bandeau et des identifiants : îlot clavier/focus.
+     Inutile en lecture seule (aucune zone éditable n'est rendue). #}
   {% if not est_lecture_seule() %}
-    <script src="{{ static_url('js/inline_edit.js') }}"></script>
+    <script src="{{ static_url('js/inline_edit_htmx.js') }}"></script>
   {% endif %}
 {% endblock %}

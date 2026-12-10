@@ -1,11 +1,13 @@
-{# 409, conflit de version sur édition inline. Inséré
-   dans la ligne par htmx 4 (qui insère les 4xx). « Recharger » est un
-   simple lien vers la page courante : plus de `onclick` en ligne. #}
+{# 409, conflit de version sur une édition en ligne (item, collection,
+   fonds). Inséré dans la ligne par htmx 4 (qui insère les 4xx).
+   « Recharger » est un simple lien vers la page courante.
+
+   Contexte : exc (ConflitVersion), nom (« l'item », « la collection »…). #}
 <span class="erreur-htmx" role="alert">
   {% if exc.version_actuelle is none %}
-    Conflit : l'item a été modifié ailleurs.
+    Conflit : {{ nom }} a changé ailleurs.
   {% else %}
-    Conflit : l'item est passé en version {{ exc.version_actuelle }} entre-temps.
+    Conflit : {{ nom }} est passé{{ 'e' if nom.startswith('la ') }} en version {{ exc.version_actuelle }} entre-temps.
   {% endif %}
   <a href="" class="underline">Recharger</a>
 </span>

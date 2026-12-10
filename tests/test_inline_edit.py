@@ -1,17 +1,26 @@
-"""Tests de la route d'édition inline du cartouche."""
+"""Édition en ligne : routes item, collection et fonds (contrat REF-3).
+
+Le contrat commun (module `api/routes/inline_edit.py`) : éditeur rendu
+serveur (GET …/editer), valeur en lecture (GET …/champ/<cle>), POST qui
+renvoie la valeur rendue par la macro de la page, 422 avec l'éditeur, 409
+avec un fragment de conflit, 403 hors whitelist, aucune écriture si la
+valeur est inchangée. Le détail du cartouche item (échanges hors cible,
+badge d'état) est dans `test_inline_edit_htmx.py`.
+"""
 
 from __future__ import annotations
 
 from pathlib import Path
 
 import pytest
+import yaml
 from fastapi.testclient import TestClient
 from sqlalchemy import select
 
 from archives_tool.api.main import app
-from archives_tool.demo import peupler_base
 from archives_tool.db import creer_engine, creer_session_factory
-from archives_tool.models import Item
+from archives_tool.demo import peupler_base
+from archives_tool.models import Collection, Fonds, Item, TypeCollection
 
 
 @pytest.fixture
@@ -22,639 +31,502 @@ def base_demo(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     return db
 
 
-def _version_courante(db_path: Path, cote: str) -> int:
+@pytest.fixture
+def lecture_seule(
+    base_demo: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    cfg = tmp_path / "config.yaml"
+    cfg.write_text(
+        yaml.safe_dump({"utilisateur": "test", "lecture_seule": True}), encoding="utf-8"
+    )
+    monkeypatch.setenv("ARCHIVES_CONFIG", str(cfg))
+
+
+def _lire(db_path: Path, requete):
     engine = creer_engine(db_path)
-    factory = creer_session_factory(engine)
-    with factory() as s:
-        item = s.scalar(select(Item).where(Item.cote == cote))
-        version = item.version
+    with creer_session_factory(engine)() as s:
+        obj = s.scalar(requete)
+        s.expunge(obj)
     engine.dispose()
-    return version
+    return obj
 
 
-def test_inline_edit_succes_retourne_fragment(base_demo: Path) -> None:
-    """POST sur un champ éditable avec la bonne version : 200 +
-    fragment HTML contenant la nouvelle valeur et un marqueur
-    `data-edit-new-version`."""
-    client = TestClient(app)
-    v = _version_courante(base_demo, "HK-001")
-    resp = client.post(
+def _item(db_path: Path, cote: str = "HK-001") -> Item:
+    return _lire(db_path, select(Item).where(Item.cote == cote))
+
+
+def _miroir(db_path: Path, cote: str = "HK") -> Collection:
+    return _lire(
+        db_path,
+        select(Collection).where(
+            Collection.cote == cote,
+            Collection.type_collection == TypeCollection.MIROIR.value,
+        ),
+    )
+
+
+def _fonds(db_path: Path, cote: str = "HK") -> Fonds:
+    return _lire(db_path, select(Fonds).where(Fonds.cote == cote))
+
+
+# ---------------------------------------------------------------------------
+# Item (cartouche)
+# ---------------------------------------------------------------------------
+
+
+def test_item_succes_persiste_et_rend_la_zone(base_demo: Path) -> None:
+    v = _item(base_demo).version
+    resp = TestClient(app).post(
         "/item/HK-001/champ/titre?fonds=HK",
         data={"version": str(v), "valeur": "Nouveau titre inline"},
     )
     assert resp.status_code == 200
     assert "Nouveau titre inline" in resp.text
-    assert "data-edit-new-version" in resp.text
-    assert f'data-edit-new-version="{v + 1}"' in resp.text
+    assert 'hx-get="/item/HK-001/champ/titre/editer?fonds=HK"' in resp.text
+    item = _item(base_demo)
+    assert item.titre == "Nouveau titre inline"
+    assert item.version == v + 1
 
 
-def test_inline_edit_version_perimee_409(base_demo: Path) -> None:
-    """POST avec une version périmée : 409 + fragment de conflit."""
+def test_item_version_perimee_409(base_demo: Path) -> None:
     client = TestClient(app)
-    v = _version_courante(base_demo, "HK-001")
-    # Premier save : OK.
+    v = _item(base_demo).version
     r1 = client.post(
-        "/item/HK-001/champ/titre?fonds=HK",
-        data={"version": str(v), "valeur": "Premier"},
+        "/item/HK-001/champ/titre?fonds=HK", data={"version": str(v), "valeur": "A"}
     )
     assert r1.status_code == 200
-    # Second save avec la version d'origine (devenue stale).
     r2 = client.post(
-        "/item/HK-001/champ/titre?fonds=HK",
-        data={"version": str(v), "valeur": "Stale"},
+        "/item/HK-001/champ/titre?fonds=HK", data={"version": str(v), "valeur": "B"}
     )
     assert r2.status_code == 409
-    assert "Conflit" in r2.text
+    assert "Conflit : l&#39;item" in r2.text
     assert "Recharger" in r2.text
 
 
-def test_inline_edit_champ_hors_whitelist_403(base_demo: Path) -> None:
-    """Champs sensibles (cote, fonds_id) interdits — passent par la
-    page /modifier complète."""
-    client = TestClient(app)
-    v = _version_courante(base_demo, "HK-001")
-    resp = client.post(
-        "/item/HK-001/champ/cote?fonds=HK",
-        data={"version": str(v), "valeur": "HK-XXX"},
+def test_item_champ_hors_whitelist_403(base_demo: Path) -> None:
+    v = _item(base_demo).version
+    resp = TestClient(app).post(
+        "/item/HK-001/champ/cote?fonds=HK", data={"version": str(v), "valeur": "X"}
     )
     assert resp.status_code == 403
 
 
-def test_inline_edit_etat_catalogage_ok(base_demo: Path) -> None:
-    """V0.9.3 : `etat_catalogage` est désormais éditable inline pour
-    fluidifier les vérifications en série. Vérifie le succès du POST
-    + le libellé humain dans le markup retourné + la valeur brute
-    dans `data-edit-raw` (pour pré-remplir le `<select>` au prochain
-    clic)."""
-    client = TestClient(app)
-    v = _version_courante(base_demo, "HK-001")
-    resp = client.post(
+def test_item_etat_catalogage_libelle_humain(base_demo: Path) -> None:
+    v = _item(base_demo).version
+    resp = TestClient(app).post(
         "/item/HK-001/champ/etat_catalogage?fonds=HK",
         data={"version": str(v), "valeur": "verifie"},
     )
     assert resp.status_code == 200
-    # Libellé humain affiché (« vérifié », pas « verifie »)
     assert "vérifié" in resp.text
-    # Valeur brute conservée pour pré-remplir le select
-    assert 'data-edit-raw="verifie"' in resp.text
 
 
-def test_inline_edit_etat_catalogage_valeur_invalide_400(base_demo: Path) -> None:
-    """Une valeur d'état hors enum est rejetée par la validation
-    Pydantic (renvoie 400 avec le fragment d'erreur)."""
+def test_item_date_imprecise_preserve_l_annee(base_demo: Path) -> None:
+    """Date imprécise : l'année existante est préservée, et la cellule
+    année renvoyée hors cible montre la valeur réellement stockée."""
     client = TestClient(app)
-    v = _version_courante(base_demo, "HK-001")
-    resp = client.post(
-        "/item/HK-001/champ/etat_catalogage?fonds=HK",
-        data={"version": str(v), "valeur": "XXXX_INVALIDE"},
-    )
-    assert resp.status_code == 400
-
-
-def test_inline_edit_date_renvoie_annee_derivee(base_demo: Path) -> None:
-    """V0.9.8 : éditer `date` inline renvoie l'année recalculée dans
-    `data-annee-derivee` (le JS repeint la cellule lecture seule) et
-    synchronise `Item.annee` en base."""
-    client = TestClient(app)
-    v = _version_courante(base_demo, "HK-001")
-    resp = client.post(
-        "/item/HK-001/champ/date?fonds=HK",
-        data={"version": str(v), "valeur": "1969-09"},
-    )
-    assert resp.status_code == 200
-    assert 'data-annee-derivee="1969"' in resp.text
-    # La base est bien synchronisée.
-    engine = creer_engine(base_demo)
-    factory = creer_session_factory(engine)
-    with factory() as s:
-        item = s.scalar(select(Item).where(Item.cote == "HK-001"))
-        assert item.annee == 1969
-        assert item.date == "1969-09"
-    engine.dispose()
-
-
-def test_inline_edit_date_imprecise_preserve_annee_et_reflete_hint(
-    base_demo: Path,
-) -> None:
-    """Date imprécise → l'année existante est préservée (pas écrasée), et
-    le hint `data-annee-derivee` reflète la valeur réelle stockée (le JS
-    repeint la cellule avec la vérité base, pas une chaîne parasite)."""
-    client = TestClient(app)
-    # Garantir une année connue : on pose d'abord une date précise.
-    v = _version_courante(base_demo, "HK-001")
+    v = _item(base_demo).version
     client.post(
         "/item/HK-001/champ/date?fonds=HK",
         data={"version": str(v), "valeur": "1962-04"},
     )
-    # Puis on passe à une date imprécise : 1962 doit être conservé.
-    v = _version_courante(base_demo, "HK-001")
+    v = _item(base_demo).version
     resp = client.post(
         "/item/HK-001/champ/date?fonds=HK",
         data={"version": str(v), "valeur": "vers 1980"},
     )
     assert resp.status_code == 200
-    assert 'data-annee-derivee="1962"' in resp.text
-    engine = creer_engine(base_demo)
-    factory = creer_session_factory(engine)
-    with factory() as s:
-        item = s.scalar(select(Item).where(Item.cote == "HK-001"))
-        assert item.annee == 1962  # préservé, pas effacé
-        assert item.date == "vers 1980"
-    engine.dispose()
+    hors_cible = resp.text[resp.text.index('id="valeur-annee"') :]
+    assert "1962" in hors_cible
+    item = _item(base_demo)
+    assert item.annee == 1962
+    assert item.date == "vers 1980"
 
 
-def test_inline_edit_champ_non_date_sans_annee_derivee(base_demo: Path) -> None:
-    """Éditer un autre champ ne déclenche pas le hint année — pas de
-    repeinte parasite de la cellule année."""
-    client = TestClient(app)
-    v = _version_courante(base_demo, "HK-001")
-    resp = client.post(
-        "/item/HK-001/champ/titre?fonds=HK",
-        data={"version": str(v), "valeur": "Titre X"},
+def test_item_autre_champ_sans_annee_hors_cible(base_demo: Path) -> None:
+    v = _item(base_demo).version
+    resp = TestClient(app).post(
+        "/item/HK-001/champ/titre?fonds=HK", data={"version": str(v), "valeur": "X"}
     )
     assert resp.status_code == 200
-    assert "data-annee-derivee" not in resp.text
+    assert "valeur-annee" not in resp.text
+    assert "hx-swap-oob" not in resp.text
 
 
-def test_inline_edit_item_inexistant_404(base_demo: Path) -> None:
-    client = TestClient(app)
-    resp = client.post(
-        "/item/N_EXISTE_PAS/champ/titre?fonds=HK",
-        data={"version": "1", "valeur": "X"},
-    )
+@pytest.mark.parametrize(
+    "url",
+    ["/item/N_EXISTE_PAS/champ/titre?fonds=HK", "/item/HK-001/champ/titre?fonds=NOPE"],
+)
+def test_item_ou_fonds_inexistant_404(base_demo: Path, url: str) -> None:
+    resp = TestClient(app).post(url, data={"version": "1", "valeur": "X"})
     assert resp.status_code == 404
 
 
-def test_inline_edit_fonds_inexistant_404(base_demo: Path) -> None:
-    client = TestClient(app)
-    resp = client.post(
-        "/item/HK-001/champ/titre?fonds=N_EXISTE",
-        data={"version": "1", "valeur": "X"},
-    )
-    assert resp.status_code == 404
-
-
-def test_inline_edit_chaine_vide_efface(base_demo: Path) -> None:
-    """Envoyer une chaîne vide efface le champ (rendu « non renseigné »
-    dans le fragment retourné)."""
-    client = TestClient(app)
-    v = _version_courante(base_demo, "HK-001")
-    resp = client.post(
+def test_item_chaine_vide_efface(base_demo: Path) -> None:
+    v = _item(base_demo).version
+    resp = TestClient(app).post(
         "/item/HK-001/champ/description?fonds=HK",
         data={"version": str(v), "valeur": ""},
     )
     assert resp.status_code == 200
     assert "non renseigné" in resp.text
+    assert not _item(base_demo).description
 
 
-def test_save_vocabulaire_retourne_libelle_avec_data_edit_raw(
-    base_demo: Path,
-) -> None:
-    """Sauver une langue (« fra ») doit retourner le libellé humain
-    « Français » dans le markup affiché, et la valeur brute « fra »
-    dans `data-edit-raw` pour que la prochaine édition pré-remplisse
-    le <select> correctement."""
+def test_item_vocabulaire_libelle_puis_select_preselectionne(base_demo: Path) -> None:
+    """Une langue enregistrée s'affiche par son libellé, et l'éditeur
+    rouvert présélectionne le code (plus de `data-edit-raw` côté page)."""
     client = TestClient(app)
-    v = _version_courante(base_demo, "HK-001")
+    v = _item(base_demo).version
     resp = client.post(
-        "/item/HK-001/champ/langue?fonds=HK",
-        data={"version": str(v), "valeur": "fra"},
+        "/item/HK-001/champ/langue?fonds=HK", data={"version": str(v), "valeur": "fra"}
     )
     assert resp.status_code == 200
-    assert 'data-edit-raw="fra"' in resp.text
     assert "Français" in resp.text
+    assert "data-edit-raw" not in resp.text
+    editeur = client.get("/item/HK-001/champ/langue/editer?fonds=HK")
+    assert '<option value="fra" selected>' in editeur.text
 
 
-def test_cartouche_emet_data_edit_options_pour_langue(base_demo: Path) -> None:
-    """`langue` et `type_coar` proposent un <select> au lieu d'un <input>
-    libre. Depuis htmx 4, sur la fiche item, les options ne sont plus
-    embarquées dans la page (`data-edit-options`) mais rendues par le
-    serveur dans l'éditeur (cf. test_inline_edit_htmx.py) ; la page
-    collection garde l'ancien contrat."""
-    client = TestClient(app)
-    resp = client.get("/item/HK-001/champ/langue/editer?fonds=HK")
-    assert resp.status_code == 200
-    assert "<select" in resp.text
-    assert "Fran" in resp.text  # « Français » dans les options
-    # Pareil pour type_coar.
-    resp = client.get("/item/HK-001/champ/type_coar/editer?fonds=HK")
+def test_item_type_coar_editeur_select(base_demo: Path) -> None:
+    resp = TestClient(app).get("/item/HK-001/champ/type_coar/editer?fonds=HK")
     assert resp.status_code == 200
     assert "<select" in resp.text
 
 
 def test_whitelist_inline_aligne_sur_cartouche(base_demo: Path) -> None:
-    """Garde-fou anti-drift : chaque `ChampMetadonnee.editable=True`
-    rendu par le cartouche doit être accepté par la route POST. Sinon
-    l'utilisateur cliquerait sur une zone marquée éditable et recevrait
-    un 403 silencieux."""
+    """Garde-fou anti-drift : chaque champ rendu éditable par le cartouche
+    est accepté par la route POST (sinon : zone éditable, puis 403)."""
     from archives_tool.api.services.dashboard import (
         CHAMPS_ITEM_EDITABLES_INLINE,
         composer_metadonnees_par_section,
     )
 
     engine = creer_engine(base_demo)
-    factory = creer_session_factory(engine)
-    with factory() as s:
+    with creer_session_factory(engine)() as s:
         item = s.scalar(select(Item).where(Item.cote == "HK-001"))
         sections = composer_metadonnees_par_section(item, [])
     engine.dispose()
-
-    editables_rendues = {
-        champ.cle for champs in sections.values() for champ in champs if champ.editable
-    }
-    # Tout champ rendu éditable est dans la whitelist (le contraire
-    # — un champ dans la whitelist non rendu — est OK : champs perso
-    # ou champs absents par construction).
-    assert editables_rendues <= CHAMPS_ITEM_EDITABLES_INLINE, (
-        f"Champs rendus éditables hors whitelist : "
-        f"{editables_rendues - CHAMPS_ITEM_EDITABLES_INLINE}"
+    editables = {c.cle for champs in sections.values() for c in champs if c.editable}
+    assert editables <= CHAMPS_ITEM_EDITABLES_INLINE, (
+        editables - CHAMPS_ITEM_EDITABLES_INLINE
     )
 
 
-def test_cartouche_rend_cible_annee_non_editable(base_demo: Path) -> None:
-    """Contrat V0.9.8 du repeint inline : la cellule `annee` doit être
-    rendue dans le cartouche (cible du `rafraichirAnneeDerivee` JS après
-    édition de `date`) ET marquée non-éditable (dérivée, pas saisie). Si
-    quelqu'un retire `annee` du cartouche, le repeint no-op en silence —
-    ce test casse à la place."""
-    from archives_tool.api.services.dashboard import (
-        composer_metadonnees_par_section,
-    )
+def test_annee_rendue_non_editable(base_demo: Path) -> None:
+    """`annee` est dérivée de `date` : présente dans le cartouche (cible
+    de l'échange hors cible) mais jamais éditable."""
+    from archives_tool.api.services.dashboard import composer_metadonnees_par_section
 
-    # Cible présente dans le HTML rendu (sélecteur JS
-    # `[data-edit-field="annee"] [data-value]`).
-    client = TestClient(app)
-    resp = client.get("/item/HK-001?fonds=HK")
-    assert resp.status_code == 200
+    resp = TestClient(app).get("/item/HK-001?fonds=HK")
     assert 'data-edit-field="annee"' in resp.text
-
-    # `annee` est non-éditable côté composer (lecture seule, dérivée).
+    assert "/champ/annee/editer" not in resp.text
     engine = creer_engine(base_demo)
-    factory = creer_session_factory(engine)
-    with factory() as s:
+    with creer_session_factory(engine)() as s:
         item = s.scalar(select(Item).where(Item.cote == "HK-001"))
         sections = composer_metadonnees_par_section(item, [])
     engine.dispose()
-    champ_annee = next(
-        champ
-        for champs in sections.values()
-        for champ in champs
-        if champ.cle == "annee"
-    )
-    assert champ_annee.editable is False
+    annee = next(c for cs in sections.values() for c in cs if c.cle == "annee")
+    assert annee.editable is False
 
 
-def test_script_inline_edit_a_un_suffixe_cache_bust(base_demo: Path) -> None:
-    """Les inclusions JS sur la page item passent par `static_url()`,
-    qui suffixe le src avec `?v=<mtime>`. Permet d'éditer le JS sans
-    bataille avec le cache navigateur en dev."""
-    client = TestClient(app)
-    resp = client.get("/item/HK-001?fonds=HK")
-    assert resp.status_code == 200
+@pytest.mark.parametrize(
+    "url", ["/item/HK-001?fonds=HK", "/item/HK-001/visionneuse?fonds=HK"]
+)
+def test_pages_item_sans_contexte_js(base_demo: Path, url: str) -> None:
+    """Plus de `<meta item-context>` ni d'`inline_edit.js` : seul l'îlot
+    clavier/focus est chargé (avec suffixe anti-cache)."""
+    resp = TestClient(app).get(url)
+    assert resp.status_code == 200, url
+    assert 'name="item-context"' not in resp.text
+    assert "inline_edit.js" not in resp.text
     assert "inline_edit_htmx.js?v=" in resp.text
+    assert 'hx-get="/item/HK-001/champ/titre/editer?fonds=HK"' in resp.text
 
 
-def test_meta_item_context_dans_page(base_demo: Path) -> None:
-    """La page item lecture expose `<meta name="item-context">` lu
-    par le JS d'édition inline."""
-    client = TestClient(app)
-    resp = client.get("/item/HK-001?fonds=HK")
+# ---------------------------------------------------------------------------
+# Collection (bandeau titre / description / phase, DOI de la synthèse)
+# ---------------------------------------------------------------------------
+
+COL = "/collection/HK/champ"
+
+
+def test_collection_editeur_rendu_serveur(base_demo: Path) -> None:
+    v = _miroir(base_demo).version
+    resp = TestClient(app).get(f"{COL}/titre/editer?fonds=HK")
     assert resp.status_code == 200
-    assert 'name="item-context"' in resp.text
-    assert 'data-cote="HK-001"' in resp.text
-    assert 'data-fonds="HK"' in resp.text
-    assert "data-version=" in resp.text
-    assert "inline_edit_htmx.js" in resp.text
+    assert "data-inline-editeur" in resp.text
+    assert f'name="version" value="{v}"' in resp.text
+    assert f'hx-post="{COL}/titre?fonds=HK"' in resp.text
 
 
-# ---------------------------------------------------------------------------
-# Inline edit collection (V0.9.6) — bandeau titre / description / phase
-# ---------------------------------------------------------------------------
+def test_collection_description_editeur_multiligne(base_demo: Path) -> None:
+    resp = TestClient(app).get(f"{COL}/description/editer?fonds=HK")
+    assert "<textarea" in resp.text
 
 
-def _version_collection(db_path: Path, cote: str) -> int:
-    """Version courante de la miroir HK pour l'optimistic locking."""
-    from archives_tool.models import Collection, TypeCollection
-
-    engine = creer_engine(db_path)
-    factory = creer_session_factory(engine)
-    with factory() as s:
-        col = s.scalar(
-            select(Collection).where(
-                Collection.cote == cote,
-                Collection.type_collection == TypeCollection.MIROIR.value,
-            )
-        )
-        v = col.version
-    engine.dispose()
-    return v
-
-
-def test_inline_edit_collection_titre_succes(base_demo: Path) -> None:
-    """POST sur titre de la miroir : 200 + fragment, et la nouvelle
-    valeur est persistée en base."""
-    from archives_tool.models import Collection, TypeCollection
-
-    client = TestClient(app)
-    v = _version_collection(base_demo, "HK")
-    resp = client.post(
-        "/collection/HK/champ/titre?fonds=HK",
+def test_collection_titre_succes(base_demo: Path) -> None:
+    v = _miroir(base_demo).version
+    resp = TestClient(app).post(
+        f"{COL}/titre?fonds=HK",
         data={"version": str(v), "valeur": "Nouveau titre miroir HK"},
     )
     assert resp.status_code == 200
     assert "Nouveau titre miroir HK" in resp.text
-    assert f'data-edit-new-version="{v + 1}"' in resp.text
-    # Persisté en base
-    engine = creer_engine(base_demo)
-    factory = creer_session_factory(engine)
-    with factory() as s:
-        col = s.scalar(
-            select(Collection).where(
-                Collection.cote == "HK",
-                Collection.type_collection == TypeCollection.MIROIR.value,
-            )
-        )
-        assert col.titre == "Nouveau titre miroir HK"
-    engine.dispose()
+    assert f'hx-get="{COL}/titre/editer?fonds=HK"' in resp.text
+    col = _miroir(base_demo)
+    assert col.titre == "Nouveau titre miroir HK"
+    assert col.version == v + 1
 
 
-def test_inline_edit_collection_phase_avec_vocabulaire(base_demo: Path) -> None:
-    """Le champ `phase` est résolu via PHASES_OPTIONS — la réponse
-    affiche le libellé humain (`révision`) et conserve la valeur brute
-    pour la ré-édition."""
-    client = TestClient(app)
-    v = _version_collection(base_demo, "HK")
-    resp = client.post(
-        "/collection/HK/champ/phase?fonds=HK",
-        data={"version": str(v), "valeur": "revision"},
+def test_collection_valeur_inchangee_n_ecrit_rien(base_demo: Path) -> None:
+    col = _miroir(base_demo)
+    resp = TestClient(app).post(
+        f"{COL}/titre?fonds=HK", data={"version": str(col.version), "valeur": col.titre}
     )
     assert resp.status_code == 200
-    assert "révision" in resp.text  # libellé humain
-    assert 'data-edit-raw="revision"' in resp.text  # valeur brute conservée
+    assert _miroir(base_demo).version == col.version
 
 
-def test_inline_edit_collection_champ_hors_whitelist_refus(
-    base_demo: Path,
-) -> None:
-    """`cote` n'est pas dans la whitelist — refus 403."""
+def test_collection_phase_select_et_libelle(base_demo: Path) -> None:
     client = TestClient(app)
-    v = _version_collection(base_demo, "HK")
+    editeur = client.get(f"{COL}/phase/editer?fonds=HK")
+    assert "<select" in editeur.text
+    v = _miroir(base_demo).version
     resp = client.post(
-        "/collection/HK/champ/cote?fonds=HK",
-        data={"version": str(v), "valeur": "PIRATE"},
+        f"{COL}/phase?fonds=HK", data={"version": str(v), "valeur": "revision"}
     )
-    assert resp.status_code == 403
+    assert resp.status_code == 200
+    assert "révision" in resp.text  # libellé humain, via la macro de la page
+    editeur = client.get(f"{COL}/phase/editer?fonds=HK")
+    assert '<option value="revision" selected>' in editeur.text
 
 
-def test_inline_edit_collection_conflit_version(base_demo: Path) -> None:
-    """Version périmée → 409 avec fragment de conflit."""
-    client = TestClient(app)
-    v = _version_collection(base_demo, "HK")
-    resp = client.post(
-        "/collection/HK/champ/titre?fonds=HK",
-        data={"version": str(v - 99), "valeur": "X"},
+def test_collection_titre_vide_422_avec_l_editeur(base_demo: Path) -> None:
+    v = _miroir(base_demo).version
+    resp = TestClient(app).post(
+        f"{COL}/titre?fonds=HK", data={"version": str(v), "valeur": ""}
+    )
+    assert resp.status_code == 422
+    assert "data-inline-editeur" in resp.text
+    assert 'role="alert"' in resp.text
+    assert _miroir(base_demo).version == v
+
+
+def test_collection_conflit_409(base_demo: Path) -> None:
+    v = _miroir(base_demo).version
+    resp = TestClient(app).post(
+        f"{COL}/titre?fonds=HK", data={"version": str(v - 99), "valeur": "X"}
     )
     assert resp.status_code == 409
+    assert "Conflit : la collection" in resp.text
 
 
-def test_meta_entity_context_dans_page_collection(base_demo: Path) -> None:
-    """La page collection lecture expose `<meta name="entity-context">`
-    avec cote/fonds/version et URL-template pointant sur la route
-    inline collection."""
+def test_collection_champ_hors_whitelist_403(base_demo: Path) -> None:
     client = TestClient(app)
-    resp = client.get("/collection/HK?fonds=HK")
-    assert resp.status_code == 200
-    assert 'name="entity-context"' in resp.text
-    assert 'data-cote="HK"' in resp.text
-    assert 'data-fonds="HK"' in resp.text
-    assert "/collection/{cote}/champ/{field}" in resp.text
-    assert "inline_edit.js" in resp.text
+    v = _miroir(base_demo).version
+    resp = client.post(f"{COL}/cote?fonds=HK", data={"version": str(v), "valeur": "P"})
+    assert resp.status_code == 403
+    assert client.get(f"{COL}/cote/editer?fonds=HK").status_code == 403
 
 
-def test_collection_bandeau_hooks_inline_present(base_demo: Path) -> None:
-    """Les hooks `data-edit-field` sont posés sur titre / description /
-    phase dans le bandeau, et sur doi_nakala / doi_collection_nakala_parent
-    dans la boîte Synthèse (déplacement V0.9.6 suite à retour utilisateur :
-    le DOI a sa place dans la synthèse, pas dans le bandeau)."""
-    client = TestClient(app)
-    resp = client.get("/collection/HK?fonds=HK")
+def test_collection_lecture_annuler(base_demo: Path) -> None:
+    resp = TestClient(app).get(f"{COL}/titre?fonds=HK")
     assert resp.status_code == 200
-    # Bandeau (au-dessus de la synthèse)
-    assert 'data-edit-field="titre"' in resp.text
-    assert 'data-edit-field="description"' in resp.text
-    assert 'data-edit-field="phase"' in resp.text
-    # Synthèse (dans la boîte <details>)
-    assert 'data-edit-field="doi_nakala"' in resp.text
-    assert 'data-edit-field="doi_collection_nakala_parent"' in resp.text
-    # Garde-fou : le DOI ne doit PAS être resté dans le bandeau (l'ancien
-    # placement V0.9.6 initial). On vérifie sa position via l'ordre :
-    # « DOI Nakala » apparait APRÈS l'en-tête « Synthèse » du composant.
+    assert _miroir(base_demo).titre in resp.text
+    assert f'hx-get="{COL}/titre/editer?fonds=HK"' in resp.text
+
+
+def test_collection_doi_nakala_succes(base_demo: Path) -> None:
+    v = _miroir(base_demo).version
+    doi = "10.34847/nkl.test123"
+    resp = TestClient(app).post(
+        f"{COL}/doi_nakala?fonds=HK", data={"version": str(v), "valeur": doi}
+    )
+    assert resp.status_code == 200
+    assert doi in resp.text
+    assert _miroir(base_demo).doi_nakala == doi
+
+
+def test_collection_tous_les_champs_whitelistes_s_enregistrent(
+    base_demo: Path,
+) -> None:
+    """Garde-fou : un champ de la whitelist doit pouvoir s'enregistrer
+    (pas de 500 si le formulaire de service ne le connaît pas)."""
+    from archives_tool.api.services.dashboard import (
+        CHAMPS_COLLECTION_EDITABLES_INLINE,
+    )
+
+    client = TestClient(app, raise_server_exceptions=False)
+    for field in sorted(CHAMPS_COLLECTION_EDITABLES_INLINE - {"phase"}):
+        # "2001" : valeur acceptable pour un texte, un DOI comme une date.
+        v = _miroir(base_demo).version
+        resp = client.post(
+            f"{COL}/{field}?fonds=HK", data={"version": str(v), "valeur": "2001"}
+        )
+        assert resp.status_code in (200, 422), (field, resp.status_code)
+
+
+def test_page_collection_zones_editables(base_demo: Path) -> None:
+    resp = TestClient(app).get("/collection/HK?fonds=HK")
+    assert resp.status_code == 200
+    for field in (
+        "titre",
+        "description",
+        "phase",
+        "doi_nakala",
+        "doi_collection_nakala_parent",
+    ):
+        assert f'hx-get="{COL}/{field}/editer?fonds=HK"' in resp.text, field
+    assert 'name="entity-context"' not in resp.text
+    assert "inline_edit.js" not in resp.text
+    assert "inline_edit_htmx.js?v=" in resp.text
+    # Le DOI vit dans la synthèse, pas dans le bandeau.
     idx_synthese = resp.text.find("Synthèse")
-    idx_doi = resp.text.find("DOI Nakala")
-    assert idx_synthese > -1 and idx_doi > idx_synthese
+    assert -1 < idx_synthese < resp.text.find("DOI Nakala")
 
 
-# ---------------------------------------------------------------------------
-# Inline edit fonds (V0.9.6) — bandeau titre/description + Identifiants
-# ---------------------------------------------------------------------------
-
-
-def _version_fonds(db_path: Path, cote: str) -> int:
-    """Version courante d'un fonds pour l'optimistic locking."""
-    from archives_tool.models import Fonds
-
-    engine = creer_engine(db_path)
-    factory = creer_session_factory(engine)
-    with factory() as s:
-        fonds = s.scalar(select(Fonds).where(Fonds.cote == cote))
-        v = fonds.version
-    engine.dispose()
-    return v
-
-
-def test_inline_edit_fonds_titre_succes(base_demo: Path) -> None:
-    """POST sur titre du fonds : 200 + fragment, valeur persistée."""
-    from archives_tool.models import Fonds
-
+def test_page_collection_lecture_seule_sans_editeur(
+    base_demo: Path, lecture_seule: None
+) -> None:
     client = TestClient(app)
-    v = _version_fonds(base_demo, "HK")
-    resp = client.post(
-        "/fonds/HK/champ/titre",
-        data={"version": str(v), "valeur": "Hara-Kiri (édité inline)"},
+    page = client.get("/collection/HK?fonds=HK")
+    assert page.status_code == 200
+    assert "/champ/titre/editer" not in page.text
+    assert "zone-editable" not in page.text
+    assert 'data-edit-field="titre"' in page.text  # la valeur reste affichée
+    assert client.get(f"{COL}/titre/editer?fonds=HK").status_code == 423
+
+
+# ---------------------------------------------------------------------------
+# Fonds (bandeau titre / description, identifiants de la synthèse)
+# ---------------------------------------------------------------------------
+
+FON = "/fonds/HK/champ"
+
+
+def test_fonds_titre_succes(base_demo: Path) -> None:
+    v = _fonds(base_demo).version
+    resp = TestClient(app).post(
+        f"{FON}/titre", data={"version": str(v), "valeur": "Hara-Kiri (édité inline)"}
     )
     assert resp.status_code == 200
     assert "Hara-Kiri (édité inline)" in resp.text
-    assert f'data-edit-new-version="{v + 1}"' in resp.text
-    engine = creer_engine(base_demo)
-    factory = creer_session_factory(engine)
-    with factory() as s:
-        fonds = s.scalar(select(Fonds).where(Fonds.cote == "HK"))
-        assert fonds.titre == "Hara-Kiri (édité inline)"
-    engine.dispose()
+    assert f'hx-get="{FON}/titre/editer"' in resp.text
+    fonds = _fonds(base_demo)
+    assert fonds.titre == "Hara-Kiri (édité inline)"
+    assert fonds.version == v + 1
 
 
-def test_inline_edit_fonds_issn_succes(base_demo: Path) -> None:
-    """POST sur ISSN : champ revue inline depuis la synthèse."""
-    from archives_tool.models import Fonds
-
-    client = TestClient(app)
-    v = _version_fonds(base_demo, "HK")
-    resp = client.post(
-        "/fonds/HK/champ/issn",
-        data={"version": str(v), "valeur": "0998-1234"},
+def test_fonds_issn_succes(base_demo: Path) -> None:
+    v = _fonds(base_demo).version
+    resp = TestClient(app).post(
+        f"{FON}/issn", data={"version": str(v), "valeur": "0998-1234"}
     )
     assert resp.status_code == 200
     assert "0998-1234" in resp.text
-    engine = creer_engine(base_demo)
-    factory = creer_session_factory(engine)
-    with factory() as s:
-        fonds = s.scalar(select(Fonds).where(Fonds.cote == "HK"))
-        assert fonds.issn == "0998-1234"
-    engine.dispose()
+    assert _fonds(base_demo).issn == "0998-1234"
 
 
-def test_inline_edit_fonds_champ_hors_whitelist_refus(base_demo: Path) -> None:
-    """`cote` n'est pas dans la whitelist fonds — refus 403."""
+def test_fonds_identifiant_vide_rend_ajouter(base_demo: Path) -> None:
+    v = _fonds(base_demo).version
+    resp = TestClient(app).post(f"{FON}/issn", data={"version": str(v), "valeur": ""})
+    assert resp.status_code == 200
+    assert "+ ajouter" in resp.text
+
+
+def test_fonds_editeur_avec_suggestions_datalist(base_demo: Path) -> None:
+    """Champ libre récurrent : l'éditeur embarque les valeurs déjà saisies
+    dans un <datalist> rendu serveur. Pas pour l'ISSN (identifiant)."""
     client = TestClient(app)
-    v = _version_fonds(base_demo, "HK")
-    resp = client.post(
-        "/fonds/HK/champ/cote",
-        data={"version": str(v), "valeur": "PIRATE"},
+    resp = client.get(f"{FON}/editeur/editer")
+    assert resp.status_code == 200
+    assert 'list="suggestions-editeur"' in resp.text
+    assert '<datalist id="suggestions-editeur">' in resp.text
+    assert '<option value="Éditions du Square">' in resp.text
+    assert "<datalist" not in client.get(f"{FON}/issn/editer").text
+
+
+def test_fonds_conflit_409(base_demo: Path) -> None:
+    v = _fonds(base_demo).version
+    resp = TestClient(app).post(
+        f"{FON}/titre", data={"version": str(v - 99), "valeur": "X"}
+    )
+    assert resp.status_code == 409
+    assert "Conflit : le fonds" in resp.text
+
+
+def test_fonds_champ_hors_whitelist_403(base_demo: Path) -> None:
+    v = _fonds(base_demo).version
+    resp = TestClient(app).post(
+        f"{FON}/cote", data={"version": str(v), "valeur": "PIRATE"}
     )
     assert resp.status_code == 403
 
 
-def test_meta_entity_context_dans_page_fonds(base_demo: Path) -> None:
-    """La page fonds expose `<meta name="entity-context">` avec
-    cote/version et l'URL-template pointant sur la route fonds."""
-    client = TestClient(app)
-    resp = client.get("/fonds/HK")
-    assert resp.status_code == 200
-    assert 'name="entity-context"' in resp.text
-    assert 'data-cote="HK"' in resp.text
-    assert "/fonds/{cote}/champ/{field}" in resp.text
-    assert "inline_edit.js" in resp.text
+def test_fonds_tous_les_champs_whitelistes_s_enregistrent(base_demo: Path) -> None:
+    from archives_tool.api.services.dashboard import CHAMPS_FONDS_EDITABLES_INLINE
+
+    client = TestClient(app, raise_server_exceptions=False)
+    for field in sorted(CHAMPS_FONDS_EDITABLES_INLINE):
+        v = _fonds(base_demo).version
+        resp = client.post(f"{FON}/{field}", data={"version": str(v), "valeur": "2001"})
+        assert resp.status_code in (200, 422), (field, resp.status_code)
 
 
-def test_fonds_bandeau_hooks_inline_present(base_demo: Path) -> None:
-    """Hooks data-edit-field sur titre + description dans le bandeau
-    fonds, et sur les champs revue (issn, editeur, etc.) dans la
-    synthèse."""
-    client = TestClient(app)
-    resp = client.get("/fonds/HK")
+def test_page_fonds_zones_editables(base_demo: Path) -> None:
+    resp = TestClient(app).get("/fonds/HK")
     assert resp.status_code == 200
-    # Bandeau
-    assert 'data-edit-field="titre"' in resp.text
-    assert 'data-edit-field="description"' in resp.text
-    # Synthèse (Identifiants revue)
-    for cle in ("editeur", "issn", "periodicite", "date_debut", "date_fin"):
-        assert f'data-edit-field="{cle}"' in resp.text, f"hook manquant : {cle}"
+    for field in (
+        "titre",
+        "description",
+        "editeur",
+        "issn",
+        "periodicite",
+        "date_debut",
+        "date_fin",
+    ):
+        assert f'hx-get="{FON}/{field}/editer"' in resp.text, field
+    assert 'name="entity-context"' not in resp.text
+    assert "data-edit-suggest" not in resp.text
+    assert "inline_edit_htmx.js?v=" in resp.text
 
 
 def test_fonds_bandeau_n_a_plus_de_dl_dt_metadata(base_demo: Path) -> None:
-    """Garde-fou de non-régression : le `<dl><dt>` du bandeau fonds
-    a été supprimé en V0.9.6 au profit du bloc Identifiants dans la
-    synthèse. Si quelqu'un remet le pattern, ce test le signale."""
-    client = TestClient(app)
-    resp = client.get("/fonds/HK")
-    assert resp.status_code == 200
-    # L'ancien pattern utilisait `<dt class="text-gray-500">Responsable Archives</dt>`
-    # et similaires. Aucun de ces dt ne doit subsister dans le bandeau.
-    anciens_labels_dl = [
+    """Non-régression V0.9.6 : les identifiants vivent dans la synthèse."""
+    resp = TestClient(app).get("/fonds/HK")
+    for marqueur in (
         '<dt class="text-gray-500">Responsable Archives</dt>',
         '<dt class="text-gray-500">Éditeur</dt>',
         '<dt class="text-gray-500">ISSN</dt>',
         '<dt class="text-gray-500">Périodicité</dt>',
-    ]
-    for marqueur in anciens_labels_dl:
-        assert marqueur not in resp.text, f"ancien dl/dt revenu : {marqueur}"
+    ):
+        assert marqueur not in resp.text, marqueur
 
 
 def test_fonds_identifiants_vides_masques_en_lecture_seule(
-    base_demo: Path,
-    monkeypatch: pytest.MonkeyPatch,
+    base_demo: Path, lecture_seule: None
 ) -> None:
-    """En lecture seule, le bloc Identifiants ne montre QUE les champs
-    renseignés (pas de placeholder « + ajouter » qui n'a aucun sens si
-    on ne peut pas éditer)."""
-    # Crée un fonds vierge (sans aucun identifiant) pour pouvoir tester
-    # proprement le rendu en lecture seule sans bruit du seeder.
-    from archives_tool.api.services.fonds import (
-        FormulaireFonds,
-        creer_fonds,
-    )
+    from archives_tool.api.services.fonds import FormulaireFonds, creer_fonds
 
     engine = creer_engine(base_demo)
-    factory = creer_session_factory(engine)
-    with factory() as s:
+    with creer_session_factory(engine)() as s:
         creer_fonds(s, FormulaireFonds(cote="VIDE", titre="Fonds vide test"))
     engine.dispose()
 
-    # Active le mode lecture seule via le filtre Jinja (le check est
-    # dans les globals de l'env templates).
-    from archives_tool.api import templating
-
-    monkeypatch.setitem(
-        templating.templates.env.globals, "est_lecture_seule", lambda: True
-    )
-
-    client = TestClient(app)
-    resp = client.get("/fonds/VIDE")
+    resp = TestClient(app).get("/fonds/VIDE")
     assert resp.status_code == 200
-    # Aucun identifiant rempli + lecture seule → bloc Identifiants
-    # entièrement masqué.
     assert "+ ajouter" not in resp.text
     assert 'data-edit-field="editeur"' not in resp.text
-    assert 'data-edit-field="issn"' not in resp.text
-    # Le bandeau a aussi son meta entity-context masqué en lecture
-    # seule (puisqu'on ne peut rien éditer).
-    assert 'name="entity-context"' not in resp.text
+    assert "zone-editable" not in resp.text
 
 
-def test_fonds_identifiants_champs_remplis_visibles_en_lecture_seule(
-    base_demo: Path,
-    monkeypatch: pytest.MonkeyPatch,
+def test_fonds_identifiants_remplis_visibles_en_lecture_seule(
+    base_demo: Path, lecture_seule: None
 ) -> None:
-    """Contre-test : en lecture seule, les champs **remplis** sont bien
-    visibles (juste sans hook d'édition). Garantit qu'on ne masque pas
-    par excès."""
-    from archives_tool.api import templating
-
-    monkeypatch.setitem(
-        templating.templates.env.globals, "est_lecture_seule", lambda: True
-    )
-    client = TestClient(app)
-    resp = client.get("/fonds/HK")  # HK demo a editeur/lieu/periodicite remplis
+    resp = TestClient(app).get("/fonds/HK")
     assert resp.status_code == 200
-    # Les valeurs apparaissent
-    assert "Éditions du Square" in resp.text
-    assert "Paris" in resp.text
-    assert "mensuel" in resp.text
-    # Mais sans hooks d'édition (data-editable="0")
-    assert 'data-editable="0"' in resp.text
-
-
-def test_inline_edit_collection_doi_nakala_succes(base_demo: Path) -> None:
-    """POST sur doi_nakala : 200 + fragment, valeur persistée."""
-    from archives_tool.models import Collection, TypeCollection
-
-    client = TestClient(app)
-    v = _version_collection(base_demo, "HK")
-    nouveau_doi = "10.34847/nkl.test123"
-    resp = client.post(
-        "/collection/HK/champ/doi_nakala?fonds=HK",
-        data={"version": str(v), "valeur": nouveau_doi},
-    )
-    assert resp.status_code == 200
-    assert nouveau_doi in resp.text
-    engine = creer_engine(base_demo)
-    factory = creer_session_factory(engine)
-    with factory() as s:
-        col = s.scalar(
-            select(Collection).where(
-                Collection.cote == "HK",
-                Collection.type_collection == TypeCollection.MIROIR.value,
-            )
-        )
-        assert col.doi_nakala == nouveau_doi
-    engine.dispose()
+    for valeur in ("Éditions du Square", "Paris", "mensuel"):
+        assert valeur in resp.text
+    assert "zone-editable" not in resp.text
+    assert "/champ/editeur/editer" not in resp.text

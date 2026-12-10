@@ -2323,12 +2323,12 @@ TypeChampMetadonnee = Literal[
 
 @dataclass(frozen=True)
 class ChampMetadonnee:
-    """Une cellule du cartouche : libellé + valeur + hooks d'édition.
+    """Une cellule du cartouche : libellé + valeur + description d'édition.
 
-    `editable` est True structurellement (les hooks `data-edit-*` sont
-    posés sur tous les champs), mais aucun JS d'édition inline n'est
-    actif. Le `type_donnee` pilote le rendu côté template (par ex.
-    `uri` → lien cliquable via la macro `lien_doi`).
+    `editable` : la ligne s'ouvre en édition en ligne (si la page fournit
+    `url_champ`) ; False pour les champs dérivés ou structurants. Le
+    `type_donnee` pilote le rendu (par ex. `uri` → lien cliquable via la
+    macro `lien_doi`) et le type de saisie de l'éditeur.
 
     `options` (optionnel) : si renseigné, l'édition inline propose un
     `<select>` strict au lieu d'un `<input>` libre. Chaque entrée est
@@ -2638,7 +2638,7 @@ _LIBELLES_IDENTIFICATION: tuple[tuple[str, str, str], ...] = (
 # Source de vérité unique des champs item éditables inline (clic dans
 # le cartouche). Référencée par la route POST /item/{cote}/champ/{field}
 # pour valider et par `composer_metadonnees_par_section` pour stamper
-# `ChampMetadonnee.editable` — ainsi la macro ne pose `data-editable="1"`
+# `ChampMetadonnee.editable` — ainsi la macro ne rend une zone éditable
 # que sur les lignes vraiment éditables.
 #
 # Cote, fonds_id, version et les champs personnalisés (JSON) restent
@@ -2678,23 +2678,20 @@ CHAMPS_ITEM_EDITABLES_INLINE: frozenset[str] = frozenset(
 #: - `version` : verrou optimiste, purement technique
 #: - `profil_import_id`, `personnalite_associee`, `responsable_archives` :
 #:   rarement édités ; restent sur la page Modifier
+#:
+#: Un champ n'entre ici que si `FormulaireCollection` le porte : la route
+#: écrit via ce formulaire (titre_secondaire, éditeur, ISSN, dates… y
+#: figuraient sans lui et répondaient 500 ; garde-fou dans
+#: tests/test_inline_edit.py).
 CHAMPS_COLLECTION_EDITABLES_INLINE: frozenset[str] = frozenset(
     {
         "titre",
-        "titre_secondaire",
         "description",
         "description_publique",
         "description_interne",
         "phase",
-        "editeur",
-        "lieu_edition",
-        "periodicite",
-        "issn",
-        "date_debut",
-        "date_fin",
         "doi_nakala",
         "doi_collection_nakala_parent",
-        "notes_internes",
     }
 )
 
@@ -2869,9 +2866,8 @@ def composer_metadonnees_par_section(
                     valeur_affichee = libelle
                     break
         # V0.9.4 inline-edit-champs-perso : editable sauf
-        # liste_multiple (inline_edit.js ne sait pas faire de
-        # multi-select via input/select). texte_long mappé sur
-        # `multiligne` pour que le JS crée un <textarea>.
+        # liste_multiple (l'éditeur en ligne n'a pas de multi-select).
+        # texte_long mappé sur `multiligne` → <textarea> dans l'éditeur.
         type_donnee_inline = "multiligne" if champ.type == "texte_long" else champ.type
         est_editable_inline = champ.type != "liste_multiple"
         perso.append(

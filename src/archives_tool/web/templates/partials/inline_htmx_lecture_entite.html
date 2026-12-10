@@ -1,0 +1,8 @@
+{# Valeur en lecture d'un champ de collection ou de fonds, renvoyée après
+   un enregistrement en ligne (ou une annulation). Rendue par la même
+   macro que la page (`affichage`) : pas de second rendu qui divergerait.
+
+   Contexte : field, valeur, url_editer. #}
+{% from 'components/zone_editable.html' import zone_lecture %}
+{% from 'components/valeur_editable.html' import affichage %}
+{{ zone_lecture(url_editer, affichage(field, valeur), 'span') }}

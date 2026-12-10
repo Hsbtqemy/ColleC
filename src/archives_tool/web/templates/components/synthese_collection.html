@@ -17,6 +17,8 @@
    aucun item, sans rien à synthétiser).
 #}
 {% from 'components/panneau_fichiers.html' import vignette_placeholder %}
+{% from 'components/zone_editable.html' import zone_editable %}
+{% from 'components/valeur_editable.html' import affichage %}
 
 {% if not synthese.vide %}
 <section class="mb-5">
@@ -38,8 +40,8 @@
 
       {# -----------------------------------------------------------
          0. Identifiants (V0.9.6) — DOI Nakala de la collection
-         elle-même, edition inline (hooks lus par inline_edit.js,
-         le meta entity-context est rendu par collection_lecture.html).
+         elle-même, édition en ligne (`_url_champ`, défini par
+         collection_lecture.html).
          Toujours affichés (même quand vides) pour permettre l'ajout
          hors page Modifier — sauf en lecture seule où l'on masque
          le DOI parent vide pour ne pas montrer un champ inerte.
@@ -48,30 +50,12 @@
       <div style="padding-top:8px;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 18px;font-size:12px;">
         <span style="display:inline-flex;align-items:baseline;gap:4px;">
           <span style="color:#9ca3af;">DOI Nakala</span>
-          <span data-edit-field="doi_nakala"
-                data-edit-type="texte"
-                data-editable="{{ '1' if _editable else '0' }}"
-                {% if _editable %}title="Double-cliquer pour modifier" style="cursor:text;font-family:ui-monospace,monospace;font-size:11px;color:var(--state-info);"{% else %}style="font-family:ui-monospace,monospace;font-size:11px;color:var(--state-info);"{% endif %}>
-            <span data-value>{% if synthese.doi_nakala -%}
-              {{ synthese.doi_nakala }}
-            {%- else -%}
-              <span class="text-gray-400 italic">non renseigné</span>
-            {%- endif %}</span>
-          </span>
+          {% call zone_editable("doi_nakala", _url_champ, styles="font-family:ui-monospace,monospace;font-size:11px;color:var(--state-info);") %}{{ affichage("doi_nakala", synthese.doi_nakala) }}{% endcall %}
         </span>
         {% if synthese.doi_collection_nakala_parent or _editable %}
         <span style="display:inline-flex;align-items:baseline;gap:4px;">
           <span style="color:#9ca3af;">DOI parent</span>
-          <span data-edit-field="doi_collection_nakala_parent"
-                data-edit-type="texte"
-                data-editable="{{ '1' if _editable else '0' }}"
-                {% if _editable %}title="Double-cliquer pour modifier" style="cursor:text;font-family:ui-monospace,monospace;font-size:11px;color:var(--state-info);"{% else %}style="font-family:ui-monospace,monospace;font-size:11px;color:var(--state-info);"{% endif %}>
-            <span data-value>{% if synthese.doi_collection_nakala_parent -%}
-              {{ synthese.doi_collection_nakala_parent }}
-            {%- else -%}
-              <span class="text-gray-400 italic">non renseigné</span>
-            {%- endif %}</span>
-          </span>
+          {% call zone_editable("doi_collection_nakala_parent", _url_champ, styles="font-family:ui-monospace,monospace;font-size:11px;color:var(--state-info);") %}{{ affichage("doi_collection_nakala_parent", synthese.doi_collection_nakala_parent) }}{% endcall %}
         </span>
         {% endif %}
       </div>

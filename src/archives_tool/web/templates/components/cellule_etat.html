@@ -53,7 +53,7 @@
       style="padding:8px 12px;vertical-align:top;white-space:nowrap;">
     <span class="inline-flex items-center gap-1">
       {#- POST sur `change` : la popup native du dropdown vole brièvement le
-          focus (cf. note inline_edit.js) — on ne s'appuie donc pas sur blur.
+          focus (sous Windows) — on ne s'appuie donc pas sur blur.
           `hx-vals` transporte la version lue fraîche à l'ouverture. -#}
       {#- `autofocus` : HTMX (≥1.9) focalise l'élément autofocus du contenu
           swappé — sinon le focus retombe sur <body> (le bouton ▾ qui a

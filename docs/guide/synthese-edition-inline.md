@@ -89,24 +89,32 @@ champs (l'utilisateur peut éditer une valeur même filtrée).
 ## Édition inline
 
 Au double-clic sur une valeur éditable (cartouche item, bandeau
-collection/fonds, bloc Identifiants des synthèses), un input remplace
-le texte. Les zones éditables se signalent par le curseur `text` au
-survol et un tooltip « Double-cliquer pour modifier ». Le double-clic
-(plutôt que le simple clic) est un garde-fou contre les éditions
-accidentelles pendant la consultation.
+collection/fonds, bloc Identifiants des synthèses), un champ de saisie
+remplace le texte. Les zones éditables se signalent par le curseur `text`
+au survol et un tooltip « Double-cliquer ou appuyer sur Entrée pour
+modifier ». Le double-clic (plutôt que le simple clic) est un garde-fou
+contre les éditions accidentelles pendant la consultation.
 
-La saisie est envoyée par POST sur un endpoint dédié
+Au clavier : `Tab` atteint chaque zone éditable (contour visible), `Entrée`
+l'ouvre. Dans le champ, `Entrée` enregistre (`Ctrl+Entrée` dans un texte
+sur plusieurs lignes), `Échap` annule ; le focus revient ensuite sur la
+zone. Un clic hors du champ enregistre aussi, le bouton « Annuler » non.
+Une valeur inchangée n'est pas réécrite.
+
+L'éditeur est fourni par le serveur à l'ouverture (avec la version de
+la fiche à cet instant), et la saisie lui est renvoyée sur le même chemin
 (`/item/<cote>/champ/<field>`, `/collection/<cote>/champ/<field>`,
-`/fonds/<cote>/champ/<field>`). Le serveur valide, met à jour,
-retourne le fragment HTML qui remplace la valeur précédente. La
-version (verrou optimiste) est incrémentée automatiquement.
+`/fonds/<cote>/champ/<field>`). Le serveur valide, met à jour et renvoie
+la valeur telle que la page l'affiche. Une valeur refusée revient dans
+l'éditeur avec le motif, sans perdre la saisie. La version (verrou
+optimiste) est incrémentée automatiquement.
 
 ### Champs éditables inline
 
 | Entité | Bandeau | Synthèse / Cartouche | Page Modifier seulement |
 |---|---|---|---|
 | **Item** | — | titre, type COAR, date, année, langue, numéro, description, notes internes, DOI Nakala, DOI collection Nakala, état, champs personnalisés non-multivaleurs | cote, fonds_id, champs personnalisés `liste_multiple` |
-| **Collection** | titre, description, phase | DOI Nakala, DOI parent | cote, type_collection, fonds_id, version, titre_secondaire, description_publique, description_interne, editeur, lieu_edition, périodicité, ISSN, dates, notes internes |
+| **Collection** | titre, description, phase | DOI Nakala, DOI parent | cote, type_collection, fonds_id, version, description_publique, description_interne |
 | **Fonds** | titre, description | Éditeur, Lieu, Périodicité, ISSN, Début, Fin, Responsable, Personnalité | cote, version, description_publique, description_interne |
 
 !!! note
@@ -115,8 +123,13 @@ version (verrou optimiste) est incrémentée automatiquement.
     inline mais non rendus dans le bandeau / synthèse — accessibles
     via le bouton « Modifier » qui ouvre le formulaire complet. Si un
     de ces champs devient utile à éditer fréquemment, l'ajouter à la
-    synthèse demande juste un bloc template (les hooks backend
-    existent).
+    synthèse demande juste un appel à la macro `zone_editable` (les
+    routes l'acceptent déjà).
+
+    Les colonnes éditeur, lieu, périodicité, ISSN, dates, titre
+    secondaire et notes internes d'une **collection** existent en base
+    mais ne sont éditables nulle part dans l'interface : le formulaire
+    de collection ne les porte pas.
 
 ### Champs à vocabulaire contrôlé
 
@@ -125,6 +138,14 @@ l'input devient un `<select>` strict avec les options du vocabulaire.
 Si la valeur courante n'est pas dans la liste (legacy ou import
 hétérogène), elle est ajoutée en queue pour ne pas être perdue
 silencieusement.
+
+### Suggestions de saisie
+
+Sur les identifiants libres d'un fonds qui se répètent d'un fonds à
+l'autre (éditeur, lieu, périodicité, responsable, personnalité), le
+champ propose les valeurs déjà saisies ailleurs, pour éviter les
+variantes d'orthographe. Ce n'est qu'une aide : toute autre valeur
+reste acceptée.
 
 ### Champs personnalisés sur les items
 
@@ -146,8 +167,8 @@ version.
 
 ### Mode lecture seule
 
-En `lecture_seule: true` dans le `config_local.yaml`, le `meta` de
-contexte n'est pas rendu, les hooks `data-edit-field` restent dormants
-(le JS détecte l'absence du meta et ne fait rien au double-clic).
+En `lecture_seule: true` dans le `config_local.yaml`, aucune zone
+éditable n'est rendue : les valeurs s'affichent comme du texte, et le
+serveur refuse d'ouvrir un éditeur (423).
 Les champs vides du bloc Identifiants synthèse fonds sont aussi
 masqués pour ne pas montrer des placeholders inertes.

@@ -260,9 +260,20 @@ def _url_safe(value: object) -> str:
 
 templates = Jinja2Templates(directory=RACINE_TEMPLATES)
 templates.env.filters["url_safe"] = _url_safe
-templates.env.filters["libelle_phase"] = lambda p: (
-    p.libelle if isinstance(p, PhaseChantier) else "—"
-)
+
+
+def _libelle_phase(p: object) -> str:
+    """Libellé d'une phase, donnée en `PhaseChantier` (pages) ou en code
+    brut tel que stocké (fragment d'édition en ligne)."""
+    if isinstance(p, str) and not isinstance(p, PhaseChantier):
+        try:
+            p = PhaseChantier(p)
+        except ValueError:
+            return p or "—"
+    return p.libelle if isinstance(p, PhaseChantier) else "—"
+
+
+templates.env.filters["libelle_phase"] = _libelle_phase
 templates.env.filters["libelle_etat"] = _libelle_etat
 templates.env.filters["libelle_role"] = _libelle_role
 # Vocabulaires contrôlés : URI/code → libellé humain via la table
@@ -287,21 +298,35 @@ templates.env.globals["pages_visibles"] = _pages_visibles
 templates.env.globals["est_lecture_seule"] = est_lecture_seule
 
 
-def url_champ_item(cote: str, fonds: str) -> Callable[[str, str], str]:
-    """Fabrique `cle, suffixe -> URL` des routes d'édition d'un champ item
-    (htmx 4). La clé est encodée comme segment de chemin : les clés
-    libres importées peuvent contenir espaces et accents."""
+def url_champ(
+    entite: str, cote: str, fonds: str | None = None
+) -> Callable[[str, str], str]:
+    """Fabrique `cle, suffixe -> URL` des routes d'édition d'un champ
+    (`/item|collection|fonds/<cote>/champ/<cle><suffixe>`).
+
+    La clé est encodée comme segment de chemin : les clés libres
+    importées peuvent contenir espaces et accents. `fonds` désambiguïse
+    la cote d'un item ou d'une collection ; absent pour un fonds (cote
+    unique) et pour une collection transversale.
+    """
+    requete = f"?fonds={quote(fonds, safe='')}" if fonds else ""
 
     def _url(cle: str, suffixe: str = "") -> str:
         return (
-            f"/item/{quote(cote, safe='')}/champ/{quote(cle, safe='')}"
-            f"{suffixe}?fonds={quote(fonds, safe='')}"
+            f"/{entite}/{quote(cote, safe='')}/champ/{quote(cle, safe='')}"
+            f"{suffixe}{requete}"
         )
 
     return _url
 
 
+def url_champ_item(cote: str, fonds: str) -> Callable[[str, str], str]:
+    """Raccourci de :func:`url_champ` pour un item."""
+    return url_champ("item", cote, fonds)
+
+
 templates.env.globals["url_champ_item"] = url_champ_item
+templates.env.globals["url_champ"] = url_champ
 templates.env.globals["static_url"] = _static_url
 # Colonnes triables du tableau d'items — pilote l'affordance UI (curseur,
 # flèche, hx-get) dans `tableau_items.html`. Source de vérité : `tri.py`.

@@ -1,6 +1,16 @@
-"""Édition inline d'un champ item (cartouche métadonnées).
+"""Édition en ligne d'un champ : item (cartouche), collection, fonds.
 
-Whitelist stricte (cf. `CHAMPS_ITEM_EDITABLES_INLINE`). Restent
+Tout est rendu par le serveur (htmx 4, REF-3) : l'éditeur (GET
+`…/champ/<cle>/editer`, avec la version lue en base à l'ouverture), la
+valeur en lecture (GET `…/champ/<cle>`, bouton Annuler) et le résultat
+d'un enregistrement (POST `…/champ/<cle>`) :
+- 200 + valeur rendue par la même macro que la page ;
+- 200 sans écriture si la valeur est inchangée ;
+- 422 + l'éditeur avec la saisie et le motif du refus ;
+- 409 + fragment de conflit si la version est périmée ;
+- 403 si le champ n'est pas éditable en ligne, 423 en lecture seule.
+
+Item — whitelist stricte (cf. `CHAMPS_ITEM_EDITABLES_INLINE`). Restent
 exclus et gérés par la page `/item/{cote}/modifier` complète :
 - `cote` : touche aux chemins fichiers (renommage)
 - `fonds_id` : immuable (suppression + recréation pour déplacer)
@@ -14,7 +24,9 @@ de vérification en série (cf. dashboard.CHAMPS_ITEM_EDITABLES_INLINE).
 
 from __future__ import annotations
 
-from typing import Annotated
+from collections.abc import Callable
+from dataclasses import dataclass
+from typing import Annotated, Any
 from urllib.parse import quote
 
 from fastapi import APIRouter, Depends, Form, HTTPException, Query, Request
@@ -26,7 +38,6 @@ from archives_tool.api.deps import (
     get_db,
     get_utilisateur_courant,
 )
-from archives_tool.api.erreurs_htmx import est_requete_htmx
 from archives_tool.api.routes._helpers import resoudre_item_ou_404
 from archives_tool.api.services.champs_personnalises import (
     lister_champs_actifs_pour_item,
@@ -53,28 +64,25 @@ from archives_tool.api.services.dashboard import (
     ChampMetadonnee,
     composer_metadonnees_par_section,
 )
-from archives_tool.api.services.vocabulaires import resoudre_vocabulaire
-from archives_tool.api.services.vocabulaires_db import (
-    options_depuis_vocabulaire,
+from archives_tool.api.services.suggestions import (
+    champ_suggestible,
+    suggerer_valeurs,
 )
+from archives_tool.api.services.vocabulaires import resoudre_vocabulaire
 from archives_tool.api.services.items import (
     ItemInvalide,
     formulaire_depuis_item,
     modifier_item,
 )
-from archives_tool.api.templating import templates, url_champ_item
+from archives_tool.api.templating import templates, url_champ, url_champ_item
 
 router = APIRouter()
 
 
-# --- Édition inline de l'item rendue côté serveur (htmx 4, REF-3) -----------
+# --- Item : cartouche de la fiche ----------------------------------------
 #
-# Le cartouche de la fiche item n'utilise plus `inline_edit.js` : le
-# double-clic demande l'éditeur au serveur (GET …/editer), qui le rend avec
-# la version FRAÎCHE de l'item ; l'enregistrement (POST, branche HTMX)
-# renvoie la valeur rendue par la même macro que le cartouche, plus les
-# échanges hors cible (badge d'état, année dérivée). Collection et fonds
-# passent encore par `inline_edit.js` (REF-3, lot 3).
+# La valeur relue est rendue par la même macro que le cartouche, plus les
+# échanges hors cible (badge d'état, année dérivée).
 
 
 def _champ_cartouche(db: Session, item, field: str) -> ChampMetadonnee | None:
@@ -125,20 +133,51 @@ def _rendre_editeur(
     erreurs: dict | None = None,
     status_code: int = 200,
 ) -> HTMLResponse:
-    url = url_champ_item(item.cote, fonds)
+    return _rendre_formulaire(
+        request,
+        champ,
+        url_champ_item(item.cote, fonds)(champ.cle),
+        valeur,
+        version,
+        erreurs=erreurs,
+        status_code=status_code,
+    )
+
+
+def _rendre_formulaire(
+    request: Request,
+    champ: ChampMetadonnee,
+    url: str,
+    valeur: str,
+    version: int,
+    *,
+    suggestions: list[str] | None = None,
+    erreurs: dict | None = None,
+    status_code: int = 200,
+) -> HTMLResponse:
+    """L'éditeur d'un champ (`url` : POST d'enregistrement et GET de
+    lecture, le même chemin)."""
     return templates.TemplateResponse(
         request,
         "partials/inline_htmx_editeur.html",
         {
             "champ": champ,
-            "url_post": url(champ.cle),
-            "url_lecture": url(champ.cle),
+            "url_post": url,
+            "url_lecture": url,
             "valeur": valeur,
             "version": version,
+            "suggestions": suggestions or [],
             "erreurs": erreurs,
         },
         status_code=status_code,
     )
+
+
+def _refuser_en_lecture_seule() -> None:
+    if est_lecture_seule():
+        raise HTTPException(
+            status_code=423, detail="Mode lecture seule : édition désactivée."
+        )
 
 
 @router.get(
@@ -154,10 +193,7 @@ def ouvrir_editeur_inline(
     db: Session = Depends(get_db),
 ) -> HTMLResponse:
     """Éditeur d'un champ, rendu serveur avec la version fraîche de l'item."""
-    if est_lecture_seule():
-        raise HTTPException(
-            status_code=423, detail="Mode lecture seule : édition désactivée."
-        )
+    _refuser_en_lecture_seule()
     item, _fonds_obj = resoudre_item_ou_404(db, cote, fonds)
     champ = _champ_cartouche(db, item, field)
     if champ is None or not champ.editable:
@@ -199,19 +235,13 @@ def soumettre_edition_inline(
     db: Session = Depends(get_db),
     utilisateur: str = Depends(get_utilisateur_courant),
 ) -> HTMLResponse:
-    """Modifie un seul champ. Retourne :
-    - 200 + fragment HTML pour swap dans `[data-value]` ;
-    - 409 + fragment d'erreur si la version est périmée ;
-    - 400 + fragment d'erreur si la valeur est invalide ;
-    - 403 si le champ n'est pas dans la whitelist.
-    """
+    """Modifie un seul champ de l'item (contrat : docstring du module)."""
     item, _fonds_obj = resoudre_item_ou_404(db, cote, fonds)
 
-    # V0.9.4 inline-edit-champs-perso : un `field` est valide soit
-    # via la whitelist DC core, soit via les ChampPersonnalise actifs
-    # des collections de l'item. On distingue les deux pour router
-    # l'ecriture (setattr vs metadonnees) et la resolution de
-    # libelle humain (OPTIONS_PAR_CHAMP hardcoded vs vocab DB).
+    # Un `field` est valide soit via la whitelist DC core, soit via les
+    # ChampPersonnalise actifs des collections de l'item (hors
+    # liste_multiple). On distingue les deux pour router l'écriture
+    # (setattr vs metadonnees).
     champ_perso = None
     if field not in CHAMPS_ITEM_EDITABLES_INLINE:
         for c in lister_champs_actifs_pour_item(db, item.id):
@@ -222,19 +252,19 @@ def soumettre_edition_inline(
             raise HTTPException(
                 status_code=403, detail=f"Champ {field!r} non éditable inline."
             )
+    champ = _champ_cartouche(db, item, field)
+    if champ is None:
+        raise HTTPException(
+            status_code=403, detail=f"Champ {field!r} non éditable inline."
+        )
 
-    # `formulaire_depuis_item` initialise deja
-    # `formulaire.metadonnees = dict(item.metadonnees)` -> on modifie
-    # cette copie sans craindre d'ecraser les autres cles (cf. fix
-    # bug observe sur PF-002 dans /modifier — preservation).
-    htmx = est_requete_htmx(request)
-    if htmx:
-        champ = _champ_cartouche(db, item, field)
-        # Valeur inchangée : on referme l'éditeur sans écrire (pas de
-        # version incrémentée pour un simple clic hors du champ).
-        if champ is not None and (champ.valeur or "") == valeur:
-            return _rendre_lecture(request, db, item, field, fonds)
+    # Valeur inchangée : on referme l'éditeur sans écrire (pas de version
+    # incrémentée pour un simple clic hors du champ).
+    if (champ.valeur or "") == valeur:
+        return _rendre_lecture(request, db, item, field, fonds)
 
+    # `formulaire_depuis_item` copie `item.metadonnees` : on modifie cette
+    # copie sans écraser les autres clés.
     formulaire = formulaire_depuis_item(item)
     formulaire.version = version
     if champ_perso is None:
@@ -247,74 +277,257 @@ def soumettre_edition_inline(
     try:
         item_modifie = modifier_item(db, item.id, formulaire, modifie_par=utilisateur)
     except ConflitVersion as e:
-        return templates.TemplateResponse(
-            request,
-            "partials/inline_htmx_conflit.html"
-            if htmx
-            else "partials/inline_edit_conflit.html",
-            {"field": field, "exc": e, "valeur": valeur},
-            status_code=409,
-        )
+        return _rendre_conflit(request, e, "l'item")
     except ItemInvalide as e:
-        if htmx and champ is not None:
-            # 422 : l'éditeur revient avec la saisie et le motif du refus.
-            db.rollback()
-            return _rendre_editeur(
-                request,
-                item,
-                champ,
-                fonds,
-                valeur,
-                version,
-                erreurs=e.erreurs,
-                status_code=422,
-            )
-        return templates.TemplateResponse(
+        db.rollback()
+        return _rendre_editeur(
             request,
-            "partials/inline_edit_erreur.html",
-            {"field": field, "erreurs": e.erreurs, "valeur": valeur},
-            status_code=400,
+            item,
+            champ,
+            fonds,
+            valeur,
+            version,
+            erreurs=e.erreurs,
+            status_code=422,
         )
+    return _rendre_lecture(request, db, item_modifie, field, fonds, oob=True)
 
-    if htmx:
-        return _rendre_lecture(request, db, item_modifie, field, fonds, oob=True)
 
-    # Pour les champs à vocabulaire, on renvoie le libellé humain
-    # (« Texte » plutôt que l'URI COAR) avec la valeur brute stockée
-    # dans `data-edit-raw` pour que la prochaine édition pré-remplisse
-    # correctement le <select>.
-    if champ_perso is None:
-        valeur_brute = getattr(item_modifie, field, None)
-        options, valeur_affichee = resoudre_vocabulaire(field, valeur_brute)
-    else:
-        # Champ perso : valeur dans metadonnees, vocab via DB.
-        valeur_brute = (item_modifie.metadonnees or {}).get(field)
-        options = None
-        valeur_affichee = valeur_brute
-        if champ_perso.vocabulaire is not None:
-            options = options_depuis_vocabulaire(champ_perso.vocabulaire)
-            for code, libelle in options:
-                if code == valeur_brute:
-                    valeur_affichee = libelle
-                    break
-    contexte: dict[str, object] = {
-        "entity": item_modifie,
-        "field": field,
-        "valeur_brute": valeur_brute,
-        "valeur_affichee": valeur_affichee,
-        "vocabulaire": options is not None,
-    }
-    # V0.9.8 : `annee` est dérivée de `date` à l'enregistrement (champ
-    # lecture seule dans le cartouche). Quand on édite la date inline,
-    # on renvoie l'année recalculée pour qu'`inline_edit.js` repeigne la
-    # cellule sans reload — sinon l'affichage reste figé sur l'ancienne.
-    if field == "date" and champ_perso is None:
-        contexte["annee_apres"] = item_modifie.annee
+def _rendre_conflit(request: Request, exc: ConflitVersion, nom: str) -> HTMLResponse:
+    """409 : la fiche a changé depuis l'ouverture de l'éditeur."""
     return templates.TemplateResponse(
         request,
-        "partials/inline_edit_valeur.html",
-        contexte,
+        "partials/inline_htmx_conflit.html",
+        {"exc": exc, "nom": nom},
+        status_code=409,
     )
+
+
+# --- Collection et fonds : bandeaux et synthèses --------------------------
+#
+# Une seule mécanique pour les deux entités : `_Entite` dit comment lire,
+# pré-remplir et modifier chacune. Les valeurs sont des attributs plats
+# (pas de champs personnalisés ici).
+
+#: Champs saisis sur plusieurs lignes.
+_CHAMPS_MULTILIGNES = frozenset(
+    {"description", "description_publique", "description_interne"}
+)
+
+_LIBELLES_CHAMPS: dict[str, str] = {
+    "titre": "Titre",
+    "description": "Description",
+    "description_publique": "Description publique",
+    "description_interne": "Description interne",
+    "phase": "Phase",
+    "editeur": "Éditeur",
+    "lieu_edition": "Lieu d'édition",
+    "periodicite": "Périodicité",
+    "issn": "ISSN",
+    "date_debut": "Date de début",
+    "date_fin": "Date de fin",
+    "responsable_archives": "Responsable des archives",
+    "personnalite_associee": "Personnalité associée",
+    "doi_nakala": "DOI Nakala",
+    "doi_collection_nakala_parent": "DOI de la collection Nakala parente",
+}
+
+
+@dataclass(frozen=True)
+class _Entite:
+    nom: str  # "collection" / "fonds" : segment d'URL et type de suggestion
+    article: str  # pour les messages : « la collection », « le fonds »
+    champs: frozenset[str]
+    formulaire_depuis: Callable[[Any], Any]
+    modifier: Callable[..., Any]
+    invalide: type[Exception]
+
+
+_COLLECTION = _Entite(
+    "collection",
+    "la collection",
+    CHAMPS_COLLECTION_EDITABLES_INLINE,
+    formulaire_depuis_collection,
+    modifier_collection,
+    CollectionInvalide,
+)
+_FONDS = _Entite(
+    "fonds",
+    "le fonds",
+    CHAMPS_FONDS_EDITABLES_INLINE,
+    formulaire_depuis_fonds,
+    modifier_fonds,
+    FondsInvalide,
+)
+
+
+def _lire_collection(db: Session, cote: str, fonds: str | None):
+    """`fonds` désambiguïse une cote partagée (une miroir a la cote de son
+    fonds) ; absent pour une collection transversale, de cote unique."""
+    fonds_id: int | None = None
+    if fonds:
+        try:
+            fonds_id = lire_fonds_par_cote(db, fonds).id
+        except FondsIntrouvable:
+            raise HTTPException(status_code=404, detail=f"Fonds {fonds!r} introuvable.")
+    try:
+        return lire_collection_par_cote(db, cote, fonds_id=fonds_id)
+    except CollectionIntrouvable:
+        raise HTTPException(status_code=404, detail=f"Collection {cote!r} introuvable")
+
+
+def _lire_fonds(db: Session, cote: str):
+    try:
+        return lire_fonds_par_cote(db, cote)
+    except FondsIntrouvable:
+        raise HTTPException(status_code=404, detail=f"Fonds {cote!r} introuvable")
+
+
+def _verifier_champ(entite: _Entite, field: str) -> None:
+    if field not in entite.champs:
+        raise HTTPException(
+            status_code=403, detail=f"Champ {field!r} non éditable inline."
+        )
+
+
+def _valeur(obj, field: str) -> str:
+    return getattr(obj, field, None) or ""
+
+
+def _champ_entite(field: str) -> ChampMetadonnee:
+    """Description du champ pour l'éditeur : type de saisie et options."""
+    options, _libelle = resoudre_vocabulaire(field, None)
+    return ChampMetadonnee(
+        cle=field,
+        libelle=_LIBELLES_CHAMPS.get(field, field),
+        valeur=None,
+        type_donnee="multiligne" if field in _CHAMPS_MULTILIGNES else "texte",
+        options=options,
+    )
+
+
+def _editeur_entite(
+    request: Request,
+    db: Session,
+    entite: _Entite,
+    urls: Callable[..., str],
+    field: str,
+    valeur: str,
+    version: int,
+    *,
+    erreurs: dict | None = None,
+    status_code: int = 200,
+) -> HTMLResponse:
+    champ = _champ_entite(field)
+    # Aide à la saisie sur les champs libres récurrents : valeurs déjà
+    # saisies, proposées par un <datalist> rendu ici (plus d'appel JSON).
+    suggestions = (
+        suggerer_valeurs(db, type_entite=entite.nom, champ=field)
+        if champ_suggestible(entite.nom, field) and not champ.options
+        else None
+    )
+    return _rendre_formulaire(
+        request,
+        champ,
+        urls(field),
+        valeur,
+        version,
+        suggestions=suggestions,
+        erreurs=erreurs,
+        status_code=status_code,
+    )
+
+
+def _lecture_entite(
+    request: Request, urls: Callable[..., str], field: str, obj
+) -> HTMLResponse:
+    return templates.TemplateResponse(
+        request,
+        "partials/inline_htmx_lecture_entite.html",
+        {
+            "field": field,
+            "valeur": getattr(obj, field, None),
+            "url_editer": urls(field, "/editer"),
+        },
+    )
+
+
+def _enregistrer_entite(
+    request: Request,
+    db: Session,
+    entite: _Entite,
+    obj,
+    urls: Callable[..., str],
+    field: str,
+    valeur: str,
+    version: int,
+    utilisateur: str,
+) -> HTMLResponse:
+    if _valeur(obj, field) == valeur:
+        return _lecture_entite(request, urls, field, obj)
+    # Sur une miroir aussi : seuls des champs documentaires sont dans la
+    # whitelist, les champs structurants (cote, fonds) passent par la page
+    # Modifier.
+    formulaire = entite.formulaire_depuis(obj)
+    formulaire.version = version
+    setattr(formulaire, field, valeur)
+    try:
+        modifie = entite.modifier(db, obj.id, formulaire, modifie_par=utilisateur)
+    except ConflitVersion as e:
+        return _rendre_conflit(request, e, entite.article)
+    except entite.invalide as e:
+        db.rollback()
+        return _editeur_entite(
+            request,
+            db,
+            entite,
+            urls,
+            field,
+            valeur,
+            version,
+            erreurs=e.erreurs,
+            status_code=422,
+        )
+    return _lecture_entite(request, urls, field, modifie)
+
+
+@router.get(
+    "/collection/{cote}/champ/{field}/editer",
+    response_class=HTMLResponse,
+    response_model=None,
+)
+def ouvrir_editeur_collection(
+    cote: str,
+    field: str,
+    request: Request,
+    fonds: Annotated[str | None, Query()] = None,
+    db: Session = Depends(get_db),
+) -> HTMLResponse:
+    _refuser_en_lecture_seule()
+    _verifier_champ(_COLLECTION, field)
+    col = _lire_collection(db, cote, fonds)
+    urls = url_champ("collection", col.cote, fonds)
+    return _editeur_entite(
+        request, db, _COLLECTION, urls, field, _valeur(col, field), col.version
+    )
+
+
+@router.get(
+    "/collection/{cote}/champ/{field}",
+    response_class=HTMLResponse,
+    response_model=None,
+)
+def lire_champ_collection(
+    cote: str,
+    field: str,
+    request: Request,
+    fonds: Annotated[str | None, Query()] = None,
+    db: Session = Depends(get_db),
+) -> HTMLResponse:
+    _verifier_champ(_COLLECTION, field)
+    col = _lire_collection(db, cote, fonds)
+    urls = url_champ("collection", col.cote, fonds)
+    return _lecture_entite(request, urls, field, col)
 
 
 @router.post(
@@ -326,88 +539,55 @@ def soumettre_edition_inline_collection(
     cote: str,
     field: str,
     request: Request,
+    version: Annotated[int, Form(...)],
     fonds: Annotated[str | None, Query()] = None,
-    version: Annotated[int, Form(...)] = 0,
     valeur: Annotated[str, Form()] = "",
     db: Session = Depends(get_db),
     utilisateur: str = Depends(get_utilisateur_courant),
 ) -> HTMLResponse:
-    """Modifie un seul champ d'une Collection. Symétrique de la route
-    item ci-dessus.
-
-    `fonds` désambiguïse une cote partagée avec un fonds (cas
-    courant : miroir et son fonds parent ont la même cote). `None`
-    autorisé pour les collections libres transversales — la cote y
-    est unique.
-
-    Refuse les champs hors :data:`CHAMPS_COLLECTION_EDITABLES_INLINE`
-    (cote / fonds_id / type_collection passent par la page Modifier).
-    """
-    if field not in CHAMPS_COLLECTION_EDITABLES_INLINE:
-        raise HTTPException(
-            status_code=403, detail=f"Champ {field!r} non éditable inline."
-        )
-
-    # Empty string from JS (transversale sans fonds) → None pour le
-    # lookup par cote. Cohérent avec parser_filtres_collection qui
-    # ignore les fonds vides.
-    fonds_id: int | None = None
-    if fonds:
-        try:
-            fonds_obj = lire_fonds_par_cote(db, fonds)
-            fonds_id = fonds_obj.id
-        except FondsIntrouvable:
-            raise HTTPException(status_code=404, detail=f"Fonds {fonds!r} introuvable.")
-    try:
-        collection = lire_collection_par_cote(db, cote, fonds_id=fonds_id)
-    except CollectionIntrouvable:
-        raise HTTPException(status_code=404, detail=f"Collection {cote!r} introuvable")
-
-    # Le formulaire de modification ne s'applique pas aux miroirs sur
-    # les champs structurants (cote, fonds_id). Mais sur les champs
-    # documentaires (titre, description, phase…) c'est légitime — la
-    # miroir reflète bien le fonds, on doit pouvoir éditer son titre
-    # sans toucher au fonds parent.
-    formulaire = formulaire_depuis_collection(collection)
-    formulaire.version = version
-    # `setattr` direct : tous les champs whitelist sont des attributs
-    # plats du formulaire (pas de chemin `metadonnees.<k>` comme pour
-    # les items à champs personnalisés).
-    setattr(formulaire, field, valeur)
-
-    try:
-        collection_modifiee = modifier_collection(
-            db, collection.id, formulaire, modifie_par=utilisateur
-        )
-    except ConflitVersion as e:
-        return templates.TemplateResponse(
-            request,
-            "partials/inline_edit_conflit.html",
-            {"field": field, "exc": e, "valeur": valeur},
-            status_code=409,
-        )
-    except CollectionInvalide as e:
-        return templates.TemplateResponse(
-            request,
-            "partials/inline_edit_erreur.html",
-            {"field": field, "erreurs": e.erreurs, "valeur": valeur},
-            status_code=400,
-        )
-
-    valeur_brute = getattr(collection_modifiee, field, None)
-    options, valeur_affichee = resoudre_vocabulaire(field, valeur_brute)
-
-    return templates.TemplateResponse(
-        request,
-        "partials/inline_edit_valeur.html",
-        {
-            "entity": collection_modifiee,
-            "field": field,
-            "valeur_brute": valeur_brute,
-            "valeur_affichee": valeur_affichee,
-            "vocabulaire": options is not None,
-        },
+    """Modifie un champ d'une collection (contrat : docstring du module)."""
+    _verifier_champ(_COLLECTION, field)
+    col = _lire_collection(db, cote, fonds)
+    urls = url_champ("collection", col.cote, fonds)
+    return _enregistrer_entite(
+        request, db, _COLLECTION, col, urls, field, valeur, version, utilisateur
     )
+
+
+@router.get(
+    "/fonds/{cote}/champ/{field}/editer",
+    response_class=HTMLResponse,
+    response_model=None,
+)
+def ouvrir_editeur_fonds(
+    cote: str,
+    field: str,
+    request: Request,
+    db: Session = Depends(get_db),
+) -> HTMLResponse:
+    _refuser_en_lecture_seule()
+    _verifier_champ(_FONDS, field)
+    fonds = _lire_fonds(db, cote)
+    urls = url_champ("fonds", fonds.cote)
+    return _editeur_entite(
+        request, db, _FONDS, urls, field, _valeur(fonds, field), fonds.version
+    )
+
+
+@router.get(
+    "/fonds/{cote}/champ/{field}",
+    response_class=HTMLResponse,
+    response_model=None,
+)
+def lire_champ_fonds(
+    cote: str,
+    field: str,
+    request: Request,
+    db: Session = Depends(get_db),
+) -> HTMLResponse:
+    _verifier_champ(_FONDS, field)
+    fonds = _lire_fonds(db, cote)
+    return _lecture_entite(request, url_champ("fonds", fonds.cote), field, fonds)
 
 
 @router.post(
@@ -424,57 +604,11 @@ def soumettre_edition_inline_fonds(
     db: Session = Depends(get_db),
     utilisateur: str = Depends(get_utilisateur_courant),
 ) -> HTMLResponse:
-    """Modifie un seul champ d'un Fonds. Symétrique de la route
-    collection ci-dessus (sans `?fonds=` désambiguïsation puisque
-    `Fonds.cote` est unique globalement).
-
-    Refuse les champs hors :data:`CHAMPS_FONDS_EDITABLES_INLINE`
-    (cote / version passent par la page Modifier).
-    """
-    if field not in CHAMPS_FONDS_EDITABLES_INLINE:
-        raise HTTPException(
-            status_code=403, detail=f"Champ {field!r} non éditable inline."
-        )
-
-    try:
-        fonds = lire_fonds_par_cote(db, cote)
-    except FondsIntrouvable:
-        raise HTTPException(status_code=404, detail=f"Fonds {cote!r} introuvable")
-
-    formulaire = formulaire_depuis_fonds(fonds)
-    formulaire.version = version
-    setattr(formulaire, field, valeur)
-
-    try:
-        fonds_modifie = modifier_fonds(
-            db, fonds.id, formulaire, modifie_par=utilisateur
-        )
-    except ConflitVersion as e:
-        return templates.TemplateResponse(
-            request,
-            "partials/inline_edit_conflit.html",
-            {"field": field, "exc": e, "valeur": valeur},
-            status_code=409,
-        )
-    except FondsInvalide as e:
-        return templates.TemplateResponse(
-            request,
-            "partials/inline_edit_erreur.html",
-            {"field": field, "erreurs": e.erreurs, "valeur": valeur},
-            status_code=400,
-        )
-
-    valeur_brute = getattr(fonds_modifie, field, None)
-    options, valeur_affichee = resoudre_vocabulaire(field, valeur_brute)
-
-    return templates.TemplateResponse(
-        request,
-        "partials/inline_edit_valeur.html",
-        {
-            "entity": fonds_modifie,
-            "field": field,
-            "valeur_brute": valeur_brute,
-            "valeur_affichee": valeur_affichee,
-            "vocabulaire": options is not None,
-        },
+    """Modifie un champ d'un fonds (contrat : docstring du module ;
+    `Fonds.cote` est unique, pas de `?fonds=`)."""
+    _verifier_champ(_FONDS, field)
+    fonds = _lire_fonds(db, cote)
+    urls = url_champ("fonds", fonds.cote)
+    return _enregistrer_entite(
+        request, db, _FONDS, fonds, urls, field, valeur, version, utilisateur
     )

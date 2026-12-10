@@ -996,18 +996,16 @@ def test_page_item_lecture_navigation_precedent_suivant(
     assert 'href="/item/HK-003?fonds=HK"' in response.text
 
 
-def test_page_item_lecture_hooks_edition_inline_dormants(
+def test_page_item_lecture_lignes_reperables(
     client_demo: TestClient,
 ) -> None:
-    """Le markup du cartouche porte les hooks d'édition inline prévus
-    par le handoff (`data-edit-field` / `data-value` sur chaque
-    ligne). Le câblage JS vit dans `static/js/inline_edit.js`."""
+    """Chaque ligne du cartouche porte `data-edit-field` / `data-value`
+    (cibles de l'édition en ligne et des échanges hors cible)."""
     response = client_demo.get("/item/HK-001?fonds=HK")
     assert response.status_code == 200
     assert 'data-edit-field="cote"' in response.text
     assert 'data-edit-field="titre"' in response.text
     assert "data-value" in response.text
-    assert "data-edit-type=" in response.text
 
 
 def test_page_item_panneau_fichiers_checkbox_avant_aside(

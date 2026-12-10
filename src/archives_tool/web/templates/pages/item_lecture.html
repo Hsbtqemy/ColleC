@@ -20,14 +20,6 @@
 {% block title %}{{ item.titre or item.cote }} — archives-tool{% endblock %}
 
 {% block content %}
-{# Contexte item exposé au JS d'édition inline. Lit cote, fonds, version
-   pour construire les POST et synchroniser la version après chaque save. #}
-<meta name="item-context"
-      data-cote="{{ item.cote }}"
-      data-fonds="{{ fonds.cote }}"
-      data-version="{{ item.version }}"
-      data-edit-url-template="/item/{cote}/champ/{field}?fonds={fonds}">
-
 {{ bandeau_item(item, fonds, detail.nb_fichiers, detail.navigation, detail.collections, q_surligne=q_surligne) }}
 
 {# Barre d'actions visionneuse : bouton retour Notice + navigation
@@ -90,7 +82,8 @@
     {{ cartouche_metadonnees(detail.metadonnees_par_section, item.cote,
                               q_surligne=q_surligne,
                               promouvoir_url='/item/' ~ item.cote ~ '/promouvoir-cle?fonds=' ~ fonds.cote,
-                              gestion_champs_url=_gestion_champs_url) }}
+                              gestion_champs_url=_gestion_champs_url,
+                              url_champ=url_champ_item(item.cote, fonds.cote)) }}
   </div>
 
   <div class="zone-visionneuse" style="flex:1;min-width:0;height:100%;position:relative;">
@@ -234,12 +227,9 @@
     <script src="{{ static_url('js/vendor/annotorious/openseadragon-annotorious.min.js') }}"></script>
     <script src="{{ static_url('js/annotations_osd.js') }}"></script>
   {% endif %}
-  {# inline_edit.js POSTe au blur/change sur /item/.../champ/...
-     En mode lecture seule, le middleware bloque ces POSTs (423),
-     mais l'utilisateur peut quand même cliquer sur un champ et
-     voir un input s'ouvrir — UX trompeur. On ne charge pas le
-     script du tout, les hooks `data-edit-field` restent dormants. #}
+  {# Édition en ligne du cartouche : îlot clavier/focus. Inutile en
+     lecture seule (aucune zone éditable n'est rendue). #}
   {% if not est_lecture_seule() %}
-    <script src="{{ static_url('js/inline_edit.js') }}"></script>
+    <script src="{{ static_url('js/inline_edit_htmx.js') }}"></script>
   {% endif %}
 {% endblock %}

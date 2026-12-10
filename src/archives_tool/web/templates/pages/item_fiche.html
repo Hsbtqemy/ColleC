@@ -20,13 +20,6 @@
 {% block title %}{{ item.titre or item.cote }} — archives-tool{% endblock %}
 
 {% block content %}
-{# Contexte item exposé au JS d'édition inline (cf. inline_edit.js). #}
-<meta name="item-context"
-      data-cote="{{ item.cote }}"
-      data-fonds="{{ fonds.cote }}"
-      data-version="{{ item.version }}"
-      data-edit-url-template="/item/{cote}/champ/{field}?fonds={fonds}">
-
 {{ bandeau_item(item, fonds, fiche.nb_fichiers, fiche.navigation, fiche.collections, q_surligne=q_surligne) }}
 
 {# Boutons en haut à droite : Nakala (si l'item est déposé) + visionneuse. #}
@@ -434,11 +427,9 @@
 {% endblock %}
 
 {% block scripts %}
-  {# inline_edit.js : édition inline du cartouche (colonne 1).
-     Masqué en mode lecture seule, comme sur l'ancien layout. #}
+  {# Édition en ligne du cartouche : îlot clavier/focus. Inutile en
+     lecture seule (aucune zone éditable n'est rendue). #}
   {% if not est_lecture_seule() %}
-    {# htmx 4 : le cartouche de la fiche passe par HTMX ; il ne
-       reste qu'un îlot clavier/focus. #}
     <script src="{{ static_url('js/inline_edit_htmx.js') }}"></script>
   {% endif %}
 {% endblock %}

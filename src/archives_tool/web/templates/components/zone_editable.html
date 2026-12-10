@@ -1,0 +1,40 @@
+{# ---------------------------------------------------------------------------
+   zone_editable.html — édition en ligne rendue serveur (htmx 4, REF-3)
+   ---------------------------------------------------------------------------
+   Une valeur éditable s'ouvre au double-clic, ou au clavier : la zone
+   reçoit le focus (Tab) et Entrée émet l'événement `ouvrir`
+   (`inline_edit_htmx.js`), sans filtre `hx-trigger` évalué en JavaScript
+   (CSP stricte). L'éditeur est rendu par le serveur avec la version lue en
+   base à l'ouverture, dans le `[data-value]` le plus proche.
+
+   Deux macros :
+     zone_lecture(url_editer, contenu, balise='div')
+       La zone cliquable seule (cartouche item : une ligne par champ).
+     zone_editable(field, url_champ, classes='', styles='')   (block)
+       L'enveloppe complète pour les bandeaux et synthèses de collection
+       et de fonds. `url_champ` vient de `url_champ(entite, cote, fonds)` ;
+       en lecture seule (ou sans `url_champ`), la valeur s'affiche sans
+       éditeur.
+   --------------------------------------------------------------------------- #}
+
+{%- macro zone_lecture(url_editer, contenu, balise='div') -%}
+<{{ balise }} class="zone-editable" tabindex="0"
+     title="Double-cliquer ou appuyer sur Entrée pour modifier"
+     hx-get="{{ url_editer }}" hx-trigger="dblclick, ouvrir"
+     hx-target="closest [data-value]" hx-swap="innerHTML">{{ contenu }}</{{ balise }}>
+{%- endmacro %}
+
+
+{%- macro zone_editable(field, url_champ, classes='', styles='') -%}
+<span data-edit-field="{{ field }}"
+      {%- if classes %} class="{{ classes }}"{% endif %}
+      {%- if styles %} style="{{ styles }}"{% endif %}>
+  <span data-value>
+    {%- if url_champ and not est_lecture_seule() -%}
+      {{ zone_lecture(url_champ(field, '/editer'), caller(), 'span') }}
+    {%- else -%}
+      {{ caller() }}
+    {%- endif -%}
+  </span>
+</span>
+{%- endmacro %}

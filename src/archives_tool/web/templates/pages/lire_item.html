@@ -34,8 +34,8 @@
    règle CSS sur le wrapper qui contient #zone-visionneuse. #}
 <style>
   /* Loading state HTMX : pendant un swap, on dimme la zone visionneuse
-     pour signaler l'attente. La classe `en-chargement` est ajoutée par
-     `liseuse.js` sur les events `htmx:before:request`/`after:swap` —
+     pour signaler l'attente. La classe `en-chargement` est posée puis retirée par
+     `liseuse.js` en début et en fin de requête (evenements_htmx.js) —
      marche pour les deux sources (vignette panneau ET bouton Page
      bandeau, le bandeau étant hors de .layout-liseuse donc non couvert
      par hx-indicator hérité). Délai 60ms pour ne pas flasher sur

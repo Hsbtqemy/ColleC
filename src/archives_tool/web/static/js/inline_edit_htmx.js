@@ -21,7 +21,7 @@
   }
 
   function enregistrer(form) {
-    htmx.trigger(form, "enregistrer");
+    ColleCHtmx.declencher(form, "enregistrer");
   }
 
   document.addEventListener("focusout", function (e) {
@@ -49,7 +49,7 @@
     }
   });
 
-  document.addEventListener("htmx:after:swap", function () {
+  ColleCHtmx.apresEchange(function () {
     var champ = document.querySelector("[data-inline-editeur] input[type=text][autofocus]");
     if (champ && document.activeElement === champ) champ.select();
   });

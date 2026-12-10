@@ -189,13 +189,10 @@
     listeMetas.addEventListener("click", gestionnaireAjout);
   }
 
-  // Écoute les ajouts au body : à chaque réception de la modale, la
-  // brancher.
-  // htmx 4 : after:swap est émis sur l'élément DÉCLENCHEUR (le bouton
-  // « Colonnes »), plus sur la cible ; la cible est dans detail.ctx.target.
-  document.body.addEventListener("htmx:after:swap", function (e) {
-    var cible = e.detail && e.detail.ctx && e.detail.ctx.target;
-    if (cible === document.body) {
+  // À chaque réception de la modale (insérée en fin de <body>), la
+  // brancher. Événements HTMX : via evenements_htmx.js.
+  ColleCHtmx.apresEchange(function (c) {
+    if (c.cible === document.body) {
       const m = document.querySelector("[data-modal-colonnes]");
       if (m && !m.dataset.cable) {
         m.dataset.cable = "1";

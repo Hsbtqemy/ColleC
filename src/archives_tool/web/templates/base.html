@@ -38,6 +38,9 @@
     </main>
   </div>
   <script src="{{ url_for('static', path='js/vendor/htmx/htmx.min.js') }}"></script>
+  {# Seul module qui nomme les événements HTMX (window.ColleCHtmx) : chargé
+     avant tout îlot qui s'y abonne. #}
+  <script src="{{ url_for('static', path='js/evenements_htmx.js') }}"></script>
   {# Utilitaire focus-trap (window.ColleCFocusTrap) pour les modales /
      drawers. Chargé avant les consommateurs (block scripts des pages) ;
      inerte tant qu'il n'est pas appelé. #}

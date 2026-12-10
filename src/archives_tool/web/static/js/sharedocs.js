@@ -82,5 +82,5 @@
   document.addEventListener("DOMContentLoaded", initialiser);
   // Le <select> des items est remplacé par HTMX au changement de fonds :
   // re-synchroniser après chaque swap pour rebrancher l'état de création.
-  document.addEventListener("htmx:after:swap", initialiser);
+  ColleCHtmx.apresEchange(initialiser);
 })();

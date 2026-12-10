@@ -76,6 +76,7 @@ exclude_docs: |
   developpeurs/backlog-nakala-api.md
   developpeurs/nakala-audit-croise-nakalapycon.md
   developpeurs/moderation-future.md
+  developpeurs/refondation.md
 
 markdown_extensions:
   - admonition

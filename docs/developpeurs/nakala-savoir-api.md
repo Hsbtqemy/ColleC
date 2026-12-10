@@ -154,7 +154,7 @@ découverts en live et qui structurent tout le reste :
 | `PUT /collections/{id}` | Modifier une collection | **renvoie 204** ; remplace les metas |
 | `POST /datas/{id}/collections` | Rattacher un dépôt à des collections | additif (corps = liste de DOI) |
 | `PUT /datas/{id}/status/{status}` | Changer le statut (p.ex. publier) | → **204** (alternative au `PUT /datas {status}`) |
-| `DELETE /datas/{id}` | Supprimer un dépôt | **pending uniquement** |
+| `DELETE /datas/{id}` | Supprimer un dépôt | **pending uniquement** ; succès **202 ou 204** (la spec admet les deux) |
 | `DELETE /collections/{id}` | Supprimer une collection | private/pending |
 | `DELETE /datas/uploads/{sha1}` | Nettoyer un upload orphelin | du stockage temporaire (best-effort) |
 
@@ -398,6 +398,18 @@ partagé par la lecture ET `diff_push`). Reste l'**ordre**, perdu côté Nakala
 — inoffensif au push (`diff_push` multiset) mais visible à la lecture. Donc
 le **round-trip ColleC est fidèle sauf l'ordre des créateurs**. Cf. §13/§16.
 
+> **`authorId` — dédoublonnage déterministe** (sonde **tierce** : NakalaPycon,
+> hors sondes ColleC ; cf.
+> [`nakala-audit-croise-nakalapycon.md`](nakala-audit-croise-nakalapycon.md)
+> §3.4). L'`authorId` attribué est **déterministe sur le couple ordonné exact**
+> `(givenname, surname)` : même couple → **même `authorId`** ; couple **inversé**
+> → `authorId` **différent** (aucune normalisation, `fullName` non utilisé pour
+> le regroupement). Il est en outre **recalculé à chaque `PUT /datas`** (sans
+> mémoire de l'ancien). **Conséquence rassurante pour ColleC** : tant qu'on émet
+> des `{givenname, surname}` stables et corrects (garanti par nos deux champs
+> séparés), nos pushes **ne créent pas de fiches-auteur fantômes**, et corriger
+> une inversion via `PUT` rattache réellement la donnée à la bonne identité.
+
 ### Fichier (dans une réponse `GET /datas`)
 
 Jeu complet des 10 champs confirmé live (relecture `GET /datas`, 2026-06-15) :
@@ -573,7 +585,8 @@ Vocabulaire des statuts (`/vocabularies/dataStatuses`,
 | Donnée | `pending` | **brouillon** — modifiable, supprimable (`DELETE /datas/{id}`) |
 | | `published` | **irréversible** — DOI DataCite minté (en prod), **non supprimable**, **pas de dé-publication** |
 | | `old` | version supersédée |
-| | `deleted`, `moderated` | supprimée / en modération |
+| | `deleted` | supprimée |
+| | `moderated` | **validée par un modérateur** — reste publiquement lisible ; sens unique via l'endpoint statut (cf. *Modération* ci-dessous) |
 | Collection | `private` | brouillon de collection |
 | | `public` | collection publiée |
 
@@ -656,6 +669,146 @@ zéro pollution) :
 > **politique de qualité** (garde-fou `DepotPublie`, flag `--force-published`),
 > pas une nécessité technique — **confirmé pertinent à garder**. Cf. Partie
 > II §12 (difficulté #2).
+
+### Modération (sondé live 2026-06-26 — compte modérateur + déposant apitest)
+
+Workflow de **modération** Nakala (Huma-Num). Caractérisé live avec le compte
+modérateur de test `mnakala` (ROLE_MODERATOR) **et** les comptes déposant
+`unakala2/3`. Source de référence : le script officiel Huma-Num/MSHB
+`gitlab.huma-num.fr/Plateforme-HN-MSHB/moderation-lot-nakala` (Chloé Choquet).
+
+Le statut `moderated` = donnée publiée **validée/traitée par un modérateur** ;
+elle **reste publiquement lisible** (`GET` anonyme → 200). Le workflow réel :
+le déposant publie puis **demande la modération** (outil séparé
+`depot-lot-nakala`), un modérateur traite la demande.
+
+**File de modération (lecture)** : `POST /users/datas/{scope}` avec
+`scope=moderable`, corps `{page, limit, orders, status:["published"]}` →
+`{totalRecords, data:[…]}`. Renvoie les données que **ce** modérateur peut
+modérer, **tous déposants confondus** (champ `depositor.username` par item).
+⚠️ `moderable` est une **valeur de l'enum `{scope}`**
+(`deposited, owned, shared, editable, readable, moderable, all`), **pas** un
+chemin ni un tag « moderation » — d'où sa quasi-invisibilité dans le Swagger.
+
+**Action de modération (écriture)** : `PUT /datas/{id}/status/moderated`.
+**`ROLE_MODERATOR` est nécessaire mais NON suffisant** : l'action n'aboutit
+(**204**, pose `lastModerator={username,…}` + `lastModerationDate`) **que si
+la donnée est dans la file `moderable` de CE modérateur** — c.-à-d. dans sa
+*portée de modération*. Sinon → **403** « You are not allowed to change the
+data status », y compris **sur sa propre donnée** (auto-modération testée →
+403) et sur une donnée publiée hors de sa portée (re-sondé live 2026-06-27).
+
+⚠️ **Comment une donnée entre dans la file `moderable` n'est PAS exposé en
+API publique.** Le champ `moderationRequester` / `lastModerationRequestDate`
+(lecture seule) traduit une **demande** côté déposant ; mais **aucun `POST`**
+ne crée cette demande / cette attribution dans le contrat OpenAPI — elle se
+fait en amont (UI / outil `depot-lot-nakala`, *quasiment au moment du dépôt*).
+Conséquence : un client **pur-API** (ColleC) **ne peut pas initier** une
+modération ; en revanche il **peut traiter la file** d'un modérateur
+(`POST /users/datas/moderable` puis `PUT …/status/moderated`) — c'est
+exactement ce que fait la technique de Chloé Choquet (cf. ci-dessous).
+
+> **Mécanisme réel du script de C. Choquet** (lu sur le source, public) : il
+> `POST /users/datas/moderable` (`{page, limit, orders, status:["published"]}`),
+> **filtre les résultats par `depositor.username`**, puis boucle
+> `PUT /datas/{doi}/status/moderated` sur chaque DOI. **Aucune notion de
+> « demande » dans le code** : il modère tout ce que *la file lui rend*. La
+> porte est donc la **file `moderable`** (peuplée serveur-side en amont), pas
+> un statut ni un appel de demande. (Le « request » **n'est pas un statut de
+> donnée** : les statuts sont `pending/published/deleted/old/moderated`.)
+>
+> **Compte modérateur dédié `mnakala`** : sur apitest il existe un **5ᵉ compte**
+> (en plus de `tnakala`/`unakala1`/`unakala2`/`unakala3`), `mnakala`, dont la
+> clé figure dans une table séparée de test.nakala.fr (clé **non-UUID** : un
+> `g` non-hexa). Les **4 comptes déposants ont `ROLE_MODERATOR` mais une file
+> `moderable` vide** ; les demandes routent vers **`mnakala`**, dont la file
+> est peuplée. Donc *avoir le rôle ≠ recevoir les demandes* — la file est par
+> **assignation**, et `mnakala` est le modérateur de l'instance. ⚠️ La porte
+> est l'**appartenance à la file `moderable`**, **pas** l'endpoint
+> `GET …/resources/{id}/action` (qui renvoie `[]` *même* pour une donnée bien
+> présente dans la file — il liste un autre type de `Task`, sans rapport).
+>
+> **Cycle complet confirmé LIVE de bout en bout (2026-06-27, mnakala)** sur une
+> donnée publiée de sa file : `PUT status/moderated` → **204** (`status=moderated`,
+> `lastModerator={mnakala}` + `lastModerationDate` posés) → revert-statut **403**
+> ×2 → revert par édition propriétaire → **204** `published` → `lastModerator`
+> **persiste**, `version` inchangé. Tout le modèle ci-dessous est donc *vérifié*,
+> plus seulement déduit.
+
+**Machine à états / permissions (sondé) — la modération est à sens unique :**
+
+| Transition | Mécanisme | Qui | Résultat |
+|---|---|---|---|
+| `published → moderated` | `PUT …/status/moderated` | modérateur, donnée **dans sa file `moderable`** | **204** |
+| `published → moderated` | `PUT …/status/moderated` | modérateur, donnée **hors de sa portée** (ou la sienne) | **403** |
+| `moderated → published / pending` via **statut** | `PUT …/status/{…}` | **personne** (modérateur ET propriétaire) | **403** (`Access Denied` / `You are not allowed to change the data status`) |
+| `moderated → published` via **édition** | `PUT /datas/{id}` (metas+files) | **propriétaire/déposant** | **204** (l'édition invalide la validation → repasse `published`) |
+
+- **Pas de « refuser » par l'API** : la seule transition modérateur est
+  →`moderated`. Le « retour » se fait **côté déposant**, indirectement, en
+  **éditant** la donnée.
+- `lastModerator` / `lastModerationDate` **persistent** après le revert (le
+  **statut** redevient `published`, mais la **trace** de modération reste —
+  historique).
+- **Faux-wipe au revert** : le `PUT /datas/{id}` de revert subit la règle
+  `files[]` = remplacement total (§8 H1) → renvoyer les `files` existants
+  (par `sha1`) pour ne pas perdre les fichiers. Round-trip fidèle validé live
+  (statut restauré, fichier + metas préservés). Affinage §7 (re-sondé
+  2026-06-27) : **re-poster les `files[]` au même `sha1` NE crée PAS de
+  version** (`version` reste à 1) — seul un *changement* de fichier versionne.
+- **Prod** : `ROLE_MODERATOR` **existe aussi en prod** — porté par quelques
+  comptes désignés (~1 par MSHS). Un compte *déposant* standard est `ROLE_USER`
+  (pas de modération), mais la modération via l'API est une **vraie capacité
+  de prod** pour les comptes habilités. (Correction d'une note antérieure qui
+  affirmait à tort que `ROLE_MODERATOR` n'existait qu'en apitest.) Sur apitest,
+  à l'inverse, **les 4 comptes test** (`tnakala`, `unakala1/2/3` — clés
+  publiques sur test.nakala.fr) portent **tous** `ROLE_MODERATOR` : c'est
+  pourquoi le rôle seul ne suffit pas à expliquer qui peut modérer (le
+  discriminant est la **portée `moderable`**, pas le rôle). Vérité du compte
+  via `GET /users/me` (`username`, `roles`).
+- **Re-vérification (live apitest 2026-06-27, clés test publiques)** : sonde
+  clean-room `scripts/explorer_moderation_nakala.py` (dérivée de ces faits,
+  **pas** du code de C. Choquet, CC BY-NC-SA). C'est elle qui a **réfuté le §6
+  initial** : sur un dépôt publié hors portée, `PUT status/moderated` → **403**
+  malgré `ROLE_MODERATOR` (d'où la correction « file `moderable` » ci-dessus).
+  Vérifié aussi : **les 4 files test sont vides** → 204 non reproductible sur
+  apitest. La sonde est *consciente du prérequis* : hors portée elle vérifie
+  le 403 attendu + l'explique ; si une donnée est dans la file (contexte réel
+  ou demande posée via l'UI) elle joue le cycle complet (204 → 403 du
+  revert-statut ×2 → revert par édition → `published`). Auto-restaurante.
+
+> **→ côté ColleC** : aujourd'hui ColleC ne fait que **lire** les champs de
+> modération (JSON brut caché au pull — `RessourceExterne.metadonnees_brutes`
+> : `status`, `lastModerator`, `lastModerationDate`) → tampon read-only sur la
+> fiche (livré : `dashboard._moderation_nakala` + `item_fiche.html`).
+> **Brique candidate** (non tranchée — cf. [`moderation-future.md`](moderation-future.md))
+> : une *console de modération* qui **traite la file** d'un compte
+> `ROLE_MODERATOR` (`POST /users/datas/moderable` → boucle `PUT
+> …/status/moderated`), exactement comme la technique de C. Choquet — c'est
+> **API-jouable**. Limite : ColleC ne peut pas *initier* la demande (non-API),
+> seulement traiter une file peuplée en amont. (À noter : ce n'est **pas** un
+> outil Huma-Num officiel, mais une technique comblant un manque réel — Nakala
+> n'outille pas la modération en lot.)
+
+> **Leçons méta de découverte** (à chaque passe, une conclusion trop hâtive
+> a été corrigée — d'où l'intérêt des sondes auto-restaurantes) :
+> 1. un grep « moderat » rate `moder**able**` (valeur d'enum `{scope}`) ;
+>    l'absence de **tag** « moderation » dans le Swagger ne prouve **pas**
+>    l'absence de capacité.
+> 2. l'enum `status [published, moderated]` liste les valeurs **settables**,
+>    **pas** la réversibilité : la machine à permissions renvoie 403.
+> 3. le revert `moderated → published` est un **effet de bord d'une édition**,
+>    pas une transition de statut.
+> 4. **`ROLE_MODERATOR` ≠ droit de modérer ici-et-maintenant** : la 1ʳᵉ passe
+>    (2026-06-26) avait conclu « le modérateur fait `PUT status/moderated` →
+>    204 » sans voir que la donnée était dans sa file `moderable` ; la re-probe
+>    (2026-06-27) sur une donnée *hors portée* a obtenu 403 → la **portée
+>    `moderable`** était l'angle mort. Le rôle autorise la *capacité*, la
+>    présence dans la file autorise l'*acte*.
+> 5. **lire le source clarifie** : la « demande » n'est ni un statut ni un
+>    appel API — le script de C. Choquet ne fait que *lister la file puis
+>    PUT-moderated en boucle*. Ce qui peuple la file est serveur-side, en
+>    amont (champ `moderationRequester`), hors API publique.
 
 ## 7. Versioning (DOI `…​.vN`)
 
@@ -775,6 +928,7 @@ existe mais n'est pas (encore) exploité :
 | **Publication via `PUT …/status/{status}`** | ✅ sondée (S5) | `PUT /datas/{id}/status/published` (sans corps) → **204**, publie et **préserve les metas** (`av.metas == ap.metas`). Découple publication / écriture de metas, contrairement à `publier_item` qui re-pousse les metas locales (choix ColleC, principe n°1). ColleC garde l'approche actuelle (cf. §7) |
 | **`GET /users/me`, `/resourceprocessing/{id}`** | ✅ existent | identité de la clé ; état d'indexation ElasticSearch + DataCite (latence post-publication) — non sondés |
 | **Versioning (DOI `…​.vN`)** | ✅ déclencheur résolu | cf. §7 : **mutation de fichiers sur dépôt publié** = +1 version ; metas/pending/publication = en place. Versions = snapshot des **fichiers** (metas partagées) |
+| **Groupes / droits / `/authors/search` (schémas)** | ✅ vérifiés (spec + audit tiers) | corps `groups.users[]` = `array<{username, role}>` ; enums `Role` **data** `[ROLE_ADMIN, ROLE_EDITOR, ROLE_READER]` (≠ **groupe** `[ROLE_OWNER, ROLE_ADMIN, ROLE_USER]`) ; `/authors/search` accepte `order/page/limit/searchOperator/searchField` (tri primaire par `givenname`). Détail : [`nakala-audit-croise-nakalapycon.md`](nakala-audit-croise-nakalapycon.md) §3. Hors périmètre ColleC actuel |
 
 ### Non testé / non testable
 
@@ -1035,6 +1189,7 @@ reste cohérente.
 | Conception / architecture / phasage | [`nakala-depot-future.md`](nakala-depot-future.md) |
 | **Backlog actionnable (issu de ce savoir)** | [`backlog-nakala-api.md`](backlog-nakala-api.md) |
 | Backlog niveau collection | [`backlog-nakala-collection.md`](backlog-nakala-collection.md) |
+| **Audit croisé (wrapper tiers NakalaPycon)** | [`nakala-audit-croise-nakalapycon.md`](nakala-audit-croise-nakalapycon.md) — confirmations mutuelles + quirks qu'un wrapper naïf subit |
 | Guide d'usage CLI | [`../guide/cli/nakala.md`](../guide/cli/nakala.md) |
 | **Sondes live** | `scripts/explorer_put_files_nakala.py` (PUT `files[]`, H1-H11), `scripts/explorer_files_granulaire_nakala.py` (POST/DELETE granulaires, T2), `scripts/verifier_parite_vocabulaires_nakala.py` (parité vocab S1, lecture seule) |
 | Tests d'intégration (opt-in `-m integration`) | `tests/test_nakala_*_integration.py` |

@@ -30,6 +30,7 @@ from archives_tool.api.deps import (
     get_config,
     get_db,
     get_nom_base,
+    get_owner_key,
     get_racines,
     get_utilisateur_courant,
 )
@@ -864,6 +865,7 @@ def lancer_depot_collection(
     config: ConfigLocale = Depends(get_config),
     racines: dict[str, Path] = Depends(get_racines),
     utilisateur: str = Depends(get_utilisateur_courant),
+    owner: str = Depends(get_owner_key),
 ) -> RedirectResponse:
     """Lance le dépôt en tâche de fond.
 
@@ -887,6 +889,7 @@ def lancer_depot_collection(
             fonds_cote=collection.fonds.cote if collection.fonds else "",
             collection_cote=collection.cote,
             total=total,
+            owner=owner,
         )
     except JobConcurrent as exc:
         return _redirect_fonds_erreur(fonds or cote, str(exc))
@@ -926,7 +929,7 @@ def lancer_depot_collection(
                 etat.erreur_globale = (
                     f"Impossible de démarrer le thread de dépôt : {exc}"
                 )
-            nakala_depot_jobs._id_actuel = None
+            nakala_depot_jobs._id_actuel.pop(owner, None)
         return _redirect_fonds_erreur(
             fonds or cote,
             f"Démarrage du dépôt échoué : {exc}",
@@ -948,14 +951,15 @@ def page_suivi_depot(
     request: Request,
     nom_base: str = Depends(get_nom_base),
     utilisateur: str = Depends(get_utilisateur_courant),
+    owner: str = Depends(get_owner_key),
 ) -> HTMLResponse | RedirectResponse:
     """Page de suivi du dépôt — affiche barre de progression + journal.
 
     Le fragment HTMX `every 2s` (statut) met à jour la barre. Si le job
-    n'existe pas (uvicorn redémarré → registre vidé), retour à `/nakala`
-    avec un message d'erreur.
+    n'existe pas (uvicorn redémarré → registre vidé) **ou appartient à un
+    autre owner** (IDOR), retour à `/nakala` avec un message d'erreur.
     """
-    etat = lire_etat_job(job_id)
+    etat = lire_etat_job(job_id, owner=owner)
     if etat is None:
         return _redirect_erreur(
             f"Job {job_id[:8]}… introuvable "
@@ -982,13 +986,15 @@ def page_suivi_depot(
 def fragment_statut_depot(
     job_id: str,
     request: Request,
+    owner: str = Depends(get_owner_key),
 ) -> HTMLResponse:
     """Fragment HTMX (every 2s) — barre + dernière cote traitée.
 
     Retourne le markup partiel à injecter dans la page suivi. 404 si
-    le job est inconnu — HTMX peut afficher un message côté client.
+    le job est inconnu ou appartient à un autre owner (IDOR) — HTMX peut
+    afficher un message côté client.
     """
-    etat = lire_etat_job(job_id)
+    etat = lire_etat_job(job_id, owner=owner)
     if etat is None:
         return HTMLResponse(
             "<p>Job introuvable.</p>",

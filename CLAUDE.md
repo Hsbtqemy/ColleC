@@ -129,6 +129,24 @@ MkDocs, accessibles aux contributeurs et à Claude Code) :
   (irréversible, présumé par identité logicielle) : publication réelle,
   relations donnée↔donnée, versioning `.vN` sur prod. Cf.
   `backlog-nakala-api.md` § *Audit de parité*.
+- [`moderation-future.md`](docs/developpeurs/moderation-future.md)
+  — **note de design (non tranchée)** : faut-il intégrer une *console de
+  modération* dans ColleC (ColleC s'adresse aussi aux modérateurs MSHS) ?
+  Faisabilité (re-sondée live + **source du script lu**) : le *traitement* de
+  la file est entièrement API-jouable (`POST /users/datas/moderable` → boucle
+  `PUT …/status/moderated`) = toute la technique de C. Choquet. Porte =
+  **être dans la file `moderable`** du modérateur (peuplée en amont,
+  non-API) ; `ROLE_MODERATOR` nécessaire non suffisant (403 hors portée, même
+  sur sa propre donnée). **Cycle 204 confirmé LIVE de bout en bout (2026-06-27)**
+  via le **5ᵉ compte test dédié `mnakala`** (les 4 déposants ont le rôle mais
+  une file vide ; les demandes routent vers mnakala). **Pas un outil officiel**
+  (technique non maintenue comblant un
+  manque réel — Nakala n'outille pas la modération en lot) → l'intégrer ne
+  doublonne rien d'officiel. Vraie tension : file Huma-Num-wide ≠ catalogue ;
+  action de gouvernance ; code de C. Choquet CC BY-NC-SA **non vendorisable**
+  (→ réimplémentation clean-room). MVP esquissé (zone `/moderation` gatée
+  `ROLE_MODERATOR`, lecture + modération par lot derrière confirmation). Seul
+  le **tampon read-only** sur la fiche est livré. Cf. `nakala-savoir-api.md` §6.
 - [`nakala-depot-future.md`](docs/developpeurs/nakala-depot-future.md)
   — **dépôt + round-trip Nakala** (ColleC possède le chemin
   lecture/écriture, sans couplage madbot). Architecture pull /
@@ -1305,7 +1323,14 @@ Entités principales — détails dans [`docs/reference/schema.md`](docs/referen
 - **SourceExterne**, **RessourceExterne**, **LienExterneItem** : V2+,
   pour Nakala.
 
-- **Utilisateur** : identité simple (nom, actif), pas d'auth forte.
+- **Utilisateur** (table livrée — couche identité Phase 1) : référentiel
+  des comptes nommés du futur mode serveur (`id`, `nom` unique, `actif`,
+  `peut_editer`). Pas d'auth forte (attribution). **Non consulté en mode
+  local** (l'identité vient de `config_local.yaml`) ; sert la session /
+  login du mode serveur (Phase 2, à venir). Modèle + service
+  (`api/services/utilisateurs.py`) + CLI `archives-tool utilisateurs`
+  livrés ; périmètre minimal V1.0 (la matrice scope/invité/expiration
+  viendra par migration au besoin). Migration `x2b3c4d5e6f7`.
 
 - **Racine** : nom logique → chemin local (par utilisateur, dans la
   config locale, jamais en base partagée).
@@ -2332,17 +2357,34 @@ V1.0.
 
 **Session 1 — auth et adaptation modèle**
 
-- Variable `ARCHIVES_MODE` (`local` | `serveur`) détectée au
-  démarrage.
-- Table `Utilisateur` (id, nom, actif, peut_editer) +
-  migration Alembic.
-- Page de login simple (sélection dans liste, cookie de session,
-  pas de mot de passe).
-- Middleware FastAPI pour la session.
-- Adaptation des services pour utiliser l'utilisateur de session
-  en mode serveur, `config_local.yaml` en mode local.
-- CLI `archives-tool utilisateurs` (ajouter, lister, modifier,
+> **Avancement (2026-06-26)** : les **prérequis de dé-risquage** et la
+> **Phase 1 de la couche identité** sont livrés en amont, en mode local
+> (sans déploiement) :
+> - **Isolation per-owner** des états serveur en mémoire (creds ShareDocs
+>   RAM + gardes mono-job) via la couture `deps.get_owner_key()`
+>   (constante `"local"` aujourd'hui, id de session demain) — la fuite
+>   cross-user structurelle est neutralisée. Cf. *Décisions notables* +
+>   `test_isolation_owner.py`.
+> - **Table `Utilisateur` + service + CLI** `archives-tool utilisateurs`
+>   (ajouter/lister/modifier/désactiver) — modèle minimal V1.0
+>   (`nom` unique, `actif`, `peut_editer`), migration `x2b3c4d5e6f7`.
+>   Non consulté en mode local.
+>
+> **Reste (Phase 2)** : `ARCHIVES_MODE` + session/login + rendre les 3
+> coutures (`get_utilisateur_courant`/`get_owner_key`/`est_lecture_seule`)
+> mode-aware. Cookie de session = **HMAC stdlib** décidé (zéro dépendance).
+
+- ✅ Table `Utilisateur` (id, nom, actif, peut_editer) + migration Alembic.
+- ✅ CLI `archives-tool utilisateurs` (ajouter, lister, modifier,
   désactiver).
+- Variable `ARCHIVES_MODE` (`local` | `serveur`) détectée au
+  démarrage. *(Phase 2)*
+- Page de login simple (sélection dans liste, cookie de session signé
+  HMAC, pas de mot de passe). *(Phase 2)*
+- Middleware FastAPI pour la session. *(Phase 2)*
+- Adaptation des **3 coutures de `deps`** pour utiliser l'utilisateur de
+  session en mode serveur, `config_local.yaml` en mode local (les
+  services restent intacts — injection par dépendance). *(Phase 2)*
 
 **Session 2 — déploiement**
 
@@ -2574,6 +2616,29 @@ racines:
 
 Avantages : portabilité entre machines, collaboration possible avec des
 chemins différents par utilisateur.
+
+**Garde anti-traversal centrale OS-agnostique** (revue sécurité
+2026-06-27, finding F1). `files/paths.valider_chemin_relatif` (utilisée
+par `resoudre_chemin`, le renamer, la qa, l'import et l'ingestion
+ShareDocs) rejette désormais explicitement les **antislashs** et les
+**lettres de lecteur Windows** (`ntpath.splitdrive`) *avant* l'analyse
+POSIX. Sans cela, `PurePosixPath` voyait `..\..\x` ou `C:\x` comme des
+caractères ordinaires (ni `..`, ni absolu) et `Path.joinpath` les
+réinterprétait en séparateurs/racine en production Windows → **écriture
+de fichier hors racine** (arbitraire, prouvée end-to-end via l'ingestion
+ShareDocs). Les chemins relatifs légitimes du projet sont toujours POSIX
+(`/`), donc le durcissement ne rejette aucune valeur saine. Défense en
+profondeur côté ShareDocs : extraction du *vrai* basename (normalisation
+`\`→`/` avant `rsplit`) + ceinture `Path.resolve().is_relative_to(racine)`
+post-résolution (couvre aussi l'échappement par symlink). Deux autres
+findings traités dans la même passe : **IDOR jobs** (les routes
+suivi/statut/annulation des tâches de fond filtrent maintenant par
+`owner` — un job d'autrui est indiscernable d'un inconnu, prérequis
+multi-user) et **F2** (validation anti-SSRF de `ShareDocsConfig` mise à
+parité avec Nakala : allowlist d'hôte + userinfo + IP interne, plus
+seulement `https://`). Dette identité Phase 2 actée en docstrings
+(`peut_editer=True` par défaut à inverser vers le moindre privilège ;
+unicité `nom` sensible à la casse à trancher avant le login).
 
 ### Métadonnées étendues en JSON
 
@@ -2901,17 +2966,21 @@ dédiée avec URI + label, pas en dur dans le code.
       du verrou. **Risque** : activer `version_id_col` casse les tests
       qui n'incrémentent pas `version` à l'écriture — audit complet
       requis avant. Voir pattern dans `models/item.py:46-47`.
-- [ ] **Isolation per-user des états module-globaux (prérequis V1.0)** —
-      relevé à la revue générale 2026-06-18. `sharedocs_session._session`
-      (identifiants ShareDocs en RAM) et `nakala_depot_jobs._JOBS` /
-      `_id_actuel` (registre des tâches de fond) sont des **module-globaux
-      partagés par toutes les requêtes**. Inoffensif en mono-utilisateur
-      local (le mode actuel), mais **un déploiement multi-utilisateurs
-      exposerait les creds/jobs d'un utilisateur à tous les autres** : ces
-      registres doivent devenir per-utilisateur/session avant le Chantier 3.
-      C'est **le refactor V1.0 le plus structurant** côté état serveur.
-      Détail + voisinage (garde mono-job, doctrine secrets) dans
-      [`roadmap.md`](docs/developpeurs/roadmap.md) § *Transverse / continu*.
+- [x] **Isolation per-user des états module-globaux (prérequis V1.0)** —
+      **structure livrée (2026-06-25)**. Les trois états serveur en mémoire
+      (`sharedocs_session` creds RAM, `nakala_depot_jobs` + `sharedocs_jobs`
+      gardes mono-job) sont désormais **keyés par owner** : `sharedocs_session`
+      passe d'un singleton à `dict[owner, creds]` (la vraie fuite de
+      confidentialité cross-user), et la garde `_id_actuel` des deux runners
+      devient `dict[owner, job_id]` (un user ne bloque plus les autres ;
+      `_JOBS` reste keyé par UUID non devinable). La couture
+      `deps.get_owner_key()` renvoie la constante `OWNER_DEFAUT = "local"`
+      aujourd'hui (mode mono-utilisateur, comportement identique) ; les routes
+      la passent en `Depends`. **Activation multi-user (Chantier 3) = une
+      ligne** : faire renvoyer à `get_owner_key()` l'id de session courant,
+      sans toucher aux services (pattern *resolver-ready*). Tests d'isolation :
+      `tests/test_isolation_owner.py` (8). Doctrine secrets / coffre chiffré
+      multi-comptes restent V1.0 (cf. `deploiement-future.md`).
 - [x] **Tester `alembic downgrade` dans la CI** — **résolu passe 26
       P3+c.2** : 2 nouveaux tests dans `tests/test_migration.py` :
       `test_migration_downgrade_apres_refonte_v090_puis_upgrade_head_est_idempotent`

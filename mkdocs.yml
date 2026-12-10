@@ -74,6 +74,8 @@ exclude_docs: |
   developpeurs/backlog-nakala-collection.md
   developpeurs/nakala-savoir-api.md
   developpeurs/backlog-nakala-api.md
+  developpeurs/nakala-audit-croise-nakalapycon.md
+  developpeurs/moderation-future.md
 
 markdown_extensions:
   - admonition
@@ -131,6 +133,7 @@ nav:
       - deriver: guide/cli/deriver.md
       - nakala: guide/cli/nakala.md
       - sharedocs: guide/cli/sharedocs.md
+      - utilisateurs: guide/cli/utilisateurs.md
   - Référence:
     - Vue d'ensemble: reference/index.md
     - Profils d'import: reference/profils.md

@@ -299,8 +299,26 @@ l'ingestion bulk + poids `bm25`.
 
 À déclencher quand l'accès distant / à plusieurs devient un vrai besoin.
 
+!!! success "Amorcé en amont (2026-06-26, en mode local, sans déploiement)"
+    Deux briques fondatrices livrées tôt pour dé-risquer et préparer le
+    terrain (comportement local strictement inchangé) :
+
+    - **Isolation per-owner** des états serveur en mémoire (creds ShareDocs
+      RAM + gardes mono-job) via la couture `deps.get_owner_key()`
+      (constante `"local"` → id de session demain). La fuite cross-user
+      structurelle est neutralisée (`test_isolation_owner.py`, 8 tests).
+    - **Couche identité Phase 1** : table `Utilisateur` (nom unique, actif,
+      peut_editer) + service + CLI `archives-tool utilisateurs`
+      (ajouter/lister/modifier/désactiver), migration `x2b3c4d5e6f7`.
+      Non consulté en mode local.
+
+    **Reste (Phase 2)** : `ARCHIVES_MODE` + session/login (cookie HMAC
+    stdlib, pas de mot de passe) + rendre les 3 coutures de `deps`
+    mode-aware. Les services restent intacts (injection par dépendance).
+
 - Auth simple (attribution, pas sécurité forte) + droits + session ;
-  table `Utilisateur` + middleware ; `ARCHIVES_MODE` local/serveur.
+  ✅ table `Utilisateur` ; reste : middleware + login ; `ARCHIVES_MODE`
+  local/serveur.
 - Docker multi-stage + Caddy/nginx ; mount WebDAV (davfs2) ; TLS
   Let's Encrypt ; **sauvegarde quotidienne** (restic).
 - **Tranche d'un coup plusieurs questions ouvertes** : auth, droits par
@@ -366,13 +384,18 @@ interne, consommation **aval** ».
 ## Transverse / continu
 
 - **Dette technique** (relevée à la revue générale 2026-06-18) :
-  - **Isolation per-user des états module-globaux** — `sharedocs_session
-    ._session` (creds ShareDocs en RAM) et `nakala_depot_jobs._JOBS` /
-    `_id_actuel` sont partagés par toutes les requêtes. Inoffensif en
-    mono-utilisateur, mais **c'est le refactor V1.0 le plus structurant** :
-    ces registres doivent devenir per-utilisateur/session **avant** tout
-    déploiement multi-utilisateurs (Chantier 3). Déjà anticipé dans les
-    commentaires de code.
+  - **Isolation per-user des états module-globaux** — **✅ structure livrée
+    (2026-06-25)**. Les trois états serveur en mémoire (`sharedocs_session`
+    creds RAM, gardes mono-job de `nakala_depot_jobs` et `sharedocs_jobs`)
+    sont désormais **keyés par owner** : `sharedocs_session` = `dict[owner,
+    creds]` (la fuite cross-user était là), gardes `_id_actuel` =
+    `dict[owner, job_id]` (un user ne bloque plus les autres). Couture
+    `deps.get_owner_key()` → constante `"local"` aujourd'hui ; **l'activation
+    multi-user au Chantier 3 ne sera qu'une ligne** (renvoyer l'id de session)
+    sans toucher aux services (*resolver-ready*, aligné sur les clients creds).
+    8 tests d'isolation. **Reste V1.0** : le coffre chiffré multi-comptes +
+    l'auth durcie pour les secrets (cf. § *Authentification* et la doctrine
+    secrets ci-dessous) — distinct de cette couture d'état.
   - **Garde mono-job non extensible** — `nakala_depot_jobs._id_actuel` ne
     protège que le dépôt collection. À revoir au **Chantier 2** : l'OCR /
     extraction texte sera une 2ᵉ tâche de fond mutant des `Fichier`/`OcrPage`

@@ -3,9 +3,11 @@
 > Ouverte le 2026-12-10 avec Hugo, pendant REF-3, à partir d'une question
 > d'apparence locale (huit colonnes de collection éditables nulle part).
 > **Statut : décisions prises, rien de codé.** Le schéma se fait dans REF-4
-> (migration de départ) ; la synchronisation avec Nakala dans un chantier à
-> part, après REF-4. Prime sur la section « Hiérarchie archivistique » de
+> (migration de départ) ; la synchronisation avec Nakala dans ORG-1, après
+> REF-4. Prime sur la section « Hiérarchie archivistique » de
 > `decisions.md`, qui décrivait un `parent_id` retiré à la refonte V0.9.0.
+> Complétée le même jour (point d'usage) : fonds d'autres déposants et deux
+> couches (§ 5 et 6).
 
 ## 1. Le besoin
 
@@ -14,6 +16,11 @@ magazines et des revues, dont Por Favor, encore à numériser et à déposer.
 L'organisation de ce fonds (un titre, puis des années ou des contenants) se
 construit **dans ColleC**, puis se pousse vers Nakala. Les contenants physiques
 (caisses, chemises) sont des collections, comme les séries.
+
+Plus largement, ColleC travaille à côté de Nakala dans les deux sens, avec
+trois usages de même rang (`refondation.md` § 2) : créer puis déposer ;
+rapatrier ce qui est déjà déposé, le modifier, le repousser ; rapatrier
+**n'importe quel fonds public** seulement pour le consulter, mieux organisé.
 
 ColleC ne connaît aujourd'hui qu'un niveau : un fonds, sa miroir, des
 collections libres à plat. Et il suppose « un fonds = une revue » : éditeur,
@@ -39,8 +46,9 @@ convention. Deux fonds publics d'autres déposants, mesurés le 2026-12-10
   sur 113 et 56) ; une chemise et une œuvre ont exactement le même contenu.
   Ni arbre ni erreur : deux découpages du même fonds.
 
-Ces collections ne sont pas à gérer dans ColleC : elles disent quelles
-organisations le modèle doit permettre.
+Ces deux fonds ont servi d'exemples : ils disent quelles organisations le
+modèle doit permettre. Comme tout fonds public, ils pourront être rapatriés
+pour consultation (§ 5).
 
 ## 3. Décisions
 
@@ -83,9 +91,11 @@ détacher = `DELETE /datas/{id}/collections` ; une collection ne passe pas en
 **À vérifier sur apitest avant de coder** : rattacher et détacher une donnée
 **publiée** (les 178 numéros de Por Favor le sont).
 
-## 5. Rapatrier : Por Favor seulement
+## 5. Rapatrier
 
-Seul Por Favor est à reprendre pour l'instant : une collection Nakala plate et
+### Por Favor, dans le fonds de presse
+
+Côté fonds de l'utilisateur, seul Por Favor est à reprendre pour l'instant : une collection Nakala plate et
 publique (`10.34847/nkl.716dhx95`, titre « Por Favor » en espagnol,
 description en français), 178 données qui n'appartiennent à rien d'autre.
 Dans le nouveau modèle, Por Favor devient **une collection du fonds de
@@ -96,18 +106,55 @@ collection Nakala un fonds et pose son DOI sur la miroir : il faut une cible
 « collection d'un fonds existant ». Le push suivant rattachera les numéros à la
 collection Nakala du fonds de presse.
 
-Reconstruire l'organisation d'un fonds déposé par d'autres n'est **pas** un
-objectif. Si un jour il le devient, l'inclusion des appartenances (toutes les
-données de B sont dans A) suffit à proposer l'arbre, même quand les titres ne
-l'encodent pas.
+### Les fonds d'autres déposants
 
-## 6. Ce que ça change
+**Décidé le 2026-12-10** : on peut rapatrier **n'importe quel fonds public**
+pour le consulter, l'indexer, l'annoter, et le **réorganiser localement**.
+
+- Le fonds rapatrié devient un fonds ColleC ; ses collections Nakala
+  deviennent des collections **à plat**, comme sur Nakala. ColleC ne
+  reconstruit pas l'organisation des autres automatiquement.
+- L'utilisateur peut ensuite construire **sa propre organisation** par-dessus
+  (collections imbriquées, axes croisés), comme pour un fonds à lui. Cette
+  organisation **n'est jamais poussée** vers Nakala.
+- Aide possible, plus tard et sur demande : l'inclusion des appartenances
+  (toutes les données de B sont dans A) suffit à **proposer** un arbre, même
+  quand les titres ne l'encodent pas.
+- Données sous embargo : métadonnées visibles, fichiers absents ; la fiche
+  dit « sous embargo jusqu'au… ».
+
+## 6. Deux couches
+
+Ce que ColleC tient sur un fonds se range en deux couches, qui n'ont pas la
+même source de vérité :
+
+| Couche | Contenu | Source de vérité | Modifiable |
+|---|---|---|---|
+| **Nakala** | métadonnées des données et des collections, fichiers | Nakala, tant qu'on n'a pas les droits ; la base locale, si on les a (principe 1) | seulement **si l'utilisateur a les droits sur Nakala** ; sinon lecture seule, et une mise à jour depuis Nakala qui ne fait que tirer |
+| **ColleC** | organisation locale, texte océrisé, index de personnes, annotations | la base locale | toujours, sur tout fonds ; rien n'est poussé vers Nakala sans les droits |
+
+Conséquences :
+
+- la lecture seule, aujourd'hui un réglage **global** (`est_lecture_seule`),
+  devient aussi une propriété **par fonds et par couche** ;
+- au rapatriement, ColleC doit savoir si l'utilisateur a les droits
+  d'écriture sur les données (à vérifier sur apitest : comment l'API le dit) ;
+- pour un fonds tiers, la synchronisation est **à sens unique** (tirer) ; un
+  changement sur Nakala est montré en aperçu avant d'écraser la copie locale,
+  et ne touche jamais la couche ColleC ;
+- pour un fonds à soi, l'organisation suit le § 4 (projection poussée) ; pour
+  un fonds tiers, elle reste locale.
+
+Le texte, l'index de personnes et les annotations sont détaillés dans
+[`texte-index-annotation.md`](texte-index-annotation.md).
+
+## 7. Ce que ça change
 
 **REF-4 (migration de départ)** — schéma : `Collection.parent_id` (FK, même
 fonds, anti-cycle, suppression d'un parent : à trancher dans REF-4, refus tant
 qu'il a des enfants par défaut) ; retrait des colonnes du § 3.
 
-**Chantier suivant (à ouvrir)** :
+**ORG-1 (après REF-4)** :
 
 - services : ancêtres et descendants d'une collection, comptes directs / totaux ;
 - interface : arbre des collections sur la page du fonds, choix du parent,
@@ -116,9 +163,13 @@ qu'il a des enfants par défaut) ; retrait des colonnes du § 3.
   d'être sautés ;
 - synchronisation de l'organisation avec aperçu (§ 4) ;
 - rapatriement vers une collection d'un fonds existant (§ 5) ;
+- rapatriement d'un fonds d'autres déposants, organisation locale par-dessus
+  (§ 5) ;
+- lecture seule par fonds et par couche, droits Nakala lus au rapatriement,
+  mise à jour à sens unique avec aperçu (§ 6) ;
 - import (assistant et profils) vers une collection, pas seulement le fonds.
 
-## 7. Questions ouvertes
+## 8. Questions ouvertes
 
 - Les colonnes de périodique du **fonds** (`editeur`, `lieu_edition`,
   `periodicite`, `issn`) : un fonds de presse en contient plusieurs titres,
@@ -130,3 +181,8 @@ qu'il a des enfants par défaut) ; retrait des colonnes du § 3.
   langue.
 - Convention de cote pour plusieurs titres dans un même fonds (la cote d'item
   est unique par fonds) : un préfixe par titre ?
+- **Unité de rapatriement d'un fonds tiers** : une collection Nakala, plusieurs
+  choisies, ou tout ce qu'un déposant a publié ? Et la cote des items d'un
+  fonds tiers (Nakala n'en donne pas) : dérivée de l'identifiant ?
+- **Droits** : comment l'API Nakala dit-elle qu'on peut écrire sur une donnée,
+  et que faire d'un fonds où l'on a les droits sur une partie seulement ?

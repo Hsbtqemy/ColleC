@@ -38,7 +38,9 @@ point de retour.
 | Question | Décision |
 |---|---|
 | **Usagers** | Hugo et quelques personnes d'abord ; ouverture progressive si l'outil est opérant et pratique. |
-| **Finalités, dans l'ordre** | (1) Créer une collection numérique et ses métadonnées — le cœur. (2) Transcription et annotation. (3) Un site dédié à une collection. |
+| **Finalités, dans l'ordre** | (1) Créer une collection numérique et ses métadonnées — le cœur. (2) Rendre les collections **lisibles, cherchables et annotables** : texte océrisé, index de personnes, commentaires (voir § 6). (3) Un site dédié à une collection, en HTML simple. |
+| **Usages autour de Nakala** (précisé le 2026-12-10) | ColleC travaille **à côté de Nakala, dans les deux sens**. Trois usages de même rang : **créer** en amont puis déposer ; **rapatrier** des données déjà déposées, les modifier, les repousser ; rapatrier **n'importe quel fonds public** (Nakala est un entrepôt public, l'accès se règle donnée par donnée : accessible ou sous embargo) **pour le consulter**, mieux organisé et plus agréable à lire. La consultation est un usage à part entière : les pages de lecture comptent autant que l'édition. Détail : `structure-projet.md` § 6 (deux couches). |
+| **NakalUP** (précisé le 2026-12-10) | Outil séparé (`C:\Dev\NakalUP`, application de bureau, site Quarto), pas à jour, **mis de côté** ; Quarto abandonné. Le site de la finalité (3) est du HTML simple produit par ColleC (`sites-statiques-future.md`, révision du 2026-12-10). |
 | **Documents** | Génériques : périodiques imprimés, PDF déjà océrisés, photos et iconographie, parfois manuscrits — la diversité de Nakala. Certains arrivent déjà travaillés en amont. **Pas de moteur spécialisé par type de document.** |
 | **Hébergement** | Local d'abord, pour le POC. Mais rien qui contredise la structure comptes / service en ligne / hébergement déjà éprouvée par BéDéditeur. |
 | **Relation avec BéDéditeur** | **Outils séparés**, usages différents (BéDéditeur : annotation texte-image de BD ; ColleC : collections et métadonnées). ColleC reprend des patterns et de l'infrastructure éprouvés, sans dépendance ni fusion. |
@@ -50,6 +52,12 @@ portabilité Windows/macOS, complexité ajoutée et non présumée, tests d'abor
 sur les zones à risque, autonomie des items, structure qui s'adapte au
 chantier) ; le modèle Fonds / Collection / Item / Fichier ; la règle « une
 instance = une base = un contexte » ; Nakala comme première classe.
+
+**Une précision au principe 1** (2026-12-10) : pour un fonds rapatrié dont on
+n'a pas les droits sur Nakala, la source de vérité des métadonnées et des
+fichiers reste **Nakala** (on ne fait que tirer) ; la base locale est la
+source de vérité de tout ce que ColleC y ajoute (organisation, texte, index,
+annotations). Voir `structure-projet.md` § 6.
 
 ## 3. Critères de pérennité
 
@@ -184,9 +192,21 @@ avec variables (elles existent déjà dans `input.css`, lot B-hyg-1) : sans
 **Point ouvert** : Annotorious 2.7 est l'ancienne branche, la v3 est une
 réécriture. À trancher avant d'investir dans l'annotation.
 
-## 6. Le mode transcription
+## 6. Texte, index et annotation
 
-C'est la finalité (2). Modèle : le **mode transcription de BéDéditeur** —
+C'est la finalité (2), **recadrée le 2026-12-10** : le but n'est pas
+l'alignement texte-image poussé de BéDéditeur, mais de **compléter les
+collections et les rendre lisibles, cherchables et annotables
+textuellement** — texte océrisé indexé, index de personnes à plusieurs
+échelles (un numéro, une revue, un fonds), commentaires sur des zones et sur
+des passages. Orientations et modèle :
+[`texte-index-annotation.md`](texte-index-annotation.md). Le mode
+transcription ci-dessous en est une partie : l'outil pour produire ou
+corriger le texte là où il manque.
+
+### Le mode transcription
+
+Modèle : le **mode transcription de BéDéditeur** —
 une zone, un crop net à la résolution du master, un éditeur, navigation au
 clavier d'une zone à l'autre, enregistrement automatique.
 
@@ -259,10 +279,14 @@ Chaque chantier a sa fiche dans `pilotage/` (créées avec REF-1, le
 | **REF-2** | Dépendances : pypdfium2 + pdfplumber à la place de PyMuPDF, openpyxl + `csv` à la place de pandas ; versionner `vendor/` et `output.css` | REF-1 |
 | **REF-3** | htmx 4 sur toute l'interface (repartir de l'essai) ; règles du § 5 ; édition en ligne collection et fonds ; tests en navigateur | REF-2 |
 | **REF-4** | Migration de départ unique ; inventaire et élagage (§ 4) ; découpage de la CLI et des routes | REF-3 |
-| **REF-5** | CSS simple à la place de Tailwind, page par page, avec un test qui compte les styles en ligne et refuse qu'il remonte | REF-3, en parallèle de la suite |
-| **REF-6** | Points d'injection de l'identité, compatibles proxy | REF-4 |
-| **TRA-1** | Note de cadrage du mode transcription, puis implémentation | REF-4 |
-| **SITE-1** | Site d'une collection (cf. `sites-statiques-future.md`) | TRA-1 |
+| **REF-5** | CSS simple à la place de Tailwind, page par page, avec un test qui compte les styles en ligne et refuse qu'il remonte. Pas cosmétique : les pages de lecture servent l'usage « consulter » et seront celles du site | REF-3, en parallèle de la suite |
+| **REF-6** | Points d'injection de l'identité, compatibles proxy | REF-4 ; à placer quand d'autres personnes arrivent |
+| **ORG-1** | Organisation et Nakala : collections imbriquées (services, interface), dépôt dans toutes les collections, synchronisation avec aperçu, rapatriement de n'importe quel fonds, deux couches (`structure-projet.md`) | REF-4 |
+| **TRA-1** | Texte, index et annotation : note de cadrage, puis implémentation (`texte-index-annotation.md`) | ORG-1 |
+| **SITE-1** | Site d'une collection en HTML simple (`sites-statiques-future.md`, révision du 2026-12-10) | REF-5, TRA-1 |
+
+Ordre visé (2026-12-10) : fin de REF-3 (lot 4), REF-4, REF-5, ORG-1, TRA-1,
+SITE-1.
 
 ## 10. Questions ouvertes
 
@@ -301,3 +325,4 @@ Chaque chantier a sa fiche dans `pilotage/` (créées avec REF-1, le
 - Les notes existantes qui supposent l'ancienne pile
   (`ocr-module-future.md` avec PyMuPDF, `deploiement-future.md` avec le
   login HMAC) : à réviser au fil des chantiers concernés.
+  `sites-statiques-future.md` est révisée (HTML simple, 2026-12-10).

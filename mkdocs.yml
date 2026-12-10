@@ -79,6 +79,7 @@ exclude_docs: |
   developpeurs/refondation.md
   developpeurs/decisions.md
   developpeurs/structure-projet.md
+  developpeurs/texte-index-annotation.md
 
 markdown_extensions:
   - admonition

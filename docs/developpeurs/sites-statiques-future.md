@@ -9,6 +9,50 @@
 
     Tenue à jour au fil des sessions. Pas une référence utilisateur.
 
+## Révision — HTML simple, sans générateur (2026-12-10)
+
+> Prime sur le reste de cette note, écrit en mai et juin 2026 pour un export
+> Markdown destiné à Quarto ou Hugo. Le reste est gardé comme historique et
+> pour ce qui en reste valable.
+
+**Décision.** Le site d'une collection est du **HTML simple produit
+directement par ColleC**, sans générateur de site statique. Quarto est
+abandonné ; NakalUP (`C:\Dev\NakalUP`, application de bureau qui générait un
+site Quarto) est mis de côté, outil séparé. Le résultat doit pouvoir **se
+reprendre à la main** : pas de framework, pas d'étape de construction.
+
+**Ce que produit l'export** :
+
+- les pages, rendues avec les **gabarits de lecture de ColleC** (REF-5 les
+  rend lisibles : ce travail sert la consultation et le site à la fois) ;
+- **une** feuille de style ;
+- les images, ou des liens vers les fichiers Nakala ; jamais un fichier sous
+  embargo ;
+- une recherche par un **index JSON** et quelques lignes de script ;
+- ce que ColleC sait et que Nakala n'a pas : l'**arbre des collections**, le
+  **texte**, l'**index de personnes** (`texte-index-annotation.md`).
+
+**Ce qui reste valable plus bas** : les trois modes d'images (§ Images),
+le nommage par cote slugifiée, les items sans fichier exclus par défaut,
+l'absence de pages éditoriales générées, le rapport d'export, l'interopérabilité
+par manifestes IIIF et annotations W3C.
+
+**Ce qui tombe** : le pivot frontmatter Markdown, les cibles multiples
+(Quarto, Hugo…) et leurs gabarits, les index et listings laissés au
+générateur (ColleC les produit lui-même), la duplication d'un item par
+collection (une page par item, qui liste ses collections, suffit puisque
+ColleC fait la navigation), les phases 1 à 4.
+
+**À trancher dans la note de cadrage de SITE-1** :
+
+- **Reprise à la main et régénération** : régénérer écrase le dossier. Piste :
+  les pages générées portent la mention « générée », une feuille
+  `perso.css` et un dossier de pages libres ne sont **jamais** écrasés.
+- La **visionneuse** embarquée (OpenSeadragon, déjà dans `vendor/`, est le
+  candidat naturel).
+- Ce qui est **public** : quelles annotations et quelles parties de l'index
+  entrent dans le site.
+
 ## Positionnement
 
 ColleC gagne un nouvel exporter — `exporters/site_statique.py` —

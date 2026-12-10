@@ -16,16 +16,17 @@ niveau (session, hash, path).
 
 ## ColleC en bref
 
-Outil de **création de collections numériques** : constituer, décrire, corriger et
-contrôler des fonds numérisés (modèle Fonds / Collection / Item / Fichier), puis les
-sortir (exports, dépôt Nakala). Ensuite, si on y parvient : annotation, site dédié à
-une collection. Usagers : quelques personnes, ouverture progressive. Local d'abord,
+Outil pour **créer, organiser, décrire et consulter** des fonds numérisés (modèle
+Fonds / Collection / Item / Fichier), **à côté de Nakala, dans les deux sens** : créer
+puis déposer, rapatrier puis corriger et repousser, ou rapatrier n'importe quel fonds
+public pour le consulter. Ensuite : texte, index de personnes et annotation, puis un
+site en HTML simple. Usagers : quelques personnes, ouverture progressive. Local d'abord,
 compatible avec un hébergement derrière un proxy d'authentification (modèle
 BéDéditeur). Concepts : [`docs/guide/concepts.md`](docs/guide/concepts.md).
 
 **Une refondation est en cours** :
 [`docs/developpeurs/refondation.md`](docs/developpeurs/refondation.md) (cadrage,
-critères de pérennité, séquence des chantiers REF-1 à REF-6, TRA-1, SITE-1). La lire
+critères de pérennité, séquence des chantiers REF-1 à REF-6, ORG-1, TRA-1, SITE-1). La lire
 avant tout chantier structurant ; elle prime sur les notes `*-future.md` plus
 anciennes quand elles se contredisent.
 

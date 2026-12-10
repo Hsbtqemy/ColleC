@@ -55,6 +55,13 @@
   }
 }
 
+/* Fragment d'erreur rendu pour une requête HTMX (api/erreurs_htmx.py) :
+   htmx 4 insère les 4xx/5xx dans la cible, il faut qu'ils se lisent. */
+.erreur-htmx {
+  color: var(--state-err);
+  font-size: 12px;
+}
+
 /* Sélecteur d'outil d'annotation (Rectangle / Polygone). Toujours
    visible (meilleure découvrabilité de l'option polygone). En mode
    lecture, légèrement dimmée — clic sur une pill active l'édition
@@ -75,4 +82,33 @@
 }
 .annoter-outil[data-actif="1"]:hover {
   background: rgba(55, 138, 221, 0.20);
+}
+
+/* Éditeur inline rendu serveur (htmx 4) (partials/inline_htmx_editeur.html).
+   Ces styles vivaient en dur dans inline_edit.js (input.style.cssText). */
+.inline-editeur {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.inline-editeur input[type="text"],
+.inline-editeur select,
+.inline-editeur textarea {
+  width: 100%;
+  font-size: 13px;
+  padding: 2px 4px;
+  border: 1px solid #d1d5db;
+  border-radius: 3px;
+  background: white;
+}
+.inline-editeur textarea {
+  padding: 8px 10px;
+  resize: vertical;
+  line-height: 1.5;
+}
+.inline-annuler {
+  align-self: flex-start;
+  font-size: 11px;
+  color: #6b7280;
+  text-decoration: underline;
 }

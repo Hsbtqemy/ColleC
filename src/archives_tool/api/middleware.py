@@ -21,6 +21,7 @@ from fastapi import Request
 from fastapi.responses import HTMLResponse, JSONResponse, Response
 
 from archives_tool.api.deps import est_lecture_seule
+from archives_tool.api.erreurs_htmx import est_requete_htmx, fragment_erreur
 
 METHODES_MUTATION: frozenset[str] = frozenset({"POST", "PUT", "PATCH", "DELETE"})
 
@@ -74,6 +75,9 @@ async def middleware_lecture_seule(
     call_next: Callable[[Request], Awaitable[Response]],
 ) -> Response:
     if request.method in METHODES_MUTATION and est_lecture_seule():
+        if est_requete_htmx(request):
+            # htmx 4 insère les 4xx : un fragment, pas une page entière.
+            return fragment_erreur(_MESSAGE_LECTURE_SEULE, 423)
         if _prefere_html(request):
             return HTMLResponse(
                 status_code=423,

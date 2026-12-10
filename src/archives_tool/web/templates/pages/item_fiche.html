@@ -116,7 +116,8 @@
     {{ cartouche_metadonnees(fiche.metadonnees_par_section, item.cote,
                               q_surligne=q_surligne,
                               promouvoir_url='/item/' ~ item.cote ~ '/promouvoir-cle?fonds=' ~ fonds.cote,
-                              gestion_champs_url=_gestion) }}
+                              gestion_champs_url=_gestion,
+                              url_champ=url_champ_item(item.cote, fonds.cote)) }}
   </div>
 
   {# ----------------------------------------------------------------------
@@ -436,6 +437,8 @@
   {# inline_edit.js : édition inline du cartouche (colonne 1).
      Masqué en mode lecture seule, comme sur l'ancien layout. #}
   {% if not est_lecture_seule() %}
-    <script src="{{ static_url('js/inline_edit.js') }}"></script>
+    {# htmx 4 : le cartouche de la fiche passe par HTMX ; il ne
+       reste qu'un îlot clavier/focus. #}
+    <script src="{{ static_url('js/inline_edit_htmx.js') }}"></script>
   {% endif %}
 {% endblock %}

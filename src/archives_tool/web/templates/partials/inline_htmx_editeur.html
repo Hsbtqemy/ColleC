@@ -1,0 +1,48 @@
+{# Éditeur d'un champ du cartouche item, rendu SERVEUR.
+
+   Remplace la construction côté client d'`inline_edit.js` : le serveur
+   connaît le type, le vocabulaire (options) et la version FRAÎCHE de
+   l'item au moment où l'éditeur s'ouvre — plus de version à suivre dans
+   un <meta> côté navigateur.
+
+   Déclencheurs : `submit` (Entrée dans un input) et `enregistrer`
+   (événement posé par `inline_edit_htmx.js` sur perte de focus, choix
+   dans un <select>, Ctrl+Entrée). `hx-sync="this:drop"` : un second
+   déclenchement pendant l'envoi est ignoré.
+
+   Contexte : champ (ChampMetadonnee), url_post, url_lecture, version,
+   valeur (valeur à pré-remplir), erreurs (dict, optionnel). #}
+<form class="inline-editeur" data-inline-editeur
+      hx-post="{{ url_post }}"
+      hx-trigger="submit, enregistrer"
+      hx-target="closest [data-value]" hx-swap="innerHTML"
+      hx-sync="this:drop">
+  <input type="hidden" name="version" value="{{ version }}">
+  {%- if champ.options %}
+    <select name="valeur" autofocus aria-label="{{ champ.libelle }}">
+      <option value="">—</option>
+      {%- for code, libelle in champ.options %}
+        <option value="{{ code }}" {% if code == valeur %}selected{% endif %}>{{ libelle }}</option>
+      {%- endfor %}
+      {%- if valeur and valeur not in (champ.options | map('first') | list) %}
+        <option value="{{ valeur }}" selected>{{ valeur }} (hors-liste)</option>
+      {%- endif %}
+    </select>
+  {%- elif champ.type_donnee == 'multiligne' %}
+    <textarea name="valeur" rows="10" autofocus aria-label="{{ champ.libelle }}">{{ valeur or '' }}</textarea>
+  {%- else %}
+    <input type="text" name="valeur" value="{{ valeur or '' }}" autofocus
+           aria-label="{{ champ.libelle }}">
+  {%- endif %}
+  {%- if erreurs %}
+    <span class="erreur-htmx" role="alert">
+      Valeur refusée :
+      {% for cle, msg in erreurs.items() -%}
+        {{ cle }} : {{ msg }}{% if not loop.last %} · {% endif %}
+      {%- endfor %}
+    </span>
+  {%- endif %}
+  <button type="button" class="inline-annuler" data-inline-annuler
+          hx-get="{{ url_lecture }}"
+          hx-target="closest [data-value]" hx-swap="innerHTML">Annuler</button>
+</form>

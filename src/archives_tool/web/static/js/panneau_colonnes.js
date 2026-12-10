@@ -191,8 +191,11 @@
 
   // Écoute les ajouts au body : à chaque réception de la modale, la
   // brancher.
-  document.body.addEventListener("htmx:afterSwap", function (e) {
-    if (e.target && e.target === document.body) {
+  // htmx 4 : after:swap est émis sur l'élément DÉCLENCHEUR (le bouton
+  // « Colonnes »), plus sur la cible ; la cible est dans detail.ctx.target.
+  document.body.addEventListener("htmx:after:swap", function (e) {
+    var cible = e.detail && e.detail.ctx && e.detail.ctx.target;
+    if (cible === document.body) {
       const m = document.querySelector("[data-modal-colonnes]");
       if (m && !m.dataset.cable) {
         m.dataset.cable = "1";

@@ -29,6 +29,8 @@ from pathlib import Path
 from fastapi import FastAPI
 from fastapi.responses import Response
 from fastapi.staticfiles import StaticFiles
+from fastapi.exceptions import RequestValidationError
+from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.middleware.base import BaseHTTPMiddleware
 
 try:
@@ -41,6 +43,11 @@ except PackageNotFoundError:  # pragma: no cover - paquet non installé (rare)
     _VERSION = "0.0.0+inconnu"
 
 from archives_tool.api.deps import chemin_base_courant
+from archives_tool.api.erreurs_htmx import (
+    gerer_erreur_interne,
+    gerer_http_exception,
+    gerer_validation,
+)
 from archives_tool.api.middleware import middleware_lecture_seule
 from archives_tool.api.routes import (
     annotations,
@@ -100,6 +107,9 @@ app = FastAPI(
 )
 
 app.add_middleware(BaseHTTPMiddleware, dispatch=middleware_lecture_seule)
+app.add_exception_handler(StarletteHTTPException, gerer_http_exception)
+app.add_exception_handler(RequestValidationError, gerer_validation)
+app.add_exception_handler(Exception, gerer_erreur_interne)
 
 app.mount("/static", StaticFiles(directory=RACINE_STATIC), name="static")
 

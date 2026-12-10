@@ -41,8 +41,9 @@
   // #zone-visionneuse à chaque swap, quelle que soit l'origine
   // (vignette dans le panneau OU bouton Page du bandeau, ce dernier
   // étant hors de .layout-liseuse donc non-couvert par hx-indicator).
-  document.body.addEventListener("htmx:beforeRequest", function (e) {
-    var target = e.detail && e.detail.target;
+  document.body.addEventListener("htmx:before:request", function (e) {
+    // htmx 4 : la cible résolue est dans detail.ctx.target.
+    var target = e.detail && e.detail.ctx && e.detail.ctx.target;
     if (target && target.id === "zone-visionneuse") {
       target.classList.add("en-chargement");
     }
@@ -51,9 +52,9 @@
     var zone = document.getElementById("zone-visionneuse");
     if (zone) zone.classList.remove("en-chargement");
   }
-  document.body.addEventListener("htmx:afterSwap", _retirerClasseChargement);
-  document.body.addEventListener("htmx:responseError", _retirerClasseChargement);
-  document.body.addEventListener("htmx:sendError", _retirerClasseChargement);
+  document.body.addEventListener("htmx:after:swap", _retirerClasseChargement);
+  document.body.addEventListener("htmx:response:error", _retirerClasseChargement);
+  document.body.addEventListener("htmx:error", _retirerClasseChargement);
 
   document.addEventListener("keydown", function (e) {
     if (focusEstDansChampTexte()) return;

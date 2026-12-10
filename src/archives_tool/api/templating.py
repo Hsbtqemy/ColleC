@@ -7,8 +7,9 @@ besoin de `templates.TemplateResponse`.
 from __future__ import annotations
 
 import re
+from collections.abc import Callable
 from pathlib import Path
-from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
+from urllib.parse import parse_qsl, quote, urlencode, urlsplit, urlunsplit
 
 from fastapi.templating import Jinja2Templates
 from markupsafe import Markup, escape
@@ -284,6 +285,23 @@ templates.env.filters["citation_html_safe"] = _citation_html_safe
 templates.env.filters["surligner_q"] = _surligner_q
 templates.env.globals["pages_visibles"] = _pages_visibles
 templates.env.globals["est_lecture_seule"] = est_lecture_seule
+
+
+def url_champ_item(cote: str, fonds: str) -> Callable[[str, str], str]:
+    """Fabrique `cle, suffixe -> URL` des routes d'édition d'un champ item
+    (htmx 4). La clé est encodée comme segment de chemin : les clés
+    libres importées peuvent contenir espaces et accents."""
+
+    def _url(cle: str, suffixe: str = "") -> str:
+        return (
+            f"/item/{quote(cote, safe='')}/champ/{quote(cle, safe='')}"
+            f"{suffixe}?fonds={quote(fonds, safe='')}"
+        )
+
+    return _url
+
+
+templates.env.globals["url_champ_item"] = url_champ_item
 templates.env.globals["static_url"] = _static_url
 # Colonnes triables du tableau d'items — pilote l'affordance UI (curseur,
 # flèche, hx-get) dans `tableau_items.html`. Source de vérité : `tri.py`.

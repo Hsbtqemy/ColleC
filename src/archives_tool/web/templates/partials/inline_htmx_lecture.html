@@ -1,0 +1,24 @@
+{# Contenu de lecture d'un champ du cartouche item,
+   renvoyé après un enregistrement (ou une annulation).
+
+   Le rendu de la valeur passe par la MÊME macro que le cartouche
+   (`contenu_valeur`) : plus de second rendu côté JS qui pourrait diverger.
+
+   Les effets de bord sur le reste de la page sont des échanges HORS CIBLE
+   rendus par le serveur, au lieu d'être recalculés dans le navigateur :
+   - `etat_catalogage` → le badge d'état du bandeau (`#badge-etat-item`),
+     rendu par la macro `badge_etat` — fin de la table libellés/couleurs
+     dupliquée dans `inline_edit.js` ;
+   - `date` → l'année dérivée, cellule lecture seule (`#valeur-annee`).
+
+   Contexte : champ, url_editer, promouvoir_url, oob_etat (str|None),
+   oob_annee (ChampMetadonnee|None). #}
+{% from 'components/cartouche_metadonnees.html' import zone_lecture_htmx, contenu_valeur %}
+{% from 'components/badge_etat.html' import badge_etat %}
+{{ zone_lecture_htmx(url_editer, contenu_valeur(champ, '', promouvoir_url)) }}
+{%- if oob_etat %}
+<span id="badge-etat-item" hx-swap-oob="innerHTML">{{ badge_etat(oob_etat) }}</span>
+{%- endif %}
+{%- if oob_annee %}
+<div id="valeur-annee" hx-swap-oob="innerHTML">{{ contenu_valeur(oob_annee) }}</div>
+{%- endif %}

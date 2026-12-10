@@ -28,7 +28,9 @@
     <div class="min-w-0">
       <div class="flex items-baseline gap-3" style="margin-bottom:2px;">
         <span class="font-mono text-sm text-gray-500">{{ item.cote }}</span>
-        {{ badge_etat(item.etat_catalogage) }}
+        {# id : cible d'échange hors cible (htmx 4) quand l'état
+           est modifié depuis le cartouche. #}
+        <span id="badge-etat-item">{{ badge_etat(item.etat_catalogage) }}</span>
       </div>
       <h1 class="text-2xl font-medium" style="line-height:1.25;">
         {{ (item.titre or '(sans titre)') | surligner_q(q_surligne) }}

@@ -226,19 +226,20 @@ def test_save_vocabulaire_retourne_libelle_avec_data_edit_raw(
 
 
 def test_cartouche_emet_data_edit_options_pour_langue(base_demo: Path) -> None:
-    """`langue` et `type_coar` doivent porter `data-edit-options` (JSON)
-    sur la ligne du cartouche, pour que l'édition inline déclenche un
-    <select> au lieu d'un <input> libre."""
+    """`langue` et `type_coar` proposent un <select> au lieu d'un <input>
+    libre. Depuis htmx 4, sur la fiche item, les options ne sont plus
+    embarquées dans la page (`data-edit-options`) mais rendues par le
+    serveur dans l'éditeur (cf. test_inline_edit_htmx.py) ; la page
+    collection garde l'ancien contrat."""
     client = TestClient(app)
-    resp = client.get("/item/HK-001?fonds=HK")
+    resp = client.get("/item/HK-001/champ/langue/editer?fonds=HK")
     assert resp.status_code == 200
-    # Vocabulaire des langues présent sur la ligne langue.
-    assert 'data-edit-field="langue"' in resp.text
-    assert 'data-edit-options="' in resp.text
-    # Une langue connue figure dans le JSON sérialisé (forceescape).
-    assert "Fran" in resp.text  # « Français » dans le libellé
+    assert "<select" in resp.text
+    assert "Fran" in resp.text  # « Français » dans les options
     # Pareil pour type_coar.
-    assert 'data-edit-field="type_coar"' in resp.text
+    resp = client.get("/item/HK-001/champ/type_coar/editer?fonds=HK")
+    assert resp.status_code == 200
+    assert "<select" in resp.text
 
 
 def test_whitelist_inline_aligne_sur_cartouche(base_demo: Path) -> None:
@@ -310,7 +311,7 @@ def test_script_inline_edit_a_un_suffixe_cache_bust(base_demo: Path) -> None:
     client = TestClient(app)
     resp = client.get("/item/HK-001?fonds=HK")
     assert resp.status_code == 200
-    assert "inline_edit.js?v=" in resp.text
+    assert "inline_edit_htmx.js?v=" in resp.text
 
 
 def test_meta_item_context_dans_page(base_demo: Path) -> None:
@@ -323,7 +324,7 @@ def test_meta_item_context_dans_page(base_demo: Path) -> None:
     assert 'data-cote="HK-001"' in resp.text
     assert 'data-fonds="HK"' in resp.text
     assert "data-version=" in resp.text
-    assert "inline_edit.js" in resp.text
+    assert "inline_edit_htmx.js" in resp.text
 
 
 # ---------------------------------------------------------------------------

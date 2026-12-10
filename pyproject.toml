@@ -35,6 +35,12 @@ dev = [
     "pytest>=8",
     "ruff>=0.4",
 ]
+# Tests en navigateur (marqueur `e2e`, hors exécution par défaut) : Chromium
+# piloté par Playwright. Navigateur à installer une fois par poste :
+# `uv run playwright install chromium`.
+e2e = [
+    "pytest-playwright>=0.8",
+]
 docs = [
     "mkdocs>=1.5",
     "mkdocs-material>=9.5",
@@ -53,9 +59,10 @@ testpaths = ["tests"]
 pythonpath = ["src"]
 # Les tests `integration` touchent l'API Nakala apitest (réseau) — exclus
 # par défaut. Les lancer explicitement : `pytest -m integration`.
-addopts = "-m 'not integration'"
+addopts = "-m 'not integration and not e2e'"
 markers = [
     "integration: test bout-en-bout contre apitest.nakala.fr (réseau, opt-in)",
+    "e2e: test en navigateur Playwright (Chromium, serveur réel), opt-in : `pytest -m e2e`",
 ]
 
 [tool.ruff]

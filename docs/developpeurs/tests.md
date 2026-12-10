@@ -19,6 +19,17 @@ uv run ruff check .
 uv run ruff format .
 ```
 
+Tests en navigateur (marqueur `e2e`, exclus par défaut) : un vrai
+serveur uvicorn sur une base de démo jetable, piloté dans Chromium par
+Playwright. Ils rejouent ce que les tests serveur ne voient pas
+(événements HTMX, focus, échanges hors cible) et échouent sur toute
+erreur JavaScript.
+
+```bash
+uv run playwright install chromium --only-shell   # une fois par poste
+uv run pytest -m e2e                              # ~1 min
+```
+
 Build de la doc (test d'intégration) :
 
 ```bash
@@ -32,6 +43,7 @@ tests/
 ├── _helpers.py                       # Helpers partagés (assertions, builders)
 ├── conftest.py                       # Fixtures globales + collect_ignore
 ├── docs/                             # Tests de structure documentation
+├── e2e/                              # Tests en navigateur (Playwright, `-m e2e`)
 ├── fixtures/                         # Profils YAML + données de test
 ├── test_cli_*.py                     # Tests des commandes CLI
 ├── test_*_routes.py                  # Tests des routes web
@@ -43,8 +55,8 @@ tests/
 L'arborescence est majoritairement plate (pas de sous-dossiers
 par couche métier) — le préfixe (`test_cli_`, `test_export_`,
 etc.) suffit à naviguer. Seuls `tests/docs/` (garde-fous
-documentation) et `tests/fixtures/` (données YAML d'exemple) sont
-des sous-dossiers.
+documentation), `tests/e2e/` (navigateur) et `tests/fixtures/`
+(données YAML d'exemple) sont des sous-dossiers.
 
 ## Conventions
 

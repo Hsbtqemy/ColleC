@@ -145,6 +145,7 @@ code. Si une demande les contredit, signaler avant d'exécuter.
 ```bash
 uv sync --all-extras                 # environnement complet (sans --all-extras, pytest/ruff/mkdocs sautent)
 uv run pytest -q                     # ~2150 tests, ~11 min ; -m integration = apitest Nakala, opt-in
+uv run pytest -m e2e                 # navigateur (Playwright) ; une fois : uv run playwright install chromium --only-shell
 uv run ruff check . && uv run ruff format .
 uv run mkdocs build --strict         # la doc doit construire sans avertissement
 uv run alembic upgrade head

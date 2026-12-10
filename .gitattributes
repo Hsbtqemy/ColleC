@@ -1,0 +1,4 @@
+# Fichiers tiers et générés versionnés (REF-2) : octets gardés tels
+# quels, sans conversion de fins de ligne ni diff ligne à ligne.
+src/archives_tool/web/static/js/vendor/** -text -diff linguist-vendored
+src/archives_tool/web/static/css/output.css -text -diff linguist-generated

@@ -149,8 +149,8 @@ uv run ruff check . && uv run ruff format .
 uv run mkdocs build --strict         # la doc doit construire sans avertissement
 uv run alembic upgrade head
 
-npm install && npm run vendor        # vendors JS (htmx, OSD, Sortable, Annotorious, pdf.js) → static/js/vendor/
-npm run build:css                    # Tailwind → output.css (vendor/ et output.css sont gitignorés : à refaire après un changement de branche)
+npm run build:css                    # Tailwind → output.css, versionné : à relancer et committer après un changement de classes
+npm run vendor                       # mise à jour d'un vendor JS (après npm install <paquet>@<version>) ; vendor/ est versionné
 npm run journal                      # journal pilote sur localhost:4125
 npm run verifier                     # contrôle du dossier pilotage/
 

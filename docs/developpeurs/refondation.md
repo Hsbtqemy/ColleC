@@ -250,7 +250,8 @@ on les reprendra quand l'ouverture à d'autres personnes le demandera.
 
 ## 9. Séquence
 
-Codes provisoires, à créer dans `pilotage/` au premier chantier.
+Chaque chantier a sa fiche dans `pilotage/` (créées avec REF-1, le
+2026-12-10) ; l'état de chacun se lit là, pas ici.
 
 | Code | Chantier | Dépend de |
 |---|---|---|

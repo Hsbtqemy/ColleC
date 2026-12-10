@@ -5,24 +5,26 @@ statut: interrompu
 
 # REF-3 — htmx 4 sur toute l'interface
 
-**Arrêté sur** — essai repris sur dev et nettoyé, erreurs 422/500 couvertes en plus
-(`c762f1d`), puis tests en navigateur Playwright, scénario de l'essai 10/10
-(`ccdf09d`), 10 décembre. Prochain lot : regrouper les écouteurs HTMX.
+**Arrêté sur** — édition en ligne rendue serveur pour item, collection et fonds,
+`inline_edit.js` supprimé, ouverture au clavier (`1ec5997`) ; écouteurs HTMX
+regroupés dans `evenements_htmx.js` (`76e9cad`), 10 décembre. Suite 2186, e2e 14/14.
+Prochain lot : règles du § 5 (`href` + `hx-push-url`, tri au clavier, scripts et
+`on…=` en ligne, anti-CSRF).
 
 ## Reste
 
 ### Migration
 - [x] `package.json` épingle htmx 4 ; plus aucun nom d'événement 1.x dans `static/js/`
-- [ ] Les écouteurs d'événements HTMX sont regroupés dans un seul module
+- [x] Les écouteurs d'événements HTMX sont regroupés dans un seul module
 - [x] Les erreurs 4xx/5xx d'une requête HTMX arrivent en fragment `role="alert"`, et
   le JSON reste servi aux autres clients
 
 ### Édition en ligne
-- [ ] Item, collection et fonds s'éditent par un éditeur rendu serveur ;
+- [x] Item, collection et fonds s'éditent par un éditeur rendu serveur ;
   `inline_edit.js` est supprimé
-- [ ] Une valeur refusée revient avec la saisie et le motif en 422 ; un conflit de
+- [x] Une valeur refusée revient avec la saisie et le motif en 422 ; un conflit de
   version répond 409 ; la lecture seule 423
-- [ ] L'édition d'une valeur s'ouvre aussi au clavier (pas seulement au double-clic),
+- [x] L'édition d'une valeur s'ouvre aussi au clavier (pas seulement au double-clic),
   sur item, collection et fonds
 
 ### Règles du § 5
@@ -35,7 +37,7 @@ statut: interrompu
 ### Tests en navigateur
 - [x] Des tests Playwright (marqueur `e2e`, exclus par défaut) rejouent le scénario
   de l'essai : Entrée, Échap, clic ailleurs, Annuler, état, date, conflit, tri,
-  panneau Colonnes, liseuse
+  panneau Colonnes, liseuse ; plus clavier seul, collection, fonds, refus 422
 - [ ] Un test charge les pages sous une CSP stricte sans violation dans la console
 
 ### Arbitrages
@@ -50,5 +52,10 @@ l'élément déclencheur, plus de la cible (`event.detail.ctx.target`). Seul le 
 navigateur l'a vu. Repartir de la branche de l'essai plutôt que de refaire.
 
 Les tests en navigateur sont vérifiés par mutation : remettre `htmx:afterSwap` dans
-le panneau Colonnes fait échouer son test. La case 422/409/423 reste ouverte tant que
-collection et fonds passent par `inline_edit.js` (400 au lieu de 422).
+le panneau Colonnes fait échouer son test ; retirer l'ouverture à Entrée ou le retour
+du focus fait échouer le test clavier.
+
+Trouvé en route (corrigé dans `1ec5997`) : la whitelist d'édition des collections
+listait 8 colonnes que `FormulaireCollection` ne porte pas (éditeur, ISSN, dates…) ;
+un POST y répondait 500. Elles restent en base sans être éditables nulle part dans
+l'interface : à trancher si l'on veut les exposer (formulaire + synthèse).

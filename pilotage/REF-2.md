@@ -6,8 +6,9 @@ statut: livré
 # REF-2 — dépendances : sortir PyMuPDF et pandas, versionner les vendors
 
 **Arrêté sur** — PyMuPDF et pandas retirés (`dd387a0`), vendors et `output.css`
-versionnés (`dd229bd`), licence des vocabulaires Nakala notée (`a709e2f`),
-10 décembre. Suite complète : 2160 tests passent.
+versionnés (`dd229bd`), licence des vocabulaires Nakala notée (`a709e2f`), puis
+seconde passe de vérification (nommage `Unnamed`, cellules longues, docs vendors),
+10 décembre.
 
 ## Reste
 
@@ -51,6 +52,19 @@ vides (erreur explicite), messages d'erreur en français. Les conventions de pan
 encore reproduites sont nommées dans le module, à revoir en connaissance de cause :
 la liste NA héritée (`NA`, `NULL`, `#N/A`… lus comme nuls même hors
 `valeurs_nulles`), `Unnamed: N`, suffixes `.N`.
+
+Seconde passe, sur des fichiers réels du poste (contenu non affiché) : 10 tableurs
+(dont le tableur PF d'import, 7 467 lignes) lus à l'identique par l'ancien et le
+nouveau lecteur, après correction d'un écart qu'elle a révélé (colonne vide et
+colonne nommée en toutes lettres `Unnamed: 15` : pandas laisse le nom à la colonne
+nommée). Nommage des en-têtes confronté à pandas sur 5 000 en-têtes aléatoires et
+lecture sur 1 500 CSV aléatoires : aucun écart. 7 PDF réels : mêmes dimensions
+qu'avec PyMuPDF, écart moyen 0,4 à 3,6 / 255 (anticrénelage). Le module `csv`
+refusait les cellules de plus de 131 072 caractères (texte intégral) : limite
+relevée. `npm run vendor` et `npm run build:css` reproduisent les fichiers
+versionnés à l'octet. PDFium n'est pas *thread-safe* : sans conséquence tant que
+les dérivés ne se génèrent que depuis la CLI ; à garder en tête si une tâche de fond
+web en génère un jour.
 
 `.xls` retiré de l'assistant : xlrd n'a jamais été installé, le format ne se lisait
 déjà pas.

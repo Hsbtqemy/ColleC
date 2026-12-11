@@ -66,8 +66,11 @@
   function slugifier(texte, sansChiffreInitial) {
     var slug = (texte || "")
       .toLowerCase()
+      // Ligatures que NFD ne décompose pas : « œuvre » → « oeuvre ».
+      .replace(/\u0153/g, "oe")
+      .replace(/\u00e6/g, "ae")
       .normalize("NFD")
-      .replace(/[̀-ͯ]/g, "")
+      .replace(/[\u0300-\u036f]/g, "")  // diacritiques combinants
       .replace(/[^a-z0-9]+/g, "_")
       .replace(/^_+|_+$/g, "");
     // Une clé doit commencer par une lettre : « 1er auteur » → « er_auteur »

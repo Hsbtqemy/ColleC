@@ -2,7 +2,7 @@
 
 Refondation § 5, règle 5 : prêt pour une CSP stricte (`script-src 'self'`),
 donc aucun `<script>` en ligne, aucun gestionnaire `on…=`, pas de `hx-on`
-ni de `js:`. Le comportement vit dans `static/js/`, déclaré par des
+ni de `js:`, ni d'URL `javascript:`. Le comportement vit dans `static/js/`, déclaré par des
 attributs `data-…` (voir `formulaires.js`).
 
 Seule exception : un bloc de données `<script type="application/json">`,
@@ -21,6 +21,8 @@ _COMMENTAIRE = re.compile(r"\{#.*?#\}", re.S)
 _SCRIPT = re.compile(r"<script\b([^>]*)>", re.I)
 _GESTIONNAIRE = re.compile(r"\son[a-z]+\s*=", re.I)
 _HX_ON = re.compile(r"\shx-on[:\w-]*\s*=|=\s*[\"']js:", re.I)
+#: Une URL `javascript:` (href, action…) est du code en ligne pour la CSP.
+_URL_JS = re.compile(r"=\s*[\"']\s*javascript:", re.I)
 
 
 def _gabarits() -> list[tuple[str, str]]:
@@ -51,7 +53,7 @@ def test_aucun_script_en_ligne() -> None:
 def test_aucun_gestionnaire_en_ligne() -> None:
     fautifs = []
     for nom, texte in _gabarits():
-        for motif in (_GESTIONNAIRE, _HX_ON):
+        for motif in (_GESTIONNAIRE, _HX_ON, _URL_JS):
             for m in motif.finditer(texte):
                 fautifs.append(f"{nom}:{texte[: m.start()].count(chr(10)) + 1}")
     assert not fautifs, f"gestionnaire en ligne : {fautifs}"

@@ -91,7 +91,8 @@ l'existant.
   (formatage, tris, agrégations) se font dans les services
   Python, pas dans Jinja.
 - **Pas de JavaScript dans les templates** (refondation § 5, règle 5) :
-  aucun `<script>` en ligne, aucun `on…=`, pas de `hx-on`. Un
+  aucun `<script>` en ligne, aucun `on…=`, pas de `hx-on` ni d'URL
+  `javascript:`. Un
   comportement se déclare par un attribut `data-…` lu par un module de
   `static/js/` chargé dans `base.html`. Garde-fou :
   `tests/test_gabarits_sans_script.py` ; tests en navigateur sous CSP :
@@ -112,6 +113,9 @@ l'existant.
   partout (`hx-headers:inherited` sur le `<body>`) ; un `fetch`
   d'écriture écrit à la main doit le poser lui-même ; un formulaire
   POST classique passe par `Sec-Fetch-Site`.
+  Navigateurs pris en charge : ceux qui envoient `Sec-Fetch-Site`
+  (Chrome 76, Firefox 90, Safari 16.4 et suivants) ; sur un plus ancien,
+  les formulaires classiques reçoivent un 403.
 - **Navigation HTMX** : un `hx-get` qui change de page ou de vue garde un
   vrai `href` (même URL) et `hx-push-url` ; un tri est un lien dans le
   `<th>`, pas un `<th hx-get>`.

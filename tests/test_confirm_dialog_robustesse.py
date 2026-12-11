@@ -1,14 +1,15 @@
-"""Tests de robustesse des dialogs `onsubmit='return confirm(...)'`
-embarquant du texte libre utilisateur.
+"""Robustesse des confirmations qui embarquent du texte libre utilisateur.
 
-Trouve en audit transversal : `c.nom | e` (collab) et
-`vocabulaire.libelle` (vocab) étaient embed dans une chaine JS via
-attribut HTML double-quote. Si le texte contient `'`, le JS string
-casse — dialog cassée ou submit qui n'invoque pas confirm() du tout
-(donc suppression silencieuse au clic !).
+Trouvé en audit transversal (V0.9.x) : `c.nom` (collaborateur) et
+`vocabulaire.libelle` étaient insérés dans une chaîne JS
+(`onsubmit="return confirm('…')"`). Une apostrophe cassait la chaîne :
+dialogue cassé, voire suppression sans confirmation.
 
-Fix V0.9.x : attribut `'` + filtre `| tojson` qui escape via `\\u0027`
-(safe pour HTML attr + JS string). Ce fichier verrouille le pattern.
+Depuis REF-3 (refondation § 5, règle 5), le message est un simple
+attribut `data-confirmer`, échappé par Jinja comme tout attribut, et lu
+par `static/js/formulaires.js`. Aucune chaîne JS n'est plus construite
+dans les gabarits : une apostrophe n'est qu'un `&#39;`. Ce fichier
+verrouille ce motif et l'absence de `onsubmit`.
 """
 
 from __future__ import annotations
@@ -63,12 +64,8 @@ def test_supprimer_collab_avec_apostrophe_dans_nom(base_demo: Path) -> None:
     client = TestClient(app)
     r = client.get("/fonds/HK")
     assert r.status_code == 200
-    # Le JS escape Unicode (') doit apparaître, PAS l'apostrophe
-    # brute dans l'attribut JS string (qui le casserait).
-    assert "\\u0027auteur" in r.text or "L\\u0027auteur" in r.text
-    # Et le rendu de l'attribut utilise des `'` (single-quote) en
-    # delimiteur, pas `"`.
-    assert "onsubmit='return confirm(" in r.text
+    assert 'data-confirmer="Retirer L&#39;auteur principal de ce fonds ?"' in r.text
+    assert "onsubmit" not in r.text
 
 
 def test_supprimer_vocabulaire_avec_apostrophe_dans_libelle(
@@ -93,29 +90,24 @@ def test_supprimer_vocabulaire_avec_apostrophe_dans_libelle(
     client = TestClient(app)
     r = client.get(f"/vocabulaires/{vid}")
     assert r.status_code == 200
-    # Vérifie que le JS escape Unicode est présent pour l'apostrophe
-    # dans le contenu de la dialog
-    assert "d\\u0027une" in r.text
-    # Attribut delimite par `'` (pas par `"`)
-    # → chercher le pattern dans la zone suppression
-    assert "onsubmit='return confirm(" in r.text
+    assert (
+        'data-confirmer="Supprimer définitivement le vocabulaire « Dessinateurs d&#39;une époque »'
+        in r.text
+    )
+    assert "onsubmit" not in r.text
 
 
 def test_retirer_item_dialog_reste_stable(base_demo: Path) -> None:
-    """Garde-fou : le bouton Retirer item utilise it.cote (safe via
-    PATTERN_COTE) — la dialog n'a pas besoin de tojson. Ce test
-    vérifie qu'on n'a pas accidentellement cassé le rendu existant."""
+    """Garde-fou : le bouton Retirer d'une collection demande confirmation."""
     client = TestClient(app)
     r = client.get("/collection/HK?fonds=HK")
     assert r.status_code == 200
-    # Pattern original conservé : double-quote attr + confirm() avec
-    # l'item cote interpolée directement
-    assert 'onsubmit="return confirm(' in r.text
+    assert 'data-confirmer="Retirer ' in r.text
+    assert "onsubmit" not in r.text
 
 
 def test_supprimer_champ_dialog_reste_stable(base_demo: Path) -> None:
-    """Garde-fou : la dialog Supprimer champ utilise c.cle (safe via
-    PATTERN_CLE strict). Pas besoin de tojson."""
+    """Garde-fou : la suppression d'un champ demande confirmation."""
     from archives_tool.api.services.champs_personnalises import (
         FormulaireChamp,
         creer_champ,
@@ -143,6 +135,8 @@ def test_supprimer_champ_dialog_reste_stable(base_demo: Path) -> None:
     client = TestClient(app)
     r = client.get("/collection/HK/champs?fonds=HK")
     assert r.status_code == 200
-    # Pattern double-quote attr + interpolation directe de la cle
-    assert 'onsubmit="return confirm(' in r.text
-    assert "test_garde_fou" in r.text
+    assert (
+        'data-confirmer="Supprimer définitivement le champ « test_garde_fou » ?'
+        in r.text
+    )
+    assert "onsubmit" not in r.text

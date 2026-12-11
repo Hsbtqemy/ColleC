@@ -121,3 +121,26 @@
   color: #6b7280;
   text-decoration: underline;
 }
+
+/* Formulaire à envoi unique (formulaires.js) : bouton désactivé après
+   l'envoi, le temps que le serveur réponde. */
+form[data-envoi-unique] button:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+/* En-tête de tri : un lien (focus clavier, Entrée) qui garde l'allure
+   d'un libellé de colonne. */
+.tri-colonne {
+  color: inherit;
+  text-decoration: none;
+  cursor: pointer;
+}
+.tri-colonne:hover {
+  color: #111827;
+}
+.tri-colonne:focus-visible {
+  outline: 2px solid var(--state-info);
+  outline-offset: 2px;
+  border-radius: 2px;
+}

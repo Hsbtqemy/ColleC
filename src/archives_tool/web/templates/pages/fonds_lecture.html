@@ -283,12 +283,12 @@
                  class="text-xs text-gray-600 hover:underline">
                 Modifier
               </a>
-              {# Attribut delimite par `'` + `| tojson` : robuste contre
-                 toute apostrophe dans c.nom (free text, pas de pattern).
-                 Sans ca, un nom « L'auteur » casserait le JS string. #}
+              {# data-confirmer (formulaires.js) : le message est un simple
+                 attribut échappé par Jinja, jamais une chaîne JS ; un nom
+                 « L'auteur » ne peut plus casser la confirmation. #}
               <form method="post"
                     action="/fonds/{{ detail.fonds.cote }}/collaborateurs/{{ c.id }}/supprimer"
-                    onsubmit='return confirm({{ ("Retirer " + c.nom + " de ce fonds ?") | tojson }});'
+                    data-confirmer="Retirer {{ c.nom }} de ce fonds ?"
                     class="inline">
                 <button type="submit" class="text-xs text-red-600 hover:underline">
                   Supprimer

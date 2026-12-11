@@ -7,6 +7,9 @@
 // - type 'iiif' / 'dzi' : tileSources = url (string).
 // - type 'image'        : tileSources = { type: 'image', url }.
 //
+// Instanciée au chargement, puis après chaque échange HTMX (la liseuse
+// remplace #zone-visionneuse) ; `data-osd-ready` évite une double instance.
+//
 // Sur l'événement open-failed (fichier absent du disque, dérivé pas
 // généré, format non supporté côté tuile…), on retombe sur la source
 // secondaire si elle existe, sinon on affiche un message + lien
@@ -58,6 +61,8 @@
   }
 
   function instancier(viz) {
+    if (viz.dataset.osdReady === "1") return;
+    viz.dataset.osdReady = "1";
     let data;
     try {
       data = JSON.parse(viz.dataset.source);
@@ -106,9 +111,16 @@
     });
   }
 
-  document.addEventListener("DOMContentLoaded", function () {
+  function instancierTout() {
     document
       .querySelectorAll(".visionneuse-osd[data-source]")
       .forEach(instancier);
-  });
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", instancierTout);
+  } else {
+    instancierTout();
+  }
+  if (window.ColleCHtmx) window.ColleCHtmx.apresEchange(instancierTout);
 })();

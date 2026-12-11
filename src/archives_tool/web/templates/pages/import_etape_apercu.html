@@ -182,11 +182,10 @@
             Import désactivé (mode lecture seule)
           </span>
         {% else %}
-        {# onsubmit désactive le bouton : empêche le double-clic de
-           lancer deux imports (collision de cote au second). #}
+        {# data-envoi-unique (formulaires.js) désactive le bouton : empêche
+           le double-clic de lancer deux imports (collision de cote au second). #}
         <form method="post" action="/import/{{ session.id }}/executer"
-              onsubmit="var b=this.querySelector('button');
-                        b.disabled=true;b.textContent='Import en cours…';">
+              data-envoi-unique="Import en cours…">
           {% if tolerer_sans_cote %}
             <input type="hidden" name="tolerer_sans_cote" value="true">
           {% endif %}

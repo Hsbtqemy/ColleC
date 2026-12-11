@@ -240,24 +240,24 @@ def test_fonds_lecture_masque_modifier_en_lecture_seule(
 def test_filet_securite_javascript_present_en_lecture_seule(
     config_lecture_seule: Path,
 ) -> None:
-    """Passe de revue — un listener JS intercepte les submits POST en
-    lecture seule (filet de sécurité contre ENTER dans un input texte,
-    même quand le bouton submit est masqué côté template)."""
+    """Passe de revue — les envois POST sont interceptés en lecture seule
+    (filet contre Entrée dans un champ, même quand le bouton est masqué).
+    Depuis REF-3 : `<body data-lecture-seule>`, lu par formulaires.js."""
     client = TestClient(app)
     resp = client.get("/")
     assert resp.status_code == 200
-    assert 'addEventListener("submit"' in resp.text
-    assert "preventDefault" in resp.text
+    assert "data-lecture-seule" in resp.text
+    assert "js/formulaires.js" in resp.text
 
 
 def test_filet_securite_javascript_absent_en_mode_normal(
     config_normale: Path,
 ) -> None:
-    """Le filet JS n'est PAS injecté en mode normal — pas de surcoût."""
+    """Le filet n'est pas armé en mode normal."""
     client = TestClient(app)
     resp = client.get("/")
     assert resp.status_code == 200
-    assert 'addEventListener("submit"' not in resp.text
+    assert "data-lecture-seule" not in resp.text
 
 
 def test_import_etape_tableur_desactive_en_lecture_seule(

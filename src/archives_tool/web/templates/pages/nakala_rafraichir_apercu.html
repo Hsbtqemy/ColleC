@@ -74,14 +74,14 @@
 {% if rapport.modifies|length == 0 %}
 <p class="text-sm text-gray-500">Rien à modifier.</p>
 {% elif not est_lecture_seule() %}
-<form method="post" action="/nakala/rafraichir" data-nakala-confirm>
+<form method="post" action="/nakala/rafraichir" data-envoi-unique>
   <input type="hidden" name="doi" value="{{ doi }}">
   <button type="submit"
           style="padding:8px 18px;font-size:13px;border-radius:5px;border:0;
                  background:#92400e;color:white;cursor:pointer;">
     Appliquer les {{ rapport.modifies|length }} modification(s)
   </button>
-  <span data-nakala-progress class="text-sm text-gray-500" style="display:none;margin-left:10px;">
+  <span data-envoi-indicateur hidden class="text-sm text-gray-500" style="margin-left:10px;">
     Application en cours…
   </span>
 </form>
@@ -90,15 +90,3 @@
 {% endif %}
 {% endblock %}
 
-{% block scripts %}
-<script>
-  document.querySelectorAll("form[data-nakala-confirm]").forEach(function (f) {
-    f.addEventListener("submit", function () {
-      var btn = f.querySelector("button[type=submit]");
-      if (btn) { btn.disabled = true; btn.style.opacity = "0.6"; }
-      var ind = f.querySelector("[data-nakala-progress]");
-      if (ind) { ind.style.display = "inline"; }
-    });
-  });
-</script>
-{% endblock %}

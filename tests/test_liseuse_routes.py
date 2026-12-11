@@ -22,6 +22,14 @@ from archives_tool.db import creer_engine, creer_session_factory
 from archives_tool.demo import peupler_base
 from archives_tool.models import Fichier, Item
 
+#: Le comportement de la visionneuse PDF vit dans ce module (REF-3 : plus de
+#: script en ligne) ; les tests de la page vérifient qu'il est chargé, ceux
+#: du comportement lisent le module.
+MODULE_PDF = (
+    Path(__file__).resolve().parents[1]
+    / "src/archives_tool/web/static/js/visionneuse_pdf.js"
+).read_text(encoding="utf-8")
+
 
 @pytest.fixture
 def base_demo_path(tmp_path: Path) -> Path:
@@ -365,12 +373,13 @@ def test_liseuse_pdf_mode_scroll_continu(
         # Conteneur scrollable + parent des wrappers
         assert "visionneuse-pdf-scroll" in response.text
         assert "visionneuse-pdf-pages-container" in response.text
+        assert "js/visionneuse_pdf.js" in response.text
         # IntersectionObserver pour lazy render + compteur visible
-        assert "IntersectionObserver" in response.text
+        assert "IntersectionObserver" in MODULE_PDF
         # Resize listener avec debounce 300ms (auto-réajustement largeur)
-        assert 'addEventListener("resize"' in response.text
+        assert 'addEventListener("resize"' in MODULE_PDF
         # Hauteur estimée des wrappers pour éviter le scroll qui saute
-        assert "hauteurEstimee" in response.text
+        assert "hauteurEstimee" in MODULE_PDF
     finally:
         with db_demo_factory() as db:
             obj = db.get(Fichier, fid)
@@ -409,12 +418,12 @@ def test_liseuse_pdf_inclut_wasm_url_et_text_layer(
         response = client_demo.get("/lire/HK/HK-001?fichier=96")
         assert response.status_code == 200
         # wasmUrl indispensable pour décoder JP2 (cas typique Nakala).
-        assert 'wasmUrl: "/static/js/vendor/pdfjs/wasm/"' in response.text
+        assert 'wasmUrl: "/static/js/vendor/pdfjs/wasm/"' in MODULE_PDF
         # Text layer : div + appel TextLayer API
         assert "visionneuse-pdf-textlayer" in response.text
-        assert "new pdfjsLib.TextLayer" in response.text
+        assert "new pdfjsLib.TextLayer" in MODULE_PDF
         # Worker setup
-        assert "pdf.worker.min.mjs" in response.text
+        assert "pdf.worker.min.mjs" in MODULE_PDF
     finally:
         with db_demo_factory() as db:
             obj = db.get(Fichier, fid)
@@ -451,7 +460,8 @@ def test_liseuse_dispatcher_pdf_charge_pdfjs(
         # Marqueurs du composant visionneuse_pdf
         assert "visionneuse-pdf" in response.text
         assert "visionneuse-pdf-canvas" in response.text
-        assert "/static/js/vendor/pdfjs/pdf.min.mjs" in response.text
+        # PDF.js est importé par le module (plus de script en ligne, REF-3).
+        assert "js/visionneuse_pdf.js" in response.text
         # Le href Télécharger pointe sur Nakala data (pas la route locale)
         assert "https://api.nakala.fr/data/10.1/x/abc" in response.text
         # On ne doit PAS voir le fallback "Aucun aperçu"

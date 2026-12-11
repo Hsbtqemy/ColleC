@@ -52,7 +52,7 @@
 {% if rapport.crees|length == 0 %}
 <p class="text-sm text-gray-500">Rien à créer (tout est déjà présent ou en erreur).</p>
 {% elif not est_lecture_seule() %}
-<form method="post" action="/nakala/rapatrier" data-nakala-confirm>
+<form method="post" action="/nakala/rapatrier" data-envoi-unique>
   <input type="hidden" name="doi" value="{{ doi }}">
   <input type="hidden" name="fonds" value="{{ fonds or '' }}">
   <button type="submit"
@@ -60,7 +60,7 @@
                  background:#065f46;color:white;cursor:pointer;">
     Confirmer le rapatriement de {{ rapport.crees|length }} item(s)
   </button>
-  <span data-nakala-progress class="text-sm text-gray-500" style="display:none;margin-left:10px;">
+  <span data-envoi-indicateur hidden class="text-sm text-gray-500" style="margin-left:10px;">
     Rapatriement en cours… (peut prendre plusieurs minutes)
   </span>
 </form>
@@ -71,17 +71,3 @@
 {% endif %}
 {% endblock %}
 
-{% block scripts %}
-<script>
-  // Désactive le bouton au submit + affiche un indicateur (le POST bloque
-  // pendant tout le rapatriement synchrone).
-  document.querySelectorAll("form[data-nakala-confirm]").forEach(function (f) {
-    f.addEventListener("submit", function () {
-      var btn = f.querySelector("button[type=submit]");
-      if (btn) { btn.disabled = true; btn.style.opacity = "0.6"; }
-      var ind = f.querySelector("[data-nakala-progress]");
-      if (ind) { ind.style.display = "inline"; }
-    });
-  });
-</script>
-{% endblock %}

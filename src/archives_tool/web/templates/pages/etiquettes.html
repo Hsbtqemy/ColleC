@@ -53,7 +53,7 @@
            dans le JS inline (`'` décodé par le navigateur → injection au clic).
            Le libellé est de toute façon visible dans la même ligne. #}
         <form method="post" action="/etiquettes/{{ e.id }}/supprimer" style="display:inline;"
-              onsubmit="return confirm('Supprimer cette étiquette ? Elle sera retirée de tous les items.');">
+              data-confirmer="Supprimer cette étiquette ? Elle sera retirée de tous les items.">
           <button type="submit"
                   style="font-size:12px;padding:3px 10px;border:1px solid #fecaca;border-radius:4px;background:#fef2f2;color:#991b1b;cursor:pointer;">
             Supprimer

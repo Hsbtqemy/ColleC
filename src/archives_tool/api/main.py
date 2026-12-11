@@ -48,7 +48,10 @@ from archives_tool.api.erreurs_htmx import (
     gerer_http_exception,
     gerer_validation,
 )
-from archives_tool.api.middleware import middleware_lecture_seule
+from archives_tool.api.middleware import (
+    middleware_garde_csrf,
+    middleware_lecture_seule,
+)
 from archives_tool.api.routes import (
     annotations,
     champs,
@@ -106,6 +109,10 @@ app = FastAPI(
 )
 
 app.add_middleware(BaseHTTPMiddleware, dispatch=middleware_lecture_seule)
+# Déclaré après : le plus externe, donc vérifié en premier (Starlette applique
+# les middlewares dans l'ordre inverse de leur ajout). Une écriture forgée est
+# refusée avant même de savoir si l'instance est en lecture seule.
+app.add_middleware(BaseHTTPMiddleware, dispatch=middleware_garde_csrf)
 app.add_exception_handler(StarletteHTTPException, gerer_http_exception)
 app.add_exception_handler(RequestValidationError, gerer_validation)
 app.add_exception_handler(Exception, gerer_erreur_interne)

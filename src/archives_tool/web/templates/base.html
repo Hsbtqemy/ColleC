@@ -6,7 +6,12 @@
   <title>{% block title %}archives-tool{% endblock %}</title>
   <link rel="stylesheet" href="{{ url_for('static', path='css/output.css') }}">
 </head>
-<body class="bg-white">
+{#- hx-headers:inherited pose l'en-tête anti-CSRF sur toute requête HTMX de la
+    page (api/middleware.py, EN_TETE_REQUETE) ; htmx 4 n'hérite d'un attribut
+    que si on le demande (:inherited). -#}
+<body class="bg-white"
+      hx-headers:inherited='{"X-ColleC-Requete": "1"}'
+      {%- if est_lecture_seule() %} data-lecture-seule{% endif %}>
   {# Lien d'évitement : 1er élément focusable de la page. Masqué jusqu'au
      focus clavier (cf. .skip-link dans input.css), il amène directement
      au contenu principal sans retraverser le header à chaque page. #}
@@ -66,25 +71,16 @@
   {# Boutons « copier » génériques ([data-copier]), ex. citation Nakala.
      Délégué sur document, survit au lazy-load HTMX. Inerte sans bouton. #}
   <script src="{{ url_for('static', path='js/copier.js') }}"></script>
-  {% if est_lecture_seule() %}
-    {# Filet de sécurité : si un utilisateur appuie sur Entrée dans un
-       input texte d'un form POST (les boutons submit sont masqués
-       côté template, mais l'attribut form method=post reste actif),
-       le navigateur déclencherait quand même un submit. Le middleware
-       renverrait alors 423 — le formulaire ne mute rien, mais l'écran
-       deviendrait moche. Ce listener bloque la soumission DOM standard
-       en amont. Les requêtes HTMX (hx-post) passent par leur propre
-       canal et ne sont pas concernées — leurs boutons sont déjà masqués
-       en template. #}
-    <script>
-      document.addEventListener("submit", function (e) {
-        var f = e.target;
-        if (f && f.method && f.method.toLowerCase() === "post") {
-          e.preventDefault();
-        }
-      });
-    </script>
-  {% endif %}
+  {# Comportements de formulaires par attributs data-… (confirmation, envoi
+     unique, envoi au changement, clé dérivée, case mémorisée) et filet de
+     la lecture seule : <body data-lecture-seule> bloque l'envoi d'un
+     formulaire POST (Entrée dans un champ alors que les boutons sont
+     masqués), au lieu d'une page 423. Les requêtes HTMX n'ont pas de
+     bouton en lecture seule. #}
+  <script src="{{ url_for('static', path='js/formulaires.js') }}"></script>
+  {# Visionneuse PDF (PDF.js importé seulement si la page en contient une ;
+     ré-instanciée après les échanges de la liseuse). #}
+  <script src="{{ url_for('static', path='js/visionneuse_pdf.js') }}"></script>
   {% block scripts %}{% endblock %}
 </body>
 </html>

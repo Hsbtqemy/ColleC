@@ -42,7 +42,7 @@
 <form method="get" class="flex items-center gap-3 mb-4 text-sm flex-wrap">
   <label class="text-gray-500" for="picker-fonds">Filtrer par fonds :</label>
   <select id="picker-fonds" name="fonds_filter"
-          onchange="this.form.submit()"
+          data-soumettre-au-changement
           class="px-2 py-1 border border-gray-300 rounded">
     <option value="">Tous les fonds</option>
     {% for f in fonds_options %}

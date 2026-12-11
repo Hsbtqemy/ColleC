@@ -90,6 +90,31 @@ l'existant.
 - **Pas de logique métier dans les templates** : les calculs
   (formatage, tris, agrégations) se font dans les services
   Python, pas dans Jinja.
+- **Pas de JavaScript dans les templates** (refondation § 5, règle 5) :
+  aucun `<script>` en ligne, aucun `on…=`, pas de `hx-on`. Un
+  comportement se déclare par un attribut `data-…` lu par un module de
+  `static/js/` chargé dans `base.html`. Garde-fou :
+  `tests/test_gabarits_sans_script.py` ; tests en navigateur sous CSP :
+  `tests/e2e/test_e2e_regles.py`.
+
+  | Attribut | Sur | Effet (`formulaires.js`) |
+  | --- | --- | --- |
+  | `data-confirmer="message"` | `<form>` | demande confirmation avant l'envoi |
+  | `data-envoi-unique="texte"` | `<form>` | désactive le bouton après l'envoi (texte facultatif), révèle `[data-envoi-indicateur]` |
+  | `data-soumettre-au-changement` | `<select>` | envoie le formulaire au changement |
+  | `data-slug-depuis="id"` (+ `data-slug-sans-chiffre-initial`) | `<input>` | se remplit du libellé « slugifié » tant qu'on ne l'a pas touché ; macro `champ(..., slug_depuis=…)` |
+  | `data-memoriser="clé"` | case à cocher | état gardé dans `localStorage` |
+  | `data-lecture-seule` | `<body>` | bloque l'envoi des formulaires POST |
+
+- **Écritures et anti-CSRF** : une écriture doit porter l'en-tête
+  `X-ColleC-Requete` ou venir d'un navigateur qui déclare
+  `Sec-Fetch-Site: same-origin` (`api/middleware.py`). HTMX le pose
+  partout (`hx-headers:inherited` sur le `<body>`) ; un `fetch`
+  d'écriture écrit à la main doit le poser lui-même ; un formulaire
+  POST classique passe par `Sec-Fetch-Site`.
+- **Navigation HTMX** : un `hx-get` qui change de page ou de vue garde un
+  vrai `href` (même URL) et `hx-push-url` ; un tri est un lien dans le
+  `<th>`, pas un `<th hx-get>`.
 
 ## Ajouter une nouvelle page
 

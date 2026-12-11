@@ -155,20 +155,25 @@
             {%- set triable = k in triables -%}
             {%- set active = triable and ctx.sort == k -%}
             {%- if triable %}
-            {#- Colonne triable : en-tête cliquable (swap HTMX), flèche pleine
-                sur la colonne active, chevron ⇕ discret sinon (affordance). -#}
-            <th scope="col" class="border-b cursor-pointer hover:text-gray-900 select-none"
-                style="border-color:rgba(0,0,0,0.08);padding:8px 12px;font-size:12px;font-weight:500;
+            {#- Colonne triable : un vrai lien dans l'en-tête (focus clavier,
+                Entrée, clic milieu, sans JS), enrichi en échange HTMX. Flèche
+                pleine sur la colonne active, chevron ⇕ discret sinon. -#}
+            {%- set url_tri_k = ctx.cible_url|default('')|url_tri(k, ctx.sort|default(''), ordre) %}
+            <th scope="col" class="border-b select-none"
+                style="border-color:rgba(0,0,0,0.08);padding:0;font-size:12px;font-weight:500;
                        color:{{ '#1f1f1f' if active else '#6b7280' }};
                        text-align:{{ meta.align }};white-space:nowrap;"
                 data-sort-key="{{ k }}"
-                aria-sort="{{ ('ascending' if ordre == 'asc' else 'descending') if active else 'none' }}"
-                title="Trier par {{ meta.label }}"
-                hx-get="{{ ctx.cible_url|default('')|url_tri(k, ctx.sort|default(''), ordre) }}"
-                hx-target="#{{ id_wrap }}"
-                hx-swap="outerHTML"
-                hx-push-url="true">
-              <span class="inline-flex items-center gap-1">
+                aria-sort="{{ ('ascending' if ordre == 'asc' else 'descending') if active else 'none' }}">
+              {#- Le lien occupe toute la cellule : un clic n'importe où trie. -#}
+              <a class="tri-colonne flex items-center gap-1"
+                 style="padding:8px 12px;justify-content:{{ 'flex-end' if meta.align == 'right' else ('center' if meta.align == 'center' else 'flex-start') }};"
+                 href="{{ url_tri_k }}"
+                 title="Trier par {{ meta.label }}"
+                 hx-get="{{ url_tri_k }}"
+                 hx-target="#{{ id_wrap }}"
+                 hx-swap="outerHTML"
+                 hx-push-url="true">
                 {{ meta.label }}
                 {%- if active %}
                   <svg width="9" height="9" viewBox="0 0 10 10" aria-hidden="true"
@@ -183,7 +188,7 @@
                           fill="currentColor"/>
                   </svg>
                 {%- endif %}
-              </span>
+              </a>
             </th>
             {%- else %}
             {#- Colonne non triable (nombre de fichiers, métadonnées perso) :
@@ -228,7 +233,7 @@
           <td style="padding:8px 8px;vertical-align:top;text-align:right;">
             <form method="post"
                   action="{{ ctx.url_retirer_template | replace('{item_id}', it.id|string) }}"
-                  onsubmit="return confirm('Retirer {{ it.cote }} de cette collection ? L\'item reste dans son fonds et ses autres collections.');"
+                  data-confirmer="Retirer {{ it.cote }} de cette collection ? L'item reste dans son fonds et ses autres collections."
                   class="opacity-40 group-hover:opacity-100 transition-opacity"
                   style="margin:0;">
               <button type="submit"

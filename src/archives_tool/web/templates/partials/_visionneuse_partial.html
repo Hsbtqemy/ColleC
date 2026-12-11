@@ -48,53 +48,7 @@
                             annotations_lecture_seule=True,
                             transcription_lecture=True) }}
 
-{# Ré-instancier OSD côté JS après swap HTMX. visionneuse_osd.js
-   écoute DOMContentLoaded — qui ne se redéclenche pas sur un swap.
-
-   Émet `visionneuse:pret` après l'`open` réussi pour que
-   `annotations_osd.js` puisse greffer Annotorious en lecture seule
-   sur la nouvelle visionneuse (sans ça, les annotations existantes
-   ne s'afficheraient pas après un swap depuis la 1re page). #}
-<script>
-  (function () {
-    if (typeof OpenSeadragon === "undefined") return;
-    document.querySelectorAll(".visionneuse-osd[data-source]").forEach(function (viz) {
-      if (viz.dataset.osdReady === "1") return;
-      viz.dataset.osdReady = "1";
-      var data;
-      try { data = JSON.parse(viz.dataset.source); } catch (e) { return; }
-      var primary = data.primary;
-      if (!primary) return;
-      var tileSources = primary.type === "image"
-        ? { type: "image", url: primary.url }
-        : primary.url;
-      var osd = OpenSeadragon({
-        element: viz,
-        tileSources: tileSources,
-        prefixUrl: "/static/js/vendor/openseadragon/images/",
-        showNavigationControl: true,
-        showRotationControl: true,
-        showFullPageControl: true,
-        gestureSettingsMouse: { clickToZoom: false },
-      });
-      // Cohérence avec visionneuse_osd.js : émettre `visionneuse:pret`
-      // au `open` reussi pour que les listeners (Annotorious notamment)
-      // se branchent sur la nouvelle instance OSD.
-      osd.addHandler("open", function () {
-        viz.dispatchEvent(new CustomEvent("visionneuse:pret", {
-          bubbles: true,
-          detail: { osd: osd, fichier_id: data.fichier_id || null },
-        }));
-      });
-      osd.addHandler("open-failed", function () {
-        var fb = data.fallback;
-        if (fb) {
-          var fbSrc = fb.type === "image" ? { type: "image", url: fb.url } : fb.url;
-          try { osd.open(fbSrc); return; } catch (e) {}
-        }
-        osd.destroy();
-        viz.innerHTML = '<div style="display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;padding:24px;color:#fff;background:#1a1a1a;border-radius:6px;text-align:center;"><p style="font-size:14px;margin-bottom:14px;max-width:360px;">Impossible d\'afficher l\'aperçu de <strong style="font-family:monospace;">' + data.nom + '</strong>.</p><a href="' + data.telecharger + '" style="padding:6px 14px;font-size:13px;background:#fff;color:#1a1a1a;border-radius:4px;text-decoration:none;">Télécharger</a></div>';
-      });
-    });
-  })();
-</script>
+{# OSD est ré-instancié après l'échange par visionneuse_osd.js (écouteur
+   ColleCHtmx.apresEchange), qui émet `visionneuse:pret` pour qu'
+   `annotations_osd.js` greffe Annotorious en lecture seule ; la visionneuse
+   PDF de même par visionneuse_pdf.js. #}

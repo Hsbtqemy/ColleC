@@ -156,7 +156,12 @@ avec variables (elles existent déjà dans `input.css`, lot B-hyg-1) : sans
    gestionnaire d'événement dans les gabarits, styles en ligne réservés aux
    valeurs calculées (largeurs de barres), pas de `hx-on` ni de `js:`.
    Un en-tête anti-CSRF posé par `hx-headers` sur le `<body>`, à la manière
-   de `X-BD-Requete` dans BéDéditeur.
+   de `X-BD-Requete` dans BéDéditeur. **Fait (REF-3)** : une écriture passe
+   si elle porte `X-ColleC-Requete` ou si le navigateur déclare
+   `Sec-Fetch-Site: same-origin` (les formulaires POST classiques ne
+   peuvent pas poser d'en-tête) ; sinon 403, qui nomme l'en-tête. Les
+   styles en ligne attendent REF-5 : la CSP des tests permet encore
+   `style-src 'unsafe-inline'`.
 6. **Accessibilité** : une zone `aria-live` pour les messages, le focus
    placé explicitement après les échanges qui comptent.
 7. **Îlots de JavaScript** là où HTMX ne convient pas : visionneuse, PDF.js,

@@ -464,10 +464,12 @@ def test_entetes_tableau_triables_vs_non_triables(base_demo: Path) -> None:
     assert resp.status_code == 200
 
     def _th(key: str) -> str:
-        # Capture la balise ouvrante <th ...> portant ce data-sort-key
-        # (les attributs ne contiennent pas de '>' avant la fermeture).
+        # Capture l'en-tête entier <th …>…</th> portant ce data-sort-key :
+        # depuis REF-3, le tri est un lien <a href hx-get> dans le <th>.
         m = re.search(
-            r'<th\b[^>]*data-sort-key="' + re.escape(key) + r'"[^>]*>', resp.text
+            r'<th\b[^>]*data-sort-key="' + re.escape(key) + r'"[^>]*>.*?</th>',
+            resp.text,
+            re.S,
         )
         assert m, f"en-tête {key!r} introuvable dans le tableau"
         return m.group(0)

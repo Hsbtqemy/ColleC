@@ -7,7 +7,7 @@
 
 {% macro champ(nom, label, valeur='', type='text', placeholder='',
                 help_text='', mono=false, lecture_seule=false,
-                obligatoire=false) %}
+                obligatoire=false, slug_depuis='', slug_sans_chiffre=false) %}
   {% set en_erreur = nom in erreurs %}
   <div style="margin-bottom:14px;">
     <label for="champ-{{ nom }}"
@@ -19,6 +19,8 @@
            {% if placeholder %}placeholder="{{ placeholder }}"{% endif %}
            {% if lecture_seule %}disabled{% endif %}
            {% if obligatoire %}required{% endif %}
+           {% if slug_depuis %}data-slug-depuis="champ-{{ slug_depuis }}"{% endif %}
+           {% if slug_sans_chiffre %}data-slug-sans-chiffre-initial{% endif %}
            class="w-full {% if mono %}font-mono{% endif %}"
            style="padding:6px 10px;font-size:13px;
                   border:1px solid {% if en_erreur %}var(--state-err){% else %}rgba(0,0,0,0.16){% endif %};

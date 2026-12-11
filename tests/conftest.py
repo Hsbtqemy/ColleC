@@ -8,7 +8,9 @@ from pathlib import Path
 import pytest
 from sqlalchemy import Engine, select
 from sqlalchemy.orm import Session
+from starlette.testclient import TestClient
 
+from archives_tool.api.middleware import EN_TETE_REQUETE
 from archives_tool.api.services.collections import (
     FormulaireCollection,
     creer_collection_libre,
@@ -34,6 +36,24 @@ from archives_tool.models import Base, Fonds, Item, ItemCollection
 # `verifier_pre_export`) ; `test_roundtrip.py` et `test_derives_route.py`
 # réactivés tels quels (déjà alignés). Plus de fichier en quarantaine.
 collect_ignore: list[str] = []
+
+# Garde anti-CSRF (REF-3, api/middleware.py) : une écriture doit porter
+# `X-ColleC-Requete` ou venir d'un navigateur qui déclare `Sec-Fetch-Site:
+# same-origin`. Le TestClient n'est pas un navigateur : comme l'interface
+# (hx-headers sur le <body>), il pose l'en-tête par défaut. Un test qui veut
+# une requête sans preuve le retire : `client.headers.pop(EN_TETE_REQUETE)`
+# (voir tests/test_garde_csrf.py).
+_init_test_client = TestClient.__init__
+
+
+def _init_avec_preuve(self, *args, headers=None, **kwargs):  # type: ignore[no-untyped-def]
+    en_tetes = {EN_TETE_REQUETE: "1"}
+    if headers:
+        en_tetes.update(headers)
+    _init_test_client(self, *args, headers=en_tetes, **kwargs)
+
+
+TestClient.__init__ = _init_avec_preuve  # type: ignore[method-assign]
 
 
 @pytest.fixture

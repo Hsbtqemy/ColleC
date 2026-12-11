@@ -118,7 +118,7 @@
                 <form method="post"
                       action="/collection/{{ collection.cote }}/champs/{{ c.id }}/supprimer{{ fonds_q }}"
                       style="display:inline;"
-                      onsubmit="return confirm('Supprimer definitivement le champ « {{ c.cle }} » ?\n\nLes valeurs deja saisies sur les items SURVIVENT — elles retomberont en cle libre dans le cartouche. Reversible en recreant un champ avec la meme cle.\n\nPreferer Deprecier dans la majorite des cas.');">
+                      data-confirmer="Supprimer définitivement le champ « {{ c.cle }} » ?&#10;&#10;Les valeurs déjà saisies sur les items SURVIVENT — elles retomberont en clé libre dans le cartouche. Réversible en recréant un champ avec la même clé.&#10;&#10;Préférer Déprécier dans la majorité des cas.">
                   <button type="submit"
                           class="rounded hover:bg-red-50"
                           style="padding:3px 8px;font-size:12px;border:1px solid rgba(0,0,0,0.10);color:var(--state-err);">
@@ -149,7 +149,7 @@
        depuis le libellé via JS (script en bas du form). L'utilisateur
        lit naturellement « je veux un champ Auteur principal » puis
        voit la cle se calculer ; il peut toujours la modifier
-       manuellement (le JS arrête de sync au premier input dans cle). #}
+       manuellement (formulaires.js arrête de recopier au premier input dans cle). #}
     {{ champ('libelle', 'Libellé', formulaire.libelle,
               placeholder='Auteur principal',
               help_text='Affiché dans le cartouche item.',
@@ -158,7 +158,8 @@
     {{ champ('cle', 'Clé', formulaire.cle,
               placeholder='auteur_principal',
               help_text='Identifiant technique stocké dans Item.metadonnees. Auto-générée depuis le libellé — modifiable.',
-              mono=true, obligatoire=true) }}
+              mono=true, obligatoire=true,
+              slug_depuis='libelle', slug_sans_chiffre=true) }}
 
     {% set libelles_types = {
       'texte': 'Texte court',
@@ -229,38 +230,6 @@
     </div>
   </form>
 
-  {# Auto-slug clé depuis libellé. La sync s'arrête au premier input
-     manuel dans `cle` (l'utilisateur peut toujours override). NFD +
-     drop diacritics pour gerer les accents (« Auteur principal »
-     -> « auteur_principal », « Mots-clés » -> « mots_cles »). #}
-  <script>
-  (function() {
-    const libelle = document.getElementById('champ-libelle');
-    const cle = document.getElementById('champ-cle');
-    if (!libelle || !cle) return;
-    // Si la cle est deja remplie au load (reprise apres erreur), on
-    // considere que l'utilisateur l'a deja touchee.
-    let userTouchedCle = (cle.value || '').trim() !== '';
-    cle.addEventListener('input', function () { userTouchedCle = true; });
-    function slugify(text) {
-      let slug = (text || '')
-        .toLowerCase()
-        .normalize('NFD')
-        .replace(/[̀-ͯ]/g, '')   // diacritiques
-        .replace(/[^a-z0-9]+/g, '_')
-        .replace(/^_+|_+$/g, '');
-      // PATTERN_CLE exige une lettre en tete : strip les chiffres
-      // initiaux. « 1er auteur » -> « er_auteur » (l'utilisateur
-      // verra et corrigera).
-      slug = slug.replace(/^[0-9]+_?/, '');
-      return slug;
-    }
-    libelle.addEventListener('input', function () {
-      if (userTouchedCle) return;
-      cle.value = slugify(libelle.value);
-    });
-  })();
-  </script>
 </section>
 {% else %}
 <p class="text-sm text-amber-700 italic"

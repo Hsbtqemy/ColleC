@@ -16,6 +16,10 @@
 // directement Annotorious, donc pas de conversion à faire au client.
 
 (function () {
+  // Preuve qu'une écriture vient de l'application (garde anti-CSRF,
+  // api/middleware.py EN_TETE_REQUETE).
+  const EN_TETE_REQUETE = "X-ColleC-Requete";
+
   if (typeof OpenSeadragon === "undefined") return;
   if (typeof OpenSeadragon.Annotorious !== "function") {
     // Annotorious pas encore chargé ou bundle absent — on ne casse
@@ -233,7 +237,7 @@
   async function creerAnnotation(annotation, fichierId) {
     const r = await fetch(`/api/fichiers/${fichierId}/annotations`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", [EN_TETE_REQUETE]: "1" },
       body: JSON.stringify(annotation),
     });
     if (!r.ok) {
@@ -251,7 +255,7 @@
     }
     const r = await fetch(`/api/annotations/${id}`, {
       method: "PUT",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", [EN_TETE_REQUETE]: "1" },
       body: JSON.stringify(annotation),
     });
     if (!r.ok) {
@@ -265,7 +269,10 @@
   async function supprimerAnnotation(annotation) {
     const id = extraireIdAnnotation(annotation);
     if (id == null) return;
-    await fetch(`/api/annotations/${id}`, { method: "DELETE" });
+    await fetch(`/api/annotations/${id}`, {
+      method: "DELETE",
+      headers: { [EN_TETE_REQUETE]: "1" },
+    });
   }
 
   /** Initialise Annotorious sur une instance OSD.

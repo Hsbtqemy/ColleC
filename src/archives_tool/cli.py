@@ -129,7 +129,11 @@ from archives_tool.external.nakala.tableur import (
     lignes_niveau_fichier,
 )
 from archives_tool.external.nakala.tableur_io import ecrire_csv, ecrire_xlsx
-from archives_tool.db import creer_engine, creer_session_factory
+from archives_tool.db import (
+    BaseAnterieureRefondation,
+    creer_engine,
+    creer_session_factory,
+)
 from archives_tool.exporters.dublin_core import exporter_dublin_core
 from archives_tool.exporters.excel import exporter_excel
 from archives_tool.exporters.nakala import exporter_nakala_csv
@@ -3764,8 +3768,8 @@ def cmd_nakala_pousser_fichiers(
         except BackfillIncomplet as e:
             typer.echo(f"Erreur : {e}", err=True)
             typer.echo(
-                "Relancer `alembic upgrade head` pour rejouer le backfill "
-                "sha1_nakala, ou nettoyer manuellement les Fichier ColleC "
+                "Re-rapatrier l'item depuis Nakala (le rapatriement remplit "
+                "sha1_nakala), ou nettoyer manuellement les Fichier ColleC "
                 "concernés avant de pousser.",
                 err=True,
             )
@@ -4216,9 +4220,7 @@ def cmd_utilisateurs_lister(
 ) -> None:
     """Lister les comptes utilisateur."""
     with _ouvrir_session_existante(db_path) as session:
-        utilisateurs = lister_utilisateurs(
-            session, inclure_inactifs=not actifs_seuls
-        )
+        utilisateurs = lister_utilisateurs(session, inclure_inactifs=not actifs_seuls)
     if not utilisateurs:
         typer.echo("Aucun compte utilisateur.")
         return
@@ -4238,9 +4240,7 @@ def cmd_utilisateurs_lister(
 @utilisateurs_app.command("modifier")
 def cmd_utilisateurs_modifier(
     nom: str = typer.Argument(..., help="Nom du compte à modifier."),
-    nouveau_nom: str | None = typer.Option(
-        None, "--nom", help="Renommer le compte."
-    ),
+    nouveau_nom: str | None = typer.Option(None, "--nom", help="Renommer le compte."),
     editer: bool | None = typer.Option(
         None,
         "--editeur/--lecteur",
@@ -4293,7 +4293,11 @@ def cmd_utilisateurs_desactiver(
 
 def main() -> None:
     _forcer_utf8_stdout()
-    app()
+    try:
+        app()
+    except BaseAnterieureRefondation as e:
+        typer.echo(f"Erreur : {e}", err=True)
+        raise SystemExit(2) from None
 
 
 if __name__ == "__main__":

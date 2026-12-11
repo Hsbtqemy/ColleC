@@ -1,0 +1,87 @@
+"""Une base d'avant la refondation (REF-4) est refusée, avec un message.
+
+La migration de départ remplace les 29 d'avant : une ancienne base ne se
+migre pas. Signe distinctif : une table `collection` sans `parent_id`
+(`archives_tool.db.verifier_schema`).
+"""
+
+from __future__ import annotations
+
+import sqlite3
+import sys
+from pathlib import Path
+
+import pytest
+from fastapi.testclient import TestClient
+from sqlalchemy import text
+
+from archives_tool.db import BaseAnterieureRefondation, creer_engine
+
+
+def _base_ancienne(chemin: Path) -> Path:
+    # `with sqlite3.connect()` commite mais ne ferme pas : fermer à la main.
+    conn = sqlite3.connect(chemin)
+    conn.execute(
+        "CREATE TABLE collection (id INTEGER PRIMARY KEY, cote TEXT, "
+        "doi_collection_nakala_parent TEXT)"
+    )
+    conn.commit()
+    conn.close()
+    return chemin
+
+
+def test_une_base_ancienne_est_refusee_a_la_connexion(tmp_path: Path) -> None:
+    engine = creer_engine(_base_ancienne(tmp_path / "ancienne.db"))
+    with pytest.raises(BaseAnterieureRefondation, match="re-rapatrier"):
+        engine.connect()
+    engine.dispose()
+
+
+def test_le_refus_libere_le_fichier(tmp_path: Path) -> None:
+    """Sous Windows, une connexion restée ouverte empêcherait de renommer
+    la base pour la mettre de côté — ce que dit justement le message."""
+    chemin = _base_ancienne(tmp_path / "ancienne.db")
+    engine = creer_engine(chemin)
+    with pytest.raises(BaseAnterieureRefondation):
+        engine.connect()
+    chemin.rename(tmp_path / "ancienne_de_cote.db")
+    engine.dispose()
+
+
+def test_une_base_vide_ou_neuve_passe(tmp_path: Path, engine) -> None:
+    vide = creer_engine(tmp_path / "vide.db")
+    with vide.connect() as conn:
+        assert conn.execute(text("SELECT 1")).scalar() == 1
+    vide.dispose()
+    with engine.connect() as conn:  # fixture : schéma courant
+        assert conn.execute(text("SELECT count(*) FROM collection")).scalar() == 0
+
+
+def test_la_cli_le_dit_sans_trace(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture
+) -> None:
+    from archives_tool import cli
+
+    chemin = _base_ancienne(tmp_path / "ancienne.db")
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        ["archives-tool", "collections", "lister", "--db-path", str(chemin)],
+    )
+    with pytest.raises(SystemExit) as exc:
+        cli.main()
+    assert exc.value.code == 2
+    err = capsys.readouterr().err
+    assert "avant la refondation" in err
+    assert "Traceback" not in err
+
+
+def test_l_application_refuse_de_demarrer(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from archives_tool.api.main import app
+
+    monkeypatch.setenv("ARCHIVES_DB", str(_base_ancienne(tmp_path / "ancienne.db")))
+    with pytest.raises(BaseAnterieureRefondation):
+        with TestClient(app):
+            pass

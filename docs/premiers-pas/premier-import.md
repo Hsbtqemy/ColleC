@@ -95,8 +95,7 @@ fonds:
   description_publique: >-
     Revue satirique mensuelle française fondée en 1960 par
     François Cavanna et Georges Bernier dit Professeur Choron.
-  editeur: "Éditions du Square"
-  periodicite: "mensuelle"
+  date_debut: "1960"
 
 tableur:
   chemin: inventaire_hk.csv

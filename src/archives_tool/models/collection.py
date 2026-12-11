@@ -12,19 +12,26 @@ Deux types :
 Une Collection peut contenir des items provenant de plusieurs fonds
 si elle est libre — la liaison N-N passe par `item_collection`.
 
+Une collection libre peut avoir une collection **parente** (`parent_id`,
+facultatif) : séries, sous-séries, titres d'un fonds de presse
+(docs/developpeurs/structure-projet.md § 3). Seule l'appartenance directe
+d'un item est enregistrée ; l'appartenance aux ancêtres se calcule.
+
 Invariants (la couche service les garantit) :
 - Une cote est unique au sein d'un fonds donné, mais peut se répéter
   entre fonds (deux fonds peuvent avoir une collection « OEUVRES »).
 - La cote du fonds et celle de sa miroir sont volontairement
   identiques (fonds HK ↔ collection miroir HK).
+- Le parent appartient au même fonds (ou est transversal comme
+  l'enfant) ; pas de cycle ; la miroir n'est ni parent ni enfant ; une
+  collection qui a des enfants ne se supprime pas.
 """
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
 from sqlalchemy import (
-    JSON,
     CheckConstraint,
     ForeignKey,
     Index,
@@ -56,7 +63,6 @@ class Collection(Base, TracabiliteMixin):
     id: Mapped[int] = mapped_column(primary_key=True)
     cote: Mapped[str] = mapped_column(String(64), nullable=False)
     titre: Mapped[str] = mapped_column(String(500), nullable=False)
-    titre_secondaire: Mapped[str | None] = mapped_column(Text)
 
     description: Mapped[str | None] = mapped_column(Text)
     description_publique: Mapped[str | None] = mapped_column(Text)
@@ -77,30 +83,34 @@ class Collection(Base, TracabiliteMixin):
         nullable=True,
     )
 
+    # Collection parente (facultative). RESTRICT : une collection qui a
+    # des enfants ne se supprime pas ; le service le dit avant, en
+    # nommant les enfants (structure-projet.md § 3).
+    parent_id: Mapped[int | None] = mapped_column(
+        ForeignKey("collection.id", ondelete="RESTRICT"),
+        nullable=True,
+    )
+
     phase: Mapped[str] = mapped_column(
         String(20), nullable=False, default=PhaseChantier.CATALOGAGE.value
     )
 
-    # Champs périodique (collection-revue).
-    editeur: Mapped[str | None] = mapped_column(String(300))
-    lieu_edition: Mapped[str | None] = mapped_column(String(200))
-    periodicite: Mapped[str | None] = mapped_column(String(100))
-    issn: Mapped[str | None] = mapped_column(String(20))
-    date_debut: Mapped[str | None] = mapped_column(String(50))
-    date_fin: Mapped[str | None] = mapped_column(String(50))
-
     doi_nakala: Mapped[str | None] = mapped_column(Text)
-    doi_collection_nakala_parent: Mapped[str | None] = mapped_column(String(128))
 
     personnalite_associee: Mapped[str | None] = mapped_column(String(255))
     responsable_archives: Mapped[str | None] = mapped_column(String(255))
 
-    metadonnees: Mapped[dict[str, Any] | None] = mapped_column(JSON)
-    notes_internes: Mapped[str | None] = mapped_column(Text)
-
     profil_import_id: Mapped[int | None] = mapped_column(ForeignKey("profil_import.id"))
 
     fonds: Mapped[Fonds | None] = relationship(back_populates="collections")
+    parent: Mapped[Collection | None] = relationship(
+        remote_side="Collection.id", back_populates="enfants"
+    )
+    enfants: Mapped[list[Collection]] = relationship(
+        back_populates="parent",
+        order_by="Collection.titre",
+        passive_deletes=True,
+    )
     items: Mapped[list[Item]] = relationship(
         secondary="item_collection",
         back_populates="collections",
@@ -123,12 +133,17 @@ class Collection(Base, TracabiliteMixin):
         Index("ix_collection_cote", "cote"),
         Index("ix_collection_titre", "titre"),
         Index("ix_collection_fonds_id", "fonds_id"),
+        Index("ix_collection_parent_id", "parent_id"),
         UniqueConstraint("doi_nakala", name="uq_collection_doi_nakala"),
         Index("ix_collection_doi_nakala", "doi_nakala"),
         # Une miroir doit toujours pointer vers son fonds.
         CheckConstraint(
             "(type_collection = 'libre') OR (fonds_id IS NOT NULL)",
             name="ck_collection_miroir_a_fonds",
+        ),
+        CheckConstraint(
+            "parent_id IS NULL OR parent_id <> id",
+            name="ck_collection_parent_pas_soi",
         ),
     )
 

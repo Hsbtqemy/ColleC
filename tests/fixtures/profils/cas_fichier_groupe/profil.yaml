@@ -8,9 +8,6 @@ version_profil: 2
 fonds:
   cote: "PF"
   titre: "Por Favor (fictif)"
-  editeur: "Édition fictive"
-  lieu_edition: "Barcelone"
-  periodicite: "mensuel"
   description: "Revue satirique espagnole, données synthétiques."
   description_interne: >
     Fixture de test. Démontre l'import depuis un export Nakala :

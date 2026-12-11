@@ -203,15 +203,17 @@ def test_fonds_identifiant_avec_suggestions(
     page: Page, serveur: str, erreurs_js: list[str]
 ) -> None:
     page.goto(serveur + FONDS)
-    editeur = _ouvrir(page, "editeur")
-    champ = editeur.locator("input[name=valeur]")
-    expect(champ).to_have_attribute("list", "suggestions-editeur")
-    assert editeur.locator("datalist option").count() >= 1
-    champ.fill("Éditions saisies en ligne")
+    responsable = _ouvrir(page, "responsable_archives")
+    champ = responsable.locator("input[name=valeur]")
+    expect(champ).to_have_attribute("list", "suggestions-responsable_archives")
+    assert responsable.locator("datalist option").count() >= 1
+    champ.fill("Responsable saisi en ligne")
     page.locator("h1").first.click()  # clic ailleurs : enregistre
-    expect(_valeur(page, "editeur")).to_contain_text("Éditions saisies en ligne")
+    valeur = _valeur(page, "responsable_archives")
+    expect(valeur).to_contain_text("Responsable saisi en ligne")
     page.reload()
-    expect(_valeur(page, "editeur")).to_contain_text("Éditions saisies en ligne")
+    valeur = _valeur(page, "responsable_archives")
+    expect(valeur).to_contain_text("Responsable saisi en ligne")
     assert erreurs_js == []
 
 

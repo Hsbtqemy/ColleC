@@ -17,20 +17,14 @@ from __future__ import annotations
 from sqlalchemy import select
 from sqlalchemy.orm import InstrumentedAttribute, Session
 
-from archives_tool.models import Collection, Fonds
+from archives_tool.models import Fonds
 
 #: (type_entite, champ) → colonne ORM. Restreint aux champs **libres**
 #: récurrents et inter-entités — pas les vocabulaires (select), pas les
 #: identifiants uniques (ISSN, DOI), pas les dates.
 _COLONNES_SUGGESTIBLES: dict[tuple[str, str], InstrumentedAttribute] = {
-    ("fonds", "editeur"): Fonds.editeur,
-    ("fonds", "lieu_edition"): Fonds.lieu_edition,
-    ("fonds", "periodicite"): Fonds.periodicite,
     ("fonds", "responsable_archives"): Fonds.responsable_archives,
     ("fonds", "personnalite_associee"): Fonds.personnalite_associee,
-    ("collection", "editeur"): Collection.editeur,
-    ("collection", "lieu_edition"): Collection.lieu_edition,
-    ("collection", "periodicite"): Collection.periodicite,
 }
 
 

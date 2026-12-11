@@ -40,7 +40,15 @@ le module concerné.
 
 ### Migrations Alembic
 
-Deux patterns obligatoires :
+Depuis REF-4, une seule migration de départ (`depart_ref4`) crée tout
+le schéma, tables FTS5 comprises ; les 29 d'avant restent lisibles au
+tag `avant-refondation`. Elle est **figée** : elle n'importe ni les
+modèles ni le SQL de `archives_tool.db`. Un changement de schéma = une
+nouvelle migration, et `tests/test_migration.py` vérifie que la chaîne
+entière donne le même schéma que `Base.metadata` (colonnes, types, clés,
+index, contraintes, objets FTS).
+
+Trois règles pour une nouvelle migration :
 
 **1. Idempotence sur `create_table`.** Toute migration qui crée
 une table doit pouvoir s'exécuter sur une base déjà créée via
@@ -53,9 +61,6 @@ def upgrade() -> None:
         return  # idempotent
     op.create_table(...)
 ```
-
-Exemples : `q5u6v7w8x9y0_operation_entite`,
-`t8x9y0z1a2b3_operation_push_nakala`.
 
 **2. `batch_alter_table` + guard pour `add_column` sur table
 existante.** Toute migration qui ajoute une colonne à une table
@@ -75,15 +80,14 @@ def upgrade() -> None:
 Sans ce guard, les tests `test_migration.py` (parité metadata vs
 migrations) plantent car `target_metadata + render_as_batch`
 reconstruit la table avec le modèle final dans les migrations
-antérieures. Exemples : `n2r3s4t5u6v7`, `s7w8x9y0z1a2`.
+antérieures. Une migration qui reconstruit `item`, `fonds` ou
+`collection` encadre l'opération par `drop_fts_triggers` /
+`create_fts_triggers` (`alembic/helpers.py`).
 
-**3. `downgrade()` fonctionnelle pour toute migration
-post-refonte V0.9.0-alpha.** La refonte (`g7l8m9n0o1p2`) est
-non-réversible (décision documentée). Mais toute migration
-postérieure DOIT avoir une `downgrade()` propre — validé par
-`test_migration_downgrade_apres_refonte_v090_puis_upgrade_head_est_idempotent`
-qui parcourt le cycle complet `upgrade head → downgrade
-g7l8m9n0o1p2 → upgrade head` et compare les tables résultantes.
+**3. `downgrade()` fonctionnelle.** Toute migration a une
+`downgrade()` propre — validé par `test_migration_head_base_head`, qui
+parcourt `upgrade head → downgrade base → upgrade head` et compare les
+tables et objets FTS résultants.
 
 Pattern minimal :
 

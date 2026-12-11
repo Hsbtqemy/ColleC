@@ -306,16 +306,16 @@ class UploadInvalide(Exception):
 
 class BackfillIncomplet(Exception):
     """Refus du push : un ou plusieurs Fichier en `nakala_only_sans_local`
-    n'ont pas de ``sha1_nakala`` peuplé (legacy pré-P3+a, ou backfill
-    qui a échoué pour certaines URLs IIIF).
+    n'ont pas de ``sha1_nakala`` peuplé (rapatriement interrompu, ou
+    URL IIIF dont le sha1 n'a pas pu être lu).
 
     Sans ``sha1_nakala``, le service ne peut pas distinguer un Fichier
     ColleC réellement apparié à un fichier distant d'un Fichier
     orphelin. Si on poussait quand même, le fichier distant
     correspondant serait retiré silencieusement (perte de donnée).
 
-    Workaround : relancer le backfill (``alembic upgrade head`` rejoue
-    `appliquer_backfill`) ou éditer manuellement le Fichier ColleC.
+    Workaround : re-rapatrier l'item (le rapatriement remplit
+    ``sha1_nakala``) ou éditer manuellement le Fichier ColleC.
     """
 
     def __init__(self, fichiers: list["FichierCompare"]) -> None:
@@ -324,8 +324,9 @@ class BackfillIncomplet(Exception):
         suffixe = "" if len(fichiers) <= 5 else f" (+ {len(fichiers) - 5} autres)"
         super().__init__(
             f"{len(fichiers)} Fichier(s) en nakala_only_sans_local sans "
-            f"sha1_nakala : {noms}{suffixe}. Relancer le backfill ou nettoyer "
-            "manuellement avant de pousser."
+            f"sha1_nakala : {noms}{suffixe}. Re-rapatrier l'item (le "
+            "rapatriement remplit sha1_nakala) ou nettoyer manuellement "
+            "avant de pousser."
         )
 
 

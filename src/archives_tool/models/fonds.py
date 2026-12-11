@@ -49,12 +49,9 @@ class Fonds(Base, TracabiliteMixin):
     personnalite_associee: Mapped[str | None] = mapped_column(String(255))
     responsable_archives: Mapped[str | None] = mapped_column(String(255))
 
-    # Champs périodique (fonds-revue).
-    editeur: Mapped[str | None] = mapped_column(String(255))
-    lieu_edition: Mapped[str | None] = mapped_column(String(255))
-    periodicite: Mapped[str | None] = mapped_column(String(64))
-    issn: Mapped[str | None] = mapped_column(String(32))
-
+    # Période du fonds. Les champs de périodique (éditeur, lieu,
+    # périodicité, ISSN) vivent sur l'item : un fonds de presse contient
+    # plusieurs titres (structure-projet.md § 3).
     date_debut: Mapped[str | None] = mapped_column(String(64))
     date_fin: Mapped[str | None] = mapped_column(String(64))
 

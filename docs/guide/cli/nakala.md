@@ -338,8 +338,8 @@ Six garde-fous (dans cet ordre d'évaluation) :
    `sha1_nakala` qui ne matche plus le distant. Refus loud →
    re-rapatrier ou nettoyer.
 2. **Backfill incomplet** (diagnostic) : un Fichier
-   `nakala_only_sans_local` sans `sha1_nakala`. Relancer
-   `alembic upgrade head` pour rejouer le backfill.
+   `nakala_only_sans_local` sans `sha1_nakala`. Re-rapatrier l'item
+   (le rapatriement remplit `sha1_nakala`).
 3. **`DepotPublie`** (consent) : item `status=published`. Confirmer
    avec `--force-published` (DANGEREUX : casse les citations
    externes).

@@ -113,8 +113,10 @@ base (principe d'autonomie). Sa cote doit être unique globalement.
 
 Champs : `cote` (obligatoire), `titre` (obligatoire), `description`,
 `description_publique`, `description_interne`, `personnalite_associee`,
-`responsable_archives`, `editeur`, `lieu_edition`, `periodicite`,
-`issn`, `date_debut`, `date_fin`.
+`responsable_archives`, `date_debut`, `date_fin` (période du fonds).
+L'éditeur, le lieu, la périodicité et l'ISSN d'une publication se
+mappent sur les items, pas sur le fonds : un fonds de presse contient
+plusieurs titres (retirés du fonds en REF-4).
 
 ### `collection_miroir`
 
@@ -126,8 +128,8 @@ Champs (tous optionnels) : `cote` (par défaut = fonds.cote),
 `titre` (par défaut = fonds.titre), `description`,
 `description_publique`, `description_interne`, `phase` (parmi
 `numerisation` / `catalogage` / `revision` / `finalisation` /
-`archivee` / `en_pause`), `doi_nakala`, `doi_collection_nakala_parent`,
-`personnalite_associee`, `responsable_archives`.
+`archivee` / `en_pause`), `doi_nakala`, `personnalite_associee`,
+`responsable_archives`.
 
 Cas d'usage :
 - Distinguer titre du fonds vs titre de la collection publiée

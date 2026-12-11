@@ -109,13 +109,16 @@ dans les composeurs de pages (`api/services/dashboard.py`) pour
 
 ## Migrations
 
-Alembic gère les migrations. Voir `alembic/versions/` pour
-l'historique.
+Alembic gère les migrations. Depuis REF-4, une seule migration de
+départ (`alembic/versions/depart_ref4_schema_de_depart.py`) crée le
+schéma ; l'historique d'avant reste au tag `avant-refondation`.
 
-La V0.9.0 a entraîné une refonte complète du modèle (suppression
-de `Collection.parent_id`, ajout de `Fonds`, ajout de
-`item_collection`). Les bases V0.5/V0.6 ne sont pas
-automatiquement migrables — voir [Limites](../annexes/limites.md).
+Une base créée avant REF-4 ne se migre pas : l'application et la CLI
+la refusent avec un message (`archives_tool.db.verifier_schema`, signe
+distinctif : `collection` sans `parent_id`). On la met de côté et on
+re-rapatrie ses fonds depuis Nakala. De même, les bases V0.5/V0.6
+n'étaient pas migrables vers la V0.9.0 — voir
+[Limites](../annexes/limites.md).
 
 ## Voir aussi
 

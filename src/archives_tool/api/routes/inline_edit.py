@@ -320,16 +320,11 @@ _LIBELLES_CHAMPS: dict[str, str] = {
     "description_publique": "Description publique",
     "description_interne": "Description interne",
     "phase": "Phase",
-    "editeur": "Éditeur",
-    "lieu_edition": "Lieu d'édition",
-    "periodicite": "Périodicité",
-    "issn": "ISSN",
     "date_debut": "Date de début",
     "date_fin": "Date de fin",
     "responsable_archives": "Responsable des archives",
     "personnalite_associee": "Personnalité associée",
     "doi_nakala": "DOI Nakala",
-    "doi_collection_nakala_parent": "DOI de la collection Nakala parente",
 }
 
 

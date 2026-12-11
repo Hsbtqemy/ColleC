@@ -2,8 +2,8 @@
 
 > Ouverte le 2026-12-10 avec Hugo, pendant REF-3, à partir d'une question
 > d'apparence locale (huit colonnes de collection éditables nulle part).
-> **Statut : décisions prises, rien de codé.** Le schéma se fait dans REF-4
-> (migration de départ) ; la synchronisation avec Nakala dans ORG-1, après
+> **Statut : décisions prises ; schéma fait dans REF-4** (migration de
+> départ, 2026-12-11) ; la synchronisation avec Nakala dans ORG-1, après
 > REF-4. Prime sur la section « Hiérarchie archivistique » de
 > `decisions.md`, qui décrivait un `parent_id` retiré à la refonte V0.9.0.
 > Complétée le même jour (point d'usage) : fonds d'autres déposants et deux
@@ -60,6 +60,9 @@ pour consultation (§ 5).
 | Appartenance | **Seule l'appartenance directe est enregistrée.** L'appartenance aux ancêtres se **calcule** — à l'affichage, dans les comptes, aux exports, au push. Elle ne peut donc pas dériver. Conséquence assumée : un item ne peut pas être dans une sous-collection sans être dans son parent ; si c'est voulu, les deux sont sœurs. La miroir garde son invariant actuel (tout item de son fonds), cohérent avec ce calcul. |
 | Métadonnées | Pas d'héritage parent → enfant (principe 8, autonomie des items). L'identité d'une publication (titre de la revue, éditeur, périodicité, ISSN, lieu) vit **sur chaque item** — c'est ce que Nakala lit, et c'est la pratique observée. Une collection peut proposer des valeurs à la saisie ; elles s'écrivent sur l'item. |
 | Colonnes de périodique de la collection | **Retirées** dans la migration de départ : `titre_secondaire`, `editeur`, `lieu_edition`, `periodicite`, `issn`, `date_debut`, `date_fin`, `notes_internes` (aucune valeur dans les bases, aucun équivalent sur une collection Nakala, `description_interne` couvre les notes). Aussi `metadonnees` (vide) et `doi_collection_nakala_parent`, remplacé par le parent ColleC. |
+| Colonnes de périodique du fonds | **Retirées** aussi (décidé le 2026-12-11) : `editeur`, `lieu_edition`, `periodicite`, `issn`. Un fonds de presse contient plusieurs titres ; l'identité d'une publication vit sur l'item. `date_debut` / `date_fin` restent : c'est la période du fonds. |
+| Suppression d'un parent | **Refusée** tant que la collection a des sous-collections (décidé le 2026-12-11), avec un message qui les nomme : on les déplace ou les supprime d'abord. Rien ne se réorganise sans qu'on le voie. |
+| La miroir | **Ni parent ni enfant.** Elle correspond à la collection Nakala du fonds (§ 4) : une collection sans parent est déjà « sous le fonds », c'est-à-dire sous elle. |
 | Titres Nakala | **Libres.** À la création d'une collection, ColleC propose « Fonds / Série – Sous-série » calculé depuis l'arbre ; modifiable. |
 
 ## 4. Pousser l'organisation vers Nakala
@@ -151,8 +154,11 @@ Le texte, l'index de personnes et les annotations sont détaillés dans
 ## 7. Ce que ça change
 
 **REF-4 (migration de départ)** — schéma : `Collection.parent_id` (FK, même
-fonds, anti-cycle, suppression d'un parent : à trancher dans REF-4, refus tant
-qu'il a des enfants par défaut) ; retrait des colonnes du § 3.
+fonds, anti-cycle, miroir exclue, suppression d'un parent refusée tant qu'il a
+des enfants) ; retrait des colonnes du § 3, de la collection et du fonds. Les
+bases d'avant la refondation ne se migrent pas : l'application et la CLI les
+refusent avec un message ; `data/archives.db` (un rapatriement de 716dhx95,
+sans saisie locale) est mise de côté et se re-rapatrie.
 
 **ORG-1 (après REF-4)** :
 
@@ -171,10 +177,7 @@ qu'il a des enfants par défaut) ; retrait des colonnes du § 3.
 
 ## 8. Questions ouvertes
 
-- Les colonnes de périodique du **fonds** (`editeur`, `lieu_edition`,
-  `periodicite`, `issn`) : un fonds de presse en contient plusieurs titres,
-  elles n'y ont plus de sens. Proposé : les retirer aussi dans REF-4 ; à
-  confirmer. `date_debut` / `date_fin` (période du fonds) restent.
+- ~~Les colonnes de périodique du **fonds**~~ : retirées (§ 3, 2026-12-11).
 - Titres et descriptions **multilingues** : Nakala les accepte (Por Favor :
   titre espagnol, description française ; d'autres fonds ont un titre en deux
   langues), ColleC n'en garde qu'un. Rapatrier puis repousser perdrait l'autre

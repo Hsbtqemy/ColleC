@@ -137,7 +137,7 @@ class RapportImport:
 
 def _formulaire_fonds_depuis_profil(prof: FondsProfil) -> FormulaireFonds:
     """Convertit `FondsProfil` (None pour absent) en `FormulaireFonds`
-    (chaîne vide pour absent). Les deux modèles ont les mêmes 13 champs ;
+    (chaîne vide pour absent). Les deux modèles ont les mêmes champs ;
     on s'appuie sur model_dump pour rester cohérent en cas d'évolution."""
     data = {k: (v if v is not None else "") for k, v in prof.model_dump().items()}
     return FormulaireFonds.model_validate(data)

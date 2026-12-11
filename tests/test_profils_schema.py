@@ -30,7 +30,7 @@ def test_fixture_valide_charge(cas: str) -> None:
 def test_cas_item_simple_details() -> None:
     p = charger_profil(FIXTURES / "cas_item_simple" / "profil.yaml")
     assert p.granularite_source == "item"
-    assert p.fonds.editeur == "Éditions du Square (fictif)"
+    assert p.fonds.date_debut == "1960"
     # Forme 1 : mapping simple chaîne → MappingSimple
     assert isinstance(p.mapping.champs["cote"], MappingSimple)
     assert p.mapping.champs["cote"].source == "Cote"

@@ -84,7 +84,7 @@ def test_creer_fonds_strip_chaines(session: Session) -> None:
 def test_creer_fonds_optionnels_vides_a_none(session: Session) -> None:
     fonds = creer_fonds(session, FormulaireFonds(cote="X", titre="X"))
     assert fonds.description is None
-    assert fonds.editeur is None
+    assert fonds.date_debut is None
     assert fonds.responsable_archives is None
 
 

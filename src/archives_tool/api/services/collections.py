@@ -7,6 +7,10 @@ Invariants de référence (cf. `models/collection.py` et CLAUDE.md) :
 - Cote unique au sein d'un fonds (index `(fonds_id, cote)`).
 - Une miroir doit toujours avoir un `fonds_id` (CHECK).
 - Une libre peut être rattachée à un fonds ou transversale.
+- Une libre peut avoir une collection parente (`definir_parent`) : du
+  même fonds (ou transversale comme elle), sans cycle ; la miroir n'est
+  ni parent ni enfant ; une collection qui a des enfants ne se supprime
+  pas et ne change pas de fonds (structure-projet.md § 3).
 """
 
 from __future__ import annotations
@@ -76,7 +80,6 @@ class FormulaireCollection(BaseModel):
     fonds_id: int | None = None
     phase: str = Field(default=PhaseChantier.CATALOGAGE.value)
     doi_nakala: str = Field(default="")
-    doi_collection_nakala_parent: str = Field(default="")
     personnalite_associee: str = Field(default="")
     responsable_archives: str = Field(default="")
 
@@ -93,7 +96,6 @@ _OPTIONNELS_NULLABLES: tuple[str, ...] = (
     "description_publique",
     "description_interne",
     "doi_nakala",
-    "doi_collection_nakala_parent",
     "personnalite_associee",
     "responsable_archives",
 )
@@ -111,7 +113,6 @@ def formulaire_depuis_collection(col: Collection) -> FormulaireCollection:
         fonds_id=col.fonds_id,
         phase=col.phase or PhaseChantier.CATALOGAGE.value,
         doi_nakala=col.doi_nakala or "",
-        doi_collection_nakala_parent=col.doi_collection_nakala_parent or "",
         personnalite_associee=col.personnalite_associee or "",
         responsable_archives=col.responsable_archives or "",
     )
@@ -262,6 +263,7 @@ def modifier_collection(
         )
     if formulaire.fonds_id != col.fonds_id:
         _verifier_fonds(db, formulaire.fonds_id)
+        _verifier_hors_arbre(db, col)
 
     _appliquer_formulaire(col, formulaire)
     col.modifie_par = modifie_par
@@ -273,6 +275,85 @@ def modifier_collection(
         convertir_stale_data(formulaire.version),
     ):
         db.commit()
+    db.refresh(col)
+    return col
+
+
+def _cotes_enfants(db: Session, collection_id: int) -> list[str]:
+    """Cotes des sous-collections directes, lues en base (la liste
+    `enfants` déjà chargée en mémoire peut être périmée)."""
+    return list(
+        db.scalars(
+            select(Collection.cote)
+            .where(Collection.parent_id == collection_id)
+            .order_by(Collection.cote)
+        )
+    )
+
+
+def _verifier_hors_arbre(db: Session, col: Collection) -> None:
+    """Refuse de changer le fonds d'une collection prise dans un arbre :
+    son parent ou ses enfants resteraient dans l'autre fonds."""
+    if col.parent_id is not None or _cotes_enfants(db, col.id):
+        raise CollectionInvalide(
+            {
+                "fonds_id": (
+                    "Cette collection a une collection parente ou des "
+                    "sous-collections : la détacher avant de changer de fonds."
+                )
+            }
+        )
+
+
+def _motif_parent_refuse(
+    db: Session, col: Collection, parent: Collection
+) -> str | None:
+    """Le motif pour lequel `parent` ne peut pas être le parent de `col`,
+    ou None s'il le peut. La chaîne des ancêtres est lue en base."""
+    if col.est_miroir or parent.est_miroir:
+        return (
+            "La collection miroir n'a pas de parent et n'en sert pas : une "
+            "collection sans parent est déjà directement sous son fonds."
+        )
+    if parent.fonds_id != col.fonds_id:
+        return "La collection parente doit appartenir au même fonds."
+    ancetre_id: int | None = parent.id
+    while ancetre_id is not None:
+        if ancetre_id == col.id:
+            return (
+                f"{parent.cote} est {col.cote} ou l'une de ses "
+                "sous-collections : ce serait un cycle."
+            )
+        ancetre_id = db.scalar(
+            select(Collection.parent_id).where(Collection.id == ancetre_id)
+        )
+    return None
+
+
+def definir_parent(
+    db: Session,
+    collection_id: int,
+    parent_id: int | None,
+    *,
+    modifie_par: str | None = None,
+) -> Collection:
+    """Place une collection sous `parent_id`, ou directement sous son
+    fonds (None). Seule l'appartenance directe des items est enregistrée :
+    rien d'autre ne bouge (structure-projet.md § 3)."""
+    col = lire_collection(db, collection_id)
+    parent = None
+    if parent_id is not None:
+        parent = lire_collection(db, parent_id)
+        motif = _motif_parent_refuse(db, col, parent)
+        if motif:
+            raise CollectionInvalide({"parent_id": motif})
+    # Par la relation : la liste `enfants` de l'ancien et du nouveau
+    # parent se met à jour dans la session.
+    col.parent = parent
+    col.modifie_par = modifie_par
+    col.modifie_le = datetime.now()
+    col.version = (col.version or 1) + 1
+    db.commit()
     db.refresh(col)
     return col
 
@@ -292,6 +373,12 @@ def supprimer_collection_libre(
     if col.type_collection == TypeCollection.MIROIR.value:
         raise OperationCollectionInterdite(
             "Une collection miroir ne peut pas être supprimée indépendamment du fonds."
+        )
+    enfants = _cotes_enfants(db, col.id)
+    if enfants:
+        raise OperationCollectionInterdite(
+            f"La collection {col.cote} contient des sous-collections "
+            f"({', '.join(enfants)}) : les déplacer ou les supprimer d'abord."
         )
     journaliser_suppression_collection(db, col, execute_par=execute_par)
     db.delete(col)

@@ -375,7 +375,6 @@ def test_page_collection_zones_editables(base_demo: Path) -> None:
         "description",
         "phase",
         "doi_nakala",
-        "doi_collection_nakala_parent",
     ):
         assert f'hx-get="{COL}/{field}/editer?fonds=HK"' in resp.text, field
     assert 'name="entity-context"' not in resp.text
@@ -418,33 +417,35 @@ def test_fonds_titre_succes(base_demo: Path) -> None:
     assert fonds.version == v + 1
 
 
-def test_fonds_issn_succes(base_demo: Path) -> None:
+def test_fonds_date_debut_succes(base_demo: Path) -> None:
     v = _fonds(base_demo).version
     resp = TestClient(app).post(
-        f"{FON}/issn", data={"version": str(v), "valeur": "0998-1234"}
+        f"{FON}/date_debut", data={"version": str(v), "valeur": "1971-03"}
     )
     assert resp.status_code == 200
-    assert "0998-1234" in resp.text
-    assert _fonds(base_demo).issn == "0998-1234"
+    assert "1971-03" in resp.text
+    assert _fonds(base_demo).date_debut == "1971-03"
 
 
 def test_fonds_identifiant_vide_rend_ajouter(base_demo: Path) -> None:
     v = _fonds(base_demo).version
-    resp = TestClient(app).post(f"{FON}/issn", data={"version": str(v), "valeur": ""})
+    resp = TestClient(app).post(
+        f"{FON}/personnalite_associee", data={"version": str(v), "valeur": ""}
+    )
     assert resp.status_code == 200
     assert "+ ajouter" in resp.text
 
 
-def test_fonds_editeur_avec_suggestions_datalist(base_demo: Path) -> None:
+def test_fonds_responsable_avec_suggestions_datalist(base_demo: Path) -> None:
     """Champ libre récurrent : l'éditeur embarque les valeurs déjà saisies
-    dans un <datalist> rendu serveur. Pas pour l'ISSN (identifiant)."""
+    dans un <datalist> rendu serveur. Pas pour une date."""
     client = TestClient(app)
-    resp = client.get(f"{FON}/editeur/editer")
+    resp = client.get(f"{FON}/responsable_archives/editer")
     assert resp.status_code == 200
-    assert 'list="suggestions-editeur"' in resp.text
-    assert '<datalist id="suggestions-editeur">' in resp.text
-    assert '<option value="Éditions du Square">' in resp.text
-    assert "<datalist" not in client.get(f"{FON}/issn/editer").text
+    assert 'list="suggestions-responsable_archives"' in resp.text
+    assert '<datalist id="suggestions-responsable_archives">' in resp.text
+    assert '<option value="Cavanna">' in resp.text
+    assert "<datalist" not in client.get(f"{FON}/date_debut/editer").text
 
 
 def test_fonds_conflit_409(base_demo: Path) -> None:
@@ -480,9 +481,8 @@ def test_page_fonds_zones_editables(base_demo: Path) -> None:
     for field in (
         "titre",
         "description",
-        "editeur",
-        "issn",
-        "periodicite",
+        "responsable_archives",
+        "personnalite_associee",
         "date_debut",
         "date_fin",
     ):
@@ -526,7 +526,7 @@ def test_fonds_identifiants_remplis_visibles_en_lecture_seule(
 ) -> None:
     resp = TestClient(app).get("/fonds/HK")
     assert resp.status_code == 200
-    for valeur in ("Éditions du Square", "Paris", "mensuel"):
+    for valeur in ("Cavanna", "1969", "1985"):
         assert valeur in resp.text
     assert "zone-editable" not in resp.text
-    assert "/champ/editeur/editer" not in resp.text
+    assert "/champ/date_debut/editer" not in resp.text

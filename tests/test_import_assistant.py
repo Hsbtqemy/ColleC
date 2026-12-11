@@ -216,7 +216,7 @@ def test_soumettre_fonds_valide_avance_au_mapping(
     )
     resp = client_vide.post(
         f"/import/{sid}/fonds",
-        data={"cote": "HK", "titre": "Hara-Kiri", "editeur": "Choron"},
+        data={"cote": "HK", "titre": "Hara-Kiri", "date_debut": "1960"},
         follow_redirects=False,
     )
     assert resp.status_code == 303
@@ -225,7 +225,7 @@ def test_soumettre_fonds_valide_avance_au_mapping(
     assert rows[0].fonds_data == {
         "cote": "HK",
         "titre": "Hara-Kiri",
-        "editeur": "Choron",
+        "date_debut": "1960",
     }
     assert rows[0].etape == "mapping"
 

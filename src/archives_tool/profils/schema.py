@@ -57,10 +57,8 @@ class FondsProfil(_ProfilBase):
     description_interne: str | None = None
     personnalite_associee: str | None = None
     responsable_archives: str | None = None
-    editeur: str | None = None
-    lieu_edition: str | None = None
-    periodicite: str | None = None
-    issn: str | None = None
+    # Période du fonds. L'éditeur, le lieu, la périodicité et l'ISSN d'une
+    # publication se mappent sur l'item (structure-projet.md § 3).
     date_debut: str | None = None
     date_fin: str | None = None
 
@@ -84,7 +82,6 @@ class CollectionMiroirProfil(_ProfilBase):
     # un message qui liste les phases acceptées.
     phase: PhaseChantier | None = None
     doi_nakala: str | None = None
-    doi_collection_nakala_parent: str | None = None
     personnalite_associee: str | None = None
     responsable_archives: str | None = None
 

@@ -7,9 +7,6 @@ version_profil: 2
 fonds:
   cote: "HK"
   titre: "Hara-Kiri (fictif)"
-  editeur: "Éditions du Square (fictif)"
-  lieu_edition: "Paris"
-  periodicite: "mensuel"
   date_debut: "1960"
   date_fin: "1985"
   description: "Périodique satirique français, exemple synthétique."

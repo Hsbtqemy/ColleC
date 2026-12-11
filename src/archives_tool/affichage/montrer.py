@@ -168,11 +168,6 @@ def rendu_text_fonds_detail(detail: FondsDetail) -> str:
         table.add_row("Description interne", f.description_interne)
     table.add_row("Responsable archives", _ou_absent(f.responsable_archives))
     table.add_row("Personnalité associée", _ou_absent(f.personnalite_associee))
-    if any((f.editeur, f.lieu_edition, f.periodicite, f.issn)):
-        table.add_row("Éditeur", _ou_absent(f.editeur))
-        table.add_row("Lieu d'édition", _ou_absent(f.lieu_edition))
-        table.add_row("Périodicité", _ou_absent(f.periodicite))
-        table.add_row("ISSN", _ou_absent(f.issn))
     if f.date_debut or f.date_fin:
         table.add_row("Période", f"{f.date_debut or '?'} — {f.date_fin or '?'}")
     console.print(table)
@@ -233,10 +228,6 @@ def rendu_json_fonds_detail(detail: FondsDetail) -> str:
             "description_interne": f.description_interne,
             "responsable_archives": f.responsable_archives,
             "personnalite_associee": f.personnalite_associee,
-            "editeur": f.editeur,
-            "lieu_edition": f.lieu_edition,
-            "periodicite": f.periodicite,
-            "issn": f.issn,
             "date_debut": f.date_debut,
             "date_fin": f.date_fin,
             "nb_items": detail.nb_items,
@@ -346,7 +337,10 @@ def rendu_text_collection_detail(detail: CollectionDetail) -> str:
     if c.description_publique:
         table.add_row("Description publique", c.description_publique)
     table.add_row("DOI Nakala", _ou_absent(c.doi_nakala))
-    table.add_row("DOI collection parente", _ou_absent(c.doi_collection_nakala_parent))
+    table.add_row(
+        "Collection parente",
+        _ou_absent(f"{c.parent.titre} ({c.parent.cote})" if c.parent else None),
+    )
     table.add_row("Items", str(detail.nb_items))
     console.print(table)
 
@@ -376,7 +370,7 @@ def rendu_json_collection_detail(detail: CollectionDetail) -> str:
                 "description": c.description,
                 "description_publique": c.description_publique,
                 "doi_nakala": c.doi_nakala,
-                "doi_collection_nakala_parent": c.doi_collection_nakala_parent,
+                "parent": c.parent.cote if c.parent else None,
                 "est_miroir": detail.est_miroir,
                 "est_transversale": detail.est_transversale,
                 "nb_items": detail.nb_items,

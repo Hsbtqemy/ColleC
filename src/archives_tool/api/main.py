@@ -69,7 +69,11 @@ from archives_tool.api.routes import (
     sharedocs_web,
     vocabulaires,
 )
-from archives_tool.db import assurer_tables_fts, creer_engine
+from archives_tool.db import (
+    BaseAnterieureRefondation,
+    assurer_tables_fts,
+    creer_engine,
+)
 
 RACINE_STATIC = Path(__file__).resolve().parent.parent / "web" / "static"
 
@@ -92,6 +96,10 @@ async def _lifespan(app: FastAPI):
             engine = creer_engine(chemin)
             assurer_tables_fts(engine)
             engine.dispose()
+    except BaseAnterieureRefondation:
+        # Base d'avant REF-4 : on refuse de démarrer, le message dit quoi
+        # faire (archives_tool.db.verifier_schema).
+        raise
     except Exception:
         # Pas d'exception au startup — on dégrade gracieusement.
         # Si FTS pose vraiment problème, le user le verra à la

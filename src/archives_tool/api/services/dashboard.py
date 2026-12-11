@@ -962,13 +962,9 @@ class SyntheseFonds:
     items_recents: tuple[ItemRecemmentModifie, ...]
     cartographie: CartographieCollections
     nb_items_total: int
-    # Identifiants revue (V0.9.6) — exposés dans la synthèse pour
+    # Période et personnes du fonds, exposées dans la synthèse pour
     # édition inline directe. None si non renseigné. Le bandeau ne
     # garde que titre + description ; le reste a sa place ici.
-    editeur: str | None = None
-    lieu_edition: str | None = None
-    periodicite: str | None = None
-    issn: str | None = None
     date_debut: str | None = None
     date_fin: str | None = None
     personnalite_associee: str | None = None
@@ -1304,10 +1300,6 @@ def composer_synthese_fonds(db: Session, fonds: Fonds) -> SyntheseFonds:
         items_recents=items_recents,
         cartographie=cartographie,
         nb_items_total=nb_items_total,
-        editeur=fonds.editeur,
-        lieu_edition=fonds.lieu_edition,
-        periodicite=fonds.periodicite,
-        issn=fonds.issn,
         date_debut=fonds.date_debut,
         date_fin=fonds.date_fin,
         personnalite_associee=fonds.personnalite_associee,
@@ -1849,11 +1841,10 @@ class SyntheseCollection:
     trous: tuple[TrouCatalographique, ...]
     items_recents: tuple[ItemRecemmentModifie, ...]
     nb_items_total: int
-    # Identifiants Nakala de la collection elle-même (V0.9.6) — exposés
+    # Identifiant Nakala de la collection elle-même (V0.9.6) — exposé
     # dans la synthèse pour édition inline directe sans détour par la
     # page Modifier. None si non renseigné.
     doi_nakala: str | None = None
-    doi_collection_nakala_parent: str | None = None
 
     @property
     def vide(self) -> bool:
@@ -2250,7 +2241,6 @@ def composer_synthese_collection(
         items_recents=items_recents,
         nb_items_total=nb_items_total,
         doi_nakala=collection.doi_nakala,
-        doi_collection_nakala_parent=collection.doi_collection_nakala_parent,
     )
 
 
@@ -2680,9 +2670,8 @@ CHAMPS_ITEM_EDITABLES_INLINE: frozenset[str] = frozenset(
 #:   rarement édités ; restent sur la page Modifier
 #:
 #: Un champ n'entre ici que si `FormulaireCollection` le porte : la route
-#: écrit via ce formulaire (titre_secondaire, éditeur, ISSN, dates… y
-#: figuraient sans lui et répondaient 500 ; garde-fou dans
-#: tests/test_inline_edit.py).
+#: écrit via ce formulaire (garde-fou dans tests/test_inline_edit.py).
+#: Le parent se règle par `collections.definir_parent`, pas ici.
 CHAMPS_COLLECTION_EDITABLES_INLINE: frozenset[str] = frozenset(
     {
         "titre",
@@ -2691,7 +2680,6 @@ CHAMPS_COLLECTION_EDITABLES_INLINE: frozenset[str] = frozenset(
         "description_interne",
         "phase",
         "doi_nakala",
-        "doi_collection_nakala_parent",
     }
 )
 
@@ -2709,10 +2697,6 @@ CHAMPS_FONDS_EDITABLES_INLINE: frozenset[str] = frozenset(
         "description_interne",
         "personnalite_associee",
         "responsable_archives",
-        "editeur",
-        "lieu_edition",
-        "periodicite",
-        "issn",
         "date_debut",
         "date_fin",
     }

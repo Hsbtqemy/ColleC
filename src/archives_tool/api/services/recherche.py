@@ -1,7 +1,7 @@
 """Service de recherche full-text via SQLite FTS5 (V0.9.x).
 
 Cherche dans les tables virtuelles `item_fts`, `fonds_fts`,
-`collection_fts` (créées par migration `m1q2r3s4t5u6_fts5_recherche`
+`collection_fts` (créées par la migration de départ `depart_ref4`
 + `db.assurer_tables_fts` pour les tests).
 
 Scope (limite géographique) :

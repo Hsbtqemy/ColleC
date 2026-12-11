@@ -83,7 +83,6 @@ def test_post_creation_libre_redirige_vers_collection(base_demo: Path) -> None:
             "description_interne": "",
             "phase": "catalogage",
             "doi_nakala": "",
-            "doi_collection_nakala_parent": "",
             "personnalite_associee": "",
             "responsable_archives": "",
         },

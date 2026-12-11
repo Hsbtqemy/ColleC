@@ -38,8 +38,8 @@
     <div style="padding:0 14px 14px;">
 
       {# -----------------------------------------------------------
-         Identifiants revue (V0.9.6) — editeur / lieu / periodicite /
-         ISSN / dates / responsable + personnalite. Inline-editables
+         Période (dates) et personnes du fonds (responsable,
+         personnalité ; l'identité d'une publication vit sur l'item). Inline-editables
          (`_url_champ`, défini par fonds_lecture.html ; l'éditeur et ses
          suggestions sont rendus par le serveur). Toujours rendu en mode edition ; en
          lecture seule on n'affiche que les champs renseignes pour
@@ -49,10 +49,6 @@
       {# Liste declarative pour eviter la repetition. Un tuple par
          champ : (cle, libelle, classes_supplementaires). #}
       {% set _champs_identifiants = [
-        ('editeur', 'Éditeur', ''),
-        ('lieu_edition', 'Lieu', ''),
-        ('periodicite', 'Périodicité', ''),
-        ('issn', 'ISSN', 'font-mono'),
         ('date_debut', 'Début', ''),
         ('date_fin', 'Fin', ''),
         ('responsable_archives', 'Responsable', ''),

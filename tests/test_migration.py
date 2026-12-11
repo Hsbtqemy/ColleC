@@ -1,7 +1,10 @@
 """Parité entre migrations Alembic et métadonnées SQLAlchemy.
 
 Garde-fou contre la dérive : si un modèle change sans qu'une nouvelle
-migration soit générée, ces tests échouent.
+migration soit générée, ces tests échouent. Depuis REF-4, une seule
+migration de départ (`depart_ref4`) crée tout le schéma : une base qu'elle
+crée et une base créée par `Base.metadata.create_all` (+ FTS) doivent être
+identiques — colonnes, types, clés, index, contraintes, objets FTS.
 """
 
 from __future__ import annotations
@@ -75,9 +78,8 @@ def test_migration_fichier_item_id_a_on_delete_cascade(
     item_collection, annotation_region.fichier_id) — defense en profondeur
     SQL contre un futur delete() Core/bulk qui orphelinerait les fichiers.
 
-    Verifie a la fois sur la base montee par Alembic (migration
-    `v0z1a2b3c4d5`) et celle montee par `Base.metadata.create_all` (modele),
-    donc parite migration <-> modele.
+    Verifie a la fois sur la base montee par Alembic et celle montee par
+    `Base.metadata.create_all` (modele), donc parite migration <-> modele.
     """
     for libelle, eng in (("alembic", engine_alembic), ("metadata", engine)):
         fks = inspect(eng).get_foreign_keys("fichier")
@@ -147,85 +149,105 @@ def test_fichier_cascade_sql_au_delete_item_bulk(engine) -> None:
 
 
 # ---------------------------------------------------------------------------
-# Passe 26 — Dette signalee : tester `alembic downgrade` en CI
+# REF-4 — parité complète et cycle de la migration de départ
 # ---------------------------------------------------------------------------
 
 
-# Borne de descente : la refonte V0.9.0-alpha (`g7l8m9n0o1p2`) leve
-# explicitement `NotImplementedError` au downgrade (decision documentee :
-# le modele n'est pas reversible). On valide donc le cycle sur les
-# **migrations posterieures a la refonte** : downgrade jusqu'a la
-# refonte elle-meme (qui reste appliquee), pas plus bas.
-#
-# Semantique Alembic : `downgrade <rev>` defait jusqu'a ce que le DB
-# soit a `<rev>` (la revision <rev> reste appliquee). Donc pour
-# preserver la refonte appliquee tout en defaisant les migrations
-# posterieures, on pointe sur `g7l8m9n0o1p2`.
-#
-# Toute nouvelle migration ajoutee apres cette borne DOIT avoir une
-# `downgrade()` fonctionnelle — sinon ce test rouge la signale.
-_BORNE_DOWNGRADE = "g7l8m9n0o1p2"
-
-
-def test_migration_downgrade_apres_refonte_v090_puis_upgrade_head_est_idempotent(
-    tmp_path: Path,
-) -> None:
-    """Cycle upgrade head → downgrade jusqu'avant la refonte V0.9.0-alpha
-    → upgrade head. Valide que toutes les `downgrade()` des migrations
-    POST-refonte sont écrites correctement et que le cycle est idempotent.
-
-    Sans ce test, un bug dans une `downgrade()` ne se découvre qu'au
-    moment d'un rollback en prod (panic mode). Critique pour la sûreté
-    des releases V0.9.x+.
-
-    La migration de refonte (`g7l8m9n0o1p2`) refuse explicitement le
-    downgrade — c'est une borne dure documentee : on ne descend pas
-    sous V0.9.0-alpha, on restaure depuis sauvegarde si besoin.
-    """
-    db_path = tmp_path / "alembic.db"
+def _config_alembic(db_path: Path) -> Config:
     cfg = Config(str(RACINE / "alembic.ini"))
     cfg.set_main_option("script_location", str(RACINE / "alembic"))
     cfg.set_main_option("sqlalchemy.url", f"sqlite:///{db_path.as_posix()}")
-
-    # 1. upgrade head : creee toutes les tables
-    command.upgrade(cfg, "head")
-    engine = creer_engine(db_path)
-    tables_apres_upgrade = _noms_tables(engine)
-    assert tables_apres_upgrade, "Aucune table creee — migrations vides ?"
-    engine.dispose()
-
-    # 2. downgrade jusqu'au predecessor de la refonte : doit reussir
-    # sans NotImplementedError sur toutes les migrations posterieures.
-    command.downgrade(cfg, _BORNE_DOWNGRADE)
-
-    # 3. upgrade head a nouveau : doit re-creer les memes tables que
-    # le premier upgrade (idempotence du cycle post-refonte)
-    command.upgrade(cfg, "head")
-    engine = creer_engine(db_path)
-    tables_apres_re_upgrade = _noms_tables(engine)
-    assert tables_apres_re_upgrade == tables_apres_upgrade, (
-        "Tables apres re-upgrade differentes du 1er upgrade — "
-        "downgrade() incomplet ou non symetrique sur une migration "
-        "posterieure a la refonte V0.9.0-alpha."
-    )
-    engine.dispose()
+    return cfg
 
 
-def test_migration_downgrade_traverse_refonte_v090_leve_explicitement(
-    tmp_path: Path,
+def _colonnes_detaillees(engine: Engine, table: str) -> dict[str, tuple]:
+    return {
+        c["name"]: (str(c["type"]), c["nullable"], c.get("primary_key", 0))
+        for c in inspect(engine).get_columns(table)
+    }
+
+
+def _cles_etrangeres(engine: Engine, table: str) -> set[tuple]:
+    return {
+        (
+            tuple(fk["constrained_columns"]),
+            fk["referred_table"],
+            tuple(fk["referred_columns"]),
+            ((fk.get("options") or {}).get("ondelete") or "").upper(),
+        )
+        for fk in inspect(engine).get_foreign_keys(table)
+    }
+
+
+def _index(engine: Engine, table: str) -> set[tuple]:
+    return {
+        (ix["name"], tuple(ix["column_names"]), bool(ix["unique"]))
+        for ix in inspect(engine).get_indexes(table)
+    }
+
+
+def _checks(engine: Engine, table: str) -> set[str]:
+    return {c["name"] for c in inspect(engine).get_check_constraints(table)}
+
+
+def _objets_fts(engine: Engine) -> set[tuple[str, str]]:
+    with engine.connect() as conn:
+        lignes = conn.execute(
+            text(
+                "SELECT type, name FROM sqlite_master "
+                "WHERE name LIKE '%\\_fts%' ESCAPE '\\' "
+                "AND type IN ('table', 'trigger')"
+            )
+        ).all()
+    return {(t, n) for t, n in lignes}
+
+
+@pytest.mark.parametrize(
+    "aspect", [_colonnes_detaillees, _cles_etrangeres, _index, _checks]
+)
+def test_migration_et_metadata_ont_le_meme_schema(
+    engine_alembic: Engine, engine, aspect
 ) -> None:
-    """Garde-fou : downgrade jusqu'a `base` DOIT lever
-    `NotImplementedError` (refonte V0.9.0-alpha non reversible).
+    for nom in sorted(_noms_tables(engine_alembic)):
+        a, m = aspect(engine_alembic, nom), aspect(engine, nom)
+        assert a == m, f"{aspect.__name__} diverge sur {nom} : {a} != {m}"
 
-    Si quelqu'un implemente un jour la downgrade() de la refonte
-    (en V2+ ?), ce test echoue et signale qu'il faut mettre a jour
-    `_BORNE_DOWNGRADE` au-dessus.
-    """
-    db_path = tmp_path / "alembic.db"
-    cfg = Config(str(RACINE / "alembic.ini"))
-    cfg.set_main_option("script_location", str(RACINE / "alembic"))
-    cfg.set_main_option("sqlalchemy.url", f"sqlite:///{db_path.as_posix()}")
+
+def test_migration_cree_les_objets_fts(engine_alembic: Engine, engine) -> None:
+    fts = _objets_fts(engine_alembic)
+    assert {n for t, n in fts if t == "table"} >= {
+        "item_fts",
+        "fonds_fts",
+        "collection_fts",
+    }
+    assert len([n for t, n in fts if t == "trigger"]) == 9
+    assert fts == _objets_fts(engine)
+
+
+def test_une_seule_migration_de_depart() -> None:
+    versions = sorted(p.name for p in (RACINE / "alembic" / "versions").glob("*.py"))
+    assert versions == ["depart_ref4_schema_de_depart.py"]
+
+
+def test_migration_head_base_head(tmp_path: Path) -> None:
+    """La descente défait tout (base vide), la remontée refait le même
+    schéma : le `downgrade` de la migration de départ est complet."""
+    db_path = tmp_path / "cycle.db"
+    cfg = _config_alembic(db_path)
+    command.upgrade(cfg, "head")
+    engine = creer_engine(db_path)
+    tables = _noms_tables(engine)
+    fts = _objets_fts(engine)
+    engine.dispose()
+
+    command.downgrade(cfg, "base")
+    engine = creer_engine(db_path)
+    assert _noms_tables(engine) == set()
+    assert _objets_fts(engine) == set()
+    engine.dispose()
 
     command.upgrade(cfg, "head")
-    with pytest.raises(NotImplementedError, match="refonte V0.9.0-alpha"):
-        command.downgrade(cfg, "base")
+    engine = creer_engine(db_path)
+    assert _noms_tables(engine) == tables
+    assert _objets_fts(engine) == fts
+    engine.dispose()

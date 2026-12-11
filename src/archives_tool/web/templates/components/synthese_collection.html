@@ -42,9 +42,8 @@
          0. Identifiants (V0.9.6) — DOI Nakala de la collection
          elle-même, édition en ligne (`_url_champ`, défini par
          collection_lecture.html).
-         Toujours affichés (même quand vides) pour permettre l'ajout
-         hors page Modifier — sauf en lecture seule où l'on masque
-         le DOI parent vide pour ne pas montrer un champ inerte.
+         Toujours affiché (même vide) pour permettre l'ajout hors
+         page Modifier.
          ----------------------------------------------------------- #}
       {% set _editable = not est_lecture_seule() %}
       <div style="padding-top:8px;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 18px;font-size:12px;">
@@ -52,12 +51,6 @@
           <span style="color:#9ca3af;">DOI Nakala</span>
           {% call zone_editable("doi_nakala", _url_champ, styles="font-family:ui-monospace,monospace;font-size:11px;color:var(--state-info);") %}{{ affichage("doi_nakala", synthese.doi_nakala) }}{% endcall %}
         </span>
-        {% if synthese.doi_collection_nakala_parent or _editable %}
-        <span style="display:inline-flex;align-items:baseline;gap:4px;">
-          <span style="color:#9ca3af;">DOI parent</span>
-          {% call zone_editable("doi_collection_nakala_parent", _url_champ, styles="font-family:ui-monospace,monospace;font-size:11px;color:var(--state-info);") %}{{ affichage("doi_collection_nakala_parent", synthese.doi_collection_nakala_parent) }}{% endcall %}
-        </span>
-        {% endif %}
       </div>
 
       {# -----------------------------------------------------------

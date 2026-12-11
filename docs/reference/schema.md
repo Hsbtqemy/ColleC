@@ -210,15 +210,15 @@ connaît pas cette notion. Chaque fonds porte exactement une
 | `description_interne` | TEXT | | Notes équipe, conventions de chantier. |
 | `personnalite_associee` | VARCHAR(255) | | Personne/mouvement/institution autour de qui s'organise le fonds. |
 | `responsable_archives` | VARCHAR(255) | | Personne ou institution responsable de la constitution. |
-| `editeur` | VARCHAR(255) | | Champs périodique : présents si le fonds ressemble à une revue. |
-| `lieu_edition` | VARCHAR(255) | | |
-| `periodicite` | VARCHAR(64) | | |
-| `issn` | VARCHAR(32) | | |
-| `date_debut` | VARCHAR(64) | | EDTF tolérant. |
+| `date_debut` | VARCHAR(64) | | Période du fonds, EDTF tolérant. |
 | `date_fin` | VARCHAR(64) | | |
 | `cree_le` / `cree_par` / `modifie_le` / `modifie_par` / `version` | TracabiliteMixin | | |
 
 **Index :** `cote`, `titre`.
+
+L'éditeur, le lieu, la périodicité et l'ISSN d'une publication vivent
+sur l'item, pas sur le fonds : un fonds de presse contient plusieurs
+titres (retirés en REF-4, `structure-projet.md` § 3).
 
 **Cascade :** supprimer un fonds supprime ses items et sa collection
 miroir ; les collections libres rattachées passent à transversales
@@ -239,23 +239,20 @@ un thème, un export Nakala. Distingué du fonds par
 | `titre` | VARCHAR(500) | NOT NULL | |
 | `type_collection` | VARCHAR(20) | NOT NULL, DEFAULT `libre` | `miroir` ou `libre` (cf. `TypeCollection`). |
 | `fonds_id` | INTEGER | FK → `fonds.id` ON DELETE SET NULL | NULL pour une collection libre transversale. |
+| `parent_id` | INTEGER | FK → `collection.id` ON DELETE RESTRICT | Collection parente, facultative (REF-4). Même fonds, sans cycle, jamais la miroir. |
 | `phase` | VARCHAR(20) | NOT NULL, DEFAULT `catalogage` | |
 | `description` / `description_publique` / `description_interne` | TEXT | | |
 | `personnalite_associee` / `responsable_archives` | VARCHAR(255) | | |
-| `editeur` / `lieu_edition` / `periodicite` / `issn` | varchars | | Champs périodique conservés (si la collection ressemble à une revue, par exemple une miroir d'un fonds-revue). |
-| `date_debut` / `date_fin` | VARCHAR(50) | | |
 | `doi_nakala` | TEXT | UNIQUE | DOI de la collection sur Nakala. |
-| `doi_collection_nakala_parent` | VARCHAR(128) | | Rattachement à une collection Nakala parente (sans contrainte d'unicité). |
-| `metadonnees` / `notes_internes` | JSON / TEXT | | |
 | `profil_import_id` | INTEGER | FK → `profil_import.id` | |
 | `cree_le` / `cree_par` / `modifie_le` / `modifie_par` / `version` | TracabiliteMixin | | |
 
 **Index :**
 - `(fonds_id, cote)` UNIQUE : cote unique par fonds.
-- `cote`, `titre`, `fonds_id`, `doi_nakala`.
+- `cote`, `titre`, `fonds_id`, `parent_id`, `doi_nakala`.
 
-**CHECK constraint :** `(type_collection = 'libre') OR (fonds_id IS NOT NULL)` —
-une miroir doit toujours pointer vers son fonds.
+**CHECK :** `(type_collection = 'libre') OR (fonds_id IS NOT NULL)` —
+une miroir doit toujours pointer vers son fonds ; `parent_id <> id`.
 
 #### Invariants
 
@@ -268,6 +265,8 @@ une miroir doit toujours pointer vers son fonds.
 7. Un item peut être retiré manuellement de sa miroir sans être supprimé du fonds.
 8. Suppression d'un Fonds : items + miroir supprimés, libres rattachées passent transversales.
 9. Une cote de fonds peut coïncider avec la cote d'une collection libre (cas de la miroir).
+10. Une collection LIBRE a au plus un parent (`parent_id`), du même fonds ou transversal comme elle, sans cycle ; la miroir n'est ni parent ni enfant. Seule l'appartenance directe d'un item est enregistrée ; celle aux ancêtres se calcule (REF-4, service `collections.definir_parent`).
+11. Une collection qui a des sous-collections ne se supprime pas et ne change pas de fonds.
 
 ---
 

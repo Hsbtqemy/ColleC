@@ -12,8 +12,41 @@ from sqlalchemy import Engine, create_engine, event, text
 from sqlalchemy.orm import Session, sessionmaker
 
 
+class BaseAnterieureRefondation(RuntimeError):
+    """La base a été créée avant la migration de départ de la refondation
+    (REF-4) : son schéma ne se migre pas."""
+
+    def __init__(self) -> None:
+        super().__init__(
+            "Cette base a été créée avant la refondation (REF-4) : son schéma "
+            "ne se migre pas. La mettre de côté (la renommer) et en créer une "
+            "neuve : `uv run alembic upgrade head` pour une base vide, puis "
+            "re-rapatrier les fonds depuis Nakala ; `archives-tool demo init` "
+            "pour la base de démonstration."
+        )
+
+
+def verifier_schema(dbapi_connection) -> None:  # noqa: ANN001
+    """Lève `BaseAnterieureRefondation` si la base date d'avant REF-4.
+
+    Signe distinctif : une table `collection` sans `parent_id` (toutes les
+    bases d'avant, qu'elles viennent d'Alembic ou de `create_all`). Une
+    base vide, ou en cours de création, passe.
+    """
+    cursor = dbapi_connection.cursor()
+    try:
+        colonnes = {
+            ligne[1] for ligne in cursor.execute("PRAGMA table_info(collection)")
+        }
+    finally:
+        cursor.close()
+    if colonnes and "parent_id" not in colonnes:
+        raise BaseAnterieureRefondation()
+
+
 def configurer_sqlite(engine: Engine) -> None:
-    """Active WAL, FK, et réglages perf sur chaque connexion SQLite.
+    """Active WAL, FK, et réglages perf sur chaque connexion SQLite, et
+    refuse une base d'avant la refondation (`verifier_schema`).
 
     Note : si la base est un jour mise sur partage réseau, repasser en
     mode journal DELETE (plus fiable sur SMB/NFS).
@@ -21,6 +54,12 @@ def configurer_sqlite(engine: Engine) -> None:
 
     @event.listens_for(engine, "connect")
     def _set_pragmas(dbapi_connection, connection_record):  # noqa: ANN001
+        try:
+            verifier_schema(dbapi_connection)
+        except BaseAnterieureRefondation:
+            # Ne pas laisser le fichier ouvert (verrou sous Windows).
+            dbapi_connection.close()
+            raise
         cursor = dbapi_connection.cursor()
         cursor.execute("PRAGMA journal_mode=WAL")
         cursor.execute("PRAGMA synchronous=NORMAL")
@@ -105,10 +144,10 @@ def obtenir_session(chemin_db: Path | str | None = None) -> Iterator[Session]:
 
 #: SQL des 3 tables virtuelles FTS5 + triggers de synchro. Centralisé
 #: ici pour pouvoir être réutilisé par `assurer_tables_fts()`
-#: (startup app + tests qui partent de zéro via `Base.metadata.create_all`)
-#: et par la migration Alembic `m1q2r3s4t5u6_fts5_recherche`. Source
-#: de vérité unique — si on change le schéma FTS, modifier ici ET
-#: ajouter une migration de migration.
+#: (startup app + tests qui partent de zéro via `Base.metadata.create_all`).
+#: La migration de départ `depart_ref4` en porte une copie figée — si on
+#: change le schéma FTS, modifier ici ET ajouter une migration ;
+#: tests/test_migration.py compare les deux.
 _SQL_TABLES_FTS: list[str] = [
     # Mode "standard" (pas de content=) : FTS5 stocke l'index ET le
     # texte original. Permet `snippet()` qui surligne les matchs
@@ -141,11 +180,12 @@ _SQL_TABLES_FTS: list[str] = [
 
 
 #: SQL des triggers FTS5 — synchronisent l'index avec la table source
-#: (pattern external content). Source de vérité unique réimportée
-#: par `assurer_tables_fts()` et par la migration Alembic
-#: `m1q2r3s4t5u6_fts5_recherche`. Le dossier `alembic/` ne peut pas
-#: contenir d'imports applicatifs (conflit nom avec la lib alembic
-#: installée — l'import `from alembic.helpers` résout vers la lib).
+#: (pattern external content). Réimporté par `assurer_tables_fts()` et
+#: par `alembic/helpers.py` (`create_fts_triggers`, pour une migration
+#: qui reconstruit une table) ; copie figée dans la migration de départ.
+#: Le dossier `alembic/` ne peut pas contenir d'imports applicatifs
+#: (conflit nom avec la lib alembic installée — l'import
+#: `from alembic.helpers` résout vers la lib).
 _SQL_TRIGGERS_FTS: list[str] = [
     # item_fts — pattern DELETE+INSERT classique (mode FTS5 standard,
     # pas external content). COALESCE pour ne pas planter sur les
@@ -233,8 +273,7 @@ _SQL_TRIGGERS_FTS: list[str] = [
 
 #: SQL de peuplement initial des tables FTS depuis les tables source.
 #: Source unique réutilisée par `reindexer_fts()` (réindex manuel
-#: d'une base existante) et par la migration `m1q2r3s4t5u6_fts5_recherche`
-#: (peuplement à l'upgrade). Cohérent avec les triggers
+#: d'une base existante). Cohérent avec les triggers
 #: `_SQL_TRIGGERS_FTS` qui font la même chose en INSERT/UPDATE.
 _SQL_PEUPLEMENT_FTS: list[str] = [
     """

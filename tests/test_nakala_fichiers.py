@@ -1707,7 +1707,7 @@ def test_pousser_backfill_incomplet_message_liste_les_fichiers(
     msg = str(exc_info.value)
     assert "A.jpg" in msg
     assert "sha1_nakala" in msg
-    assert "backfill" in msg.lower()
+    assert "re-rapatrier" in msg.lower()
 
 
 def test_pousser_derive_detection_signalee_dans_rapport(

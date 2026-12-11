@@ -1,15 +1,14 @@
 ---
 chantier: REF-3
-statut: interrompu
+statut: livré
 ---
 
 # REF-3 — htmx 4 sur toute l'interface
 
-**Arrêté sur** — règles du § 5 (`49bcb80`, 11 décembre) : plus aucun script ni
-`on…=` dans les gabarits (`formulaires.js`, `visionneuse_pdf.js`), tri en lien au
-clavier, garde anti-CSRF (`X-ColleC-Requete` ou `Sec-Fetch-Site: same-origin`),
-11 pages chargées sous CSP stricte pour les scripts. Suite 2202, e2e 30/30. Restent
-les deux arbitrages.
+**Arrêté sur** — relecture du lot 4 (`aec292c`, 11 décembre) : ligatures dans la clé
+dérivée, URL `javascript:` refusées par le garde-fou ; après les règles du § 5
+(`49bcb80`). Les deux arbitrages sont tranchés : pas de morph, Annotorious renvoyé à
+TRA-1. Chantier clos.
 
 ## Reste
 
@@ -41,9 +40,10 @@ les deux arbitrages.
 - [x] Un test charge les pages sous une CSP stricte sans violation dans la console
 
 ### Arbitrages
-- [ ] Vérifier que le morph de htmx 4 conserve le focus là où on s'en sert, ou
-  décider de ne pas s'en servir
-- [ ] Trancher Annotorious 2.7 ou 3 avant d'investir dans l'annotation
+- [x] Vérifier que le morph de htmx 4 conserve le focus là où on s'en sert, ou
+  décider de ne pas s'en servir — décidé : pas de morph (aucun usage)
+- [x] Trancher Annotorious 2.7 ou 3 avant d'investir dans l'annotation — renvoyé à
+  TRA-1, qui porte la case
 
 ## Contexte
 
@@ -66,3 +66,10 @@ Trouvé en route (corrigé dans `1ec5997`) : la whitelist d'édition des collect
 listait 8 colonnes que `FormulaireCollection` ne porte pas (éditeur, ISSN, dates…) ;
 un POST y répondait 500. Elles restent en base sans être éditables nulle part dans
 l'interface : à trancher si l'on veut les exposer (formulaire + synthèse).
+
+Clôture (11 décembre) : aucun gabarit ni module n'utilise le morph ; les échanges
+restent des `innerHTML` / `outerHTML`, dont le focus est rendu explicitement. Le jour
+où un échange voudrait garder l'état d'un formulaire, le morph se réessaie avec un
+test de focus en navigateur. Annotorious 2.7 ou 3 se tranche dans TRA-1, où
+l'annotation est cadrée (case « Annotorious 2.7 ou 3 est tranché avant d'étendre les
+zones »).

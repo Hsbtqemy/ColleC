@@ -5,11 +5,11 @@ statut: interrompu
 
 # REF-3 — htmx 4 sur toute l'interface
 
-**Arrêté sur** — édition en ligne rendue serveur pour item, collection et fonds,
-`inline_edit.js` supprimé, ouverture au clavier (`1ec5997`) ; écouteurs HTMX
-regroupés dans `evenements_htmx.js` (`76e9cad`), 10 décembre. Suite 2186, e2e 14/14.
-Prochain lot : règles du § 5 (`href` + `hx-push-url`, tri au clavier, scripts et
-`on…=` en ligne, anti-CSRF).
+**Arrêté sur** — règles du § 5 (`49bcb80`, 11 décembre) : plus aucun script ni
+`on…=` dans les gabarits (`formulaires.js`, `visionneuse_pdf.js`), tri en lien au
+clavier, garde anti-CSRF (`X-ColleC-Requete` ou `Sec-Fetch-Site: same-origin`),
+11 pages chargées sous CSP stricte pour les scripts. Suite 2202, e2e 30/30. Restent
+les deux arbitrages.
 
 ## Reste
 
@@ -28,17 +28,17 @@ Prochain lot : règles du § 5 (`href` + `hx-push-url`, tri au clavier, scripts 
   sur item, collection et fonds
 
 ### Règles du § 5
-- [ ] Chaque `hx-get` de navigation garde un `href` réel et `hx-push-url`
-- [ ] Les en-têtes de tri reçoivent le focus clavier et s'activent à Entrée
-- [ ] Aucun `<script>` en ligne ni gestionnaire `on…=` dans les gabarits
-- [ ] Un en-tête anti-CSRF est posé par `hx-headers` sur le `<body>` et vérifié côté
+- [x] Chaque `hx-get` de navigation garde un `href` réel et `hx-push-url`
+- [x] Les en-têtes de tri reçoivent le focus clavier et s'activent à Entrée
+- [x] Aucun `<script>` en ligne ni gestionnaire `on…=` dans les gabarits
+- [x] Un en-tête anti-CSRF est posé par `hx-headers` sur le `<body>` et vérifié côté
   serveur pour toute écriture
 
 ### Tests en navigateur
 - [x] Des tests Playwright (marqueur `e2e`, exclus par défaut) rejouent le scénario
   de l'essai : Entrée, Échap, clic ailleurs, Annuler, état, date, conflit, tri,
   panneau Colonnes, liseuse ; plus clavier seul, collection, fonds, refus 422
-- [ ] Un test charge les pages sous une CSP stricte sans violation dans la console
+- [x] Un test charge les pages sous une CSP stricte sans violation dans la console
 
 ### Arbitrages
 - [ ] Vérifier que le morph de htmx 4 conserve le focus là où on s'en sert, ou
@@ -54,6 +54,13 @@ navigateur l'a vu. Repartir de la branche de l'essai plutôt que de refaire.
 Les tests en navigateur sont vérifiés par mutation : remettre `htmx:afterSwap` dans
 le panneau Colonnes fait échouer son test ; retirer l'ouverture à Entrée ou le retour
 du focus fait échouer le test clavier.
+
+Lot 4 (`49bcb80`) : la vérification « toute écriture » ne peut pas reposer sur le
+seul en-tête, car un `<form method=post>` classique ne pose aucun en-tête. Règle reprise
+de BéDéditeur (SEC-2) : l'en-tête OU `Sec-Fetch-Site: same-origin`. La CSP des tests
+est stricte pour les scripts ; elle permet encore `style-src 'unsafe-inline'` tant que
+REF-5 n'a pas retiré les styles en ligne (et le `<style>` de la visionneuse PDF).
+Vérifié par mutation : un script remis en ligne fait échouer le test CSP.
 
 Trouvé en route (corrigé dans `1ec5997`) : la whitelist d'édition des collections
 listait 8 colonnes que `FormulaireCollection` ne porte pas (éditeur, ISSN, dates…) ;

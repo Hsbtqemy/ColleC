@@ -103,7 +103,10 @@ def page_recherche(
     )
     from archives_tool.models import Collection, Fonds
 
-    types_valides: set[TypeEntite] = {"item", "fonds", "collection"}
+    # Tuple et non set : l'ordre des cases « Types » doit rester stable
+    # d'un démarrage à l'autre.
+    tous_types: tuple[TypeEntite, ...] = ("item", "fonds", "collection")
+    types_valides: set[TypeEntite] = set(tous_types)
     types_filtres: set[TypeEntite] | None = None
     if types is not None:
         types_filtres = {t for t in types if t in types_valides} or None
@@ -166,7 +169,7 @@ def page_recherche(
             fonds_scope=fonds_scope,
             collection_scope=collection_scope,
             types_filtres=types_filtres or set(),
-            tous_types=list(types_valides),
+            tous_types=list(tous_types),
             filtres=filtres,
             options_filtres=options_filtres,
             etats_disponibles=list(EtatCatalogage),

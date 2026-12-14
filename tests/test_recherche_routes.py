@@ -54,6 +54,20 @@ def test_route_recherche_sans_query_rend_page_vide(client_demo: TestClient) -> N
     assert "Mot, cote, expression" in response.text
 
 
+def test_route_recherche_cases_types_dans_un_ordre_fixe(
+    client_demo: TestClient,
+) -> None:
+    """Les cases « Types » suivent toujours l'ordre Items, Fonds,
+    Collections. Elles venaient d'un `set`, dont l'ordre change d'un
+    processus à l'autre (hachage des chaînes randomisé)."""
+    texte = client_demo.get("/recherche").text
+    positions = [
+        texte.index(f'name="types" value="{t}"')
+        for t in ("item", "fonds", "collection")
+    ]
+    assert positions == sorted(positions)
+
+
 def test_route_recherche_avec_query_renvoie_resultats(
     client_demo: TestClient,
 ) -> None:

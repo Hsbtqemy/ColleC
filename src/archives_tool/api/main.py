@@ -1,8 +1,9 @@
 """Application FastAPI : montage des routes et des fichiers statiques.
 
 Routers enregistrés :
-- `dashboard` : tableau de bord, pages fonds / collection / item, et
-  les opérations sur les CollaborateurFonds (V0.9.0).
+- `accueil`, `fonds`, `collections`, `items` : tableau de bord,
+  recherche, et les pages de chaque ressource (lecture, modification,
+  suppression ; collaborateurs côté fonds). Montés dans cet ordre.
 - `preferences` : panneau de configuration des colonnes du tableau d'items.
 - `derives` : sert les vignettes / aperçus locaux sous `/derives/<racine>/<chemin>`
   pour la visionneuse OpenSeadragon de la page item.
@@ -53,16 +54,19 @@ from archives_tool.api.middleware import (
     middleware_lecture_seule,
 )
 from archives_tool.api.routes import (
+    accueil,
     annotations,
     champs,
+    collections,
     controle_web,
-    dashboard,
     derives,
     etat_rapide,
     etiquettes,
+    fonds,
     import_assistant,
     inline_edit,
     item_historique,
+    items,
     journal_web,
     nakala_web,
     preferences,
@@ -135,7 +139,10 @@ def favicon() -> Response:
     return Response(status_code=204)
 
 
-app.include_router(dashboard.router)
+app.include_router(accueil.router)
+app.include_router(fonds.router)
+app.include_router(collections.router)
+app.include_router(items.router)
 app.include_router(champs.router)
 app.include_router(vocabulaires.router)
 app.include_router(preferences.router)

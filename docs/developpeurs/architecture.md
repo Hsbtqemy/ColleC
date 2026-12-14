@@ -39,7 +39,7 @@ ColleC suit une architecture en couches classique :
 ```
 src/archives_tool/
 ├── api/
-│   ├── routes/         # FastAPI routes web
+│   ├── routes/         # FastAPI routes web, par ressource (accueil, fonds, collections, items, …)
 │   ├── services/       # Logique métier (fonds, collections, items, dashboard, _erreurs, …)
 │   ├── deps.py         # Sessions, racines, identité
 │   └── templating.py   # Jinja2 + filtres

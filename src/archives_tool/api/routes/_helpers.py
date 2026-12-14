@@ -81,3 +81,21 @@ def charger_session_import_ou_404(db: Session, session_id: int) -> SessionImport
         return lire_session(db, session_id)
     except SessionImportIntrouvable as e:
         raise HTTPException(status_code=404, detail=str(e)) from e
+
+
+def annee_int_ou_none(v: str | None) -> int | None:
+    """Coerce une valeur de champ annee (chaine ou None) en `int | None`.
+
+    Le drawer Filtrer envoie `annee_de=&annee_a=` quand les inputs sont
+    vides, et l'utilisateur peut taper n'importe quoi. On accepte
+    silencieusement et on retombe sur None pour tout ce qui n'est pas
+    un entier dans [1000, 2100] — coherent avec la philosophie de
+    validation silencieuse des filtres collection.
+    """
+    if v is None or v.strip() == "":
+        return None
+    try:
+        n = int(v.strip())
+    except ValueError:
+        return None
+    return n if 1000 <= n <= 2100 else None

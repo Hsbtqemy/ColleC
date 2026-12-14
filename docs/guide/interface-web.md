@@ -34,9 +34,10 @@ src/archives_tool/
 ├── api/
 │   ├── main.py          # app FastAPI, mounts, filtres Jinja
 │   ├── deps.py          # session DB, utilisateur courant, racines
-│   ├── routes/          # un fichier par groupe de routes
-│   │   ├── dashboard.py
-│   │   └── derives.py
+│   ├── routes/          # un fichier par ressource ou fonction
+│   │   ├── accueil.py   # tableau de bord, recherche
+│   │   ├── fonds.py, collections.py, items.py
+│   │   └── derives.py, nakala_web.py, …
 │   └── services/        # logique métier pure (testable sans HTTP)
 │       └── dashboard.py
 └── web/

@@ -34,7 +34,7 @@ from archives_tool.api.services.fonds import (
     lire_fonds_par_cote,
     supprimer_fonds,
 )
-from archives_tool.api.services.dashboard import (
+from archives_tool.api.services.pages.collection import (
     FiltresCollection,
     OptionsFiltresCollection,
     parser_filtres_collection,

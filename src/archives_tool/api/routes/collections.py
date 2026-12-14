@@ -39,7 +39,7 @@ from archives_tool.api.routes._helpers import (
     contexte_base as _contexte_base,
     annee_int_ou_none as _annee_int_ou_none,
 )
-from archives_tool.api.services.dashboard import (
+from archives_tool.api.services.pages.collection import (
     composer_options_filtres,
     composer_page_collection,
     composer_synthese_collection,

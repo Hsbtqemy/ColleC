@@ -16,9 +16,7 @@ from archives_tool.api.routes._helpers import (
     contexte_base as _contexte_base,
     annee_int_ou_none as _annee_int_ou_none,
 )
-from archives_tool.api.services.dashboard import (
-    composer_dashboard,
-)
+from archives_tool.api.services.pages.accueil import composer_dashboard
 from archives_tool.api.services.fonds import (
     lister_fonds,
 )

@@ -14,7 +14,9 @@ src/archives_tool/api/services/
 ├── collections.py
 ├── items.py
 ├── collaborateurs_fonds.py
-├── dashboard.py           # Composeurs pour pages web/CLI
+├── pages/                 # Composeurs des pages en lecture (web et CLI) :
+│                          #   accueil, fonds, collection, item, fiche_item,
+│                          #   synthese, champs_editables, _commun
 ├── preferences.py         # PreferencesAffichage
 ├── sources_image.py       # Résolution IIIF Nakala / aperçu local
 ├── tri.py                 # Listage[T] générique (tri + pagination)

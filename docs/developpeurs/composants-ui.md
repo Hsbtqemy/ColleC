@@ -123,7 +123,7 @@ l'existant.
 ## Ajouter une nouvelle page
 
 1. **Service** : fonction de composition dans
-   `api/services/dashboard.py` (ou un nouveau fichier de service)
+   `api/services/pages/` (un module par page)
    qui retourne une dataclass de contexte.
 2. **Route** : nouvelle route dans `api/routes/`. Le rôle de la
    route est de récupérer la session, appeler le composeur,

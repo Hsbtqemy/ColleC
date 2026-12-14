@@ -29,11 +29,9 @@ from archives_tool.affichage.formatters import (
     temps_relatif,
 )
 from archives_tool.api.services._erreurs import chaine_ou_none
-from archives_tool.api.services.dashboard import (
-    CollectionDetail,
-    FondsDetail,
-    ItemDetail,
-)
+from archives_tool.api.services.pages.collection import CollectionDetail
+from archives_tool.api.services.pages.fonds import FondsDetail
+from archives_tool.api.services.pages.item import ItemDetail
 from archives_tool.api.services.fonds import FondsResume
 from archives_tool.models import Collection, Fichier
 

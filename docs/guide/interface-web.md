@@ -39,7 +39,7 @@ src/archives_tool/
 │   │   ├── fonds.py, collections.py, items.py
 │   │   └── derives.py, nakala_web.py, …
 │   └── services/        # logique métier pure (testable sans HTTP)
-│       └── dashboard.py
+│       └── pages/       # composition des pages en lecture
 └── web/
     ├── templates/       # Jinja2 (base, components, dashboard)
     └── static/

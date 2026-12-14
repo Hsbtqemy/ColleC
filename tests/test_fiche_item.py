@@ -9,7 +9,7 @@ import pytest
 from sqlalchemy import select
 from sqlalchemy.orm.attributes import flag_modified
 
-from archives_tool.api.services.dashboard import (
+from archives_tool.api.services.pages.fiche_item import (
     _META_FICHIER_TECHNIQUES,
     _meta_documentaires,
     _resumer_technique_fichiers,
@@ -337,7 +337,7 @@ def test_meta_fichier_techniques_couvre_urls_nakala() -> None:
 
 
 def test_nom_moderateur_extrait_un_nom_lisible() -> None:
-    from archives_tool.api.services.dashboard import _nom_moderateur
+    from archives_tool.api.services.pages.fiche_item import _nom_moderateur
 
     assert _nom_moderateur({"username": "mnakala", "fullName": "M. Modérateur"}) == (
         "M. Modérateur"
@@ -378,7 +378,7 @@ def _db_avec_depot_nakala(
 
 
 def test_moderation_nakala_aucun_doi_renvoie_none(tmp_path: Path) -> None:
-    from archives_tool.api.services.dashboard import _moderation_nakala
+    from archives_tool.api.services.pages.fiche_item import _moderation_nakala
     from archives_tool.models import Item
 
     eng = _db_avec_depot_nakala(tmp_path, None)
@@ -391,7 +391,7 @@ def test_moderation_nakala_aucun_doi_renvoie_none(tmp_path: Path) -> None:
 
 
 def test_moderation_nakala_doi_sans_cache_renvoie_none(tmp_path: Path) -> None:
-    from archives_tool.api.services.dashboard import _moderation_nakala
+    from archives_tool.api.services.pages.fiche_item import _moderation_nakala
     from archives_tool.models import Item
 
     eng = _db_avec_depot_nakala(tmp_path, None)  # pas de RessourceExterne
@@ -402,7 +402,7 @@ def test_moderation_nakala_doi_sans_cache_renvoie_none(tmp_path: Path) -> None:
 
 
 def test_moderation_nakala_publie_sans_trace_renvoie_none(tmp_path: Path) -> None:
-    from archives_tool.api.services.dashboard import _moderation_nakala
+    from archives_tool.api.services.pages.fiche_item import _moderation_nakala
     from archives_tool.models import Item
 
     eng = _db_avec_depot_nakala(tmp_path, {"status": "published"})
@@ -413,7 +413,7 @@ def test_moderation_nakala_publie_sans_trace_renvoie_none(tmp_path: Path) -> Non
 
 
 def test_moderation_nakala_statut_modere(tmp_path: Path) -> None:
-    from archives_tool.api.services.dashboard import _moderation_nakala
+    from archives_tool.api.services.pages.fiche_item import _moderation_nakala
     from archives_tool.models import Item
 
     brut = {
@@ -434,7 +434,7 @@ def test_moderation_nakala_statut_modere(tmp_path: Path) -> None:
 
 def test_moderation_nakala_trace_historique_apres_revert(tmp_path: Path) -> None:
     """Statut revenu à `published` mais lastModerator persiste (trace)."""
-    from archives_tool.api.services.dashboard import _moderation_nakala
+    from archives_tool.api.services.pages.fiche_item import _moderation_nakala
     from archives_tool.models import Item
 
     brut = {

@@ -23,18 +23,22 @@ from archives_tool.api.services.collections import (
     FormulaireCollection,
     creer_collection_libre,
 )
-from archives_tool.api.services.dashboard import (
+from archives_tool.api.services.pages.accueil import (
     ActiviteRecente,
-    CollectionDetail,
     DashboardResume,
     DashboardStats,
-    FiltresCollection,
-    FondsDetail,
-    OptionsFiltresCollection,
     composer_dashboard,
+)
+from archives_tool.api.services.pages.collection import (
+    CollectionDetail,
+    FiltresCollection,
+    OptionsFiltresCollection,
     composer_page_collection,
-    composer_page_fonds,
     parser_filtres_collection,
+)
+from archives_tool.api.services.pages.fonds import (
+    FondsDetail,
+    composer_page_fonds,
 )
 from archives_tool.api.services.fonds import FormulaireFonds, creer_fonds
 from archives_tool.api.services.items import FormulaireItem, creer_item
@@ -376,7 +380,7 @@ def test_avancement_jalons_fonds_vide_signale_vide(session_neuve: Session) -> No
 
 def test_avancement_jalons_pourcentage_borne(session_neuve: Session) -> None:
     """`pourcentage(jalon)` ∈ [0, 100], 0.0 si planifies=0."""
-    from archives_tool.api.services.dashboard import AvancementJalons
+    from archives_tool.api.services.pages.fonds import AvancementJalons
 
     vide = AvancementJalons(planifies=0, numerises=0, verifies=0, valides=0)
     assert vide.pourcentage(0) == 0.0
@@ -803,7 +807,7 @@ def test_composer_page_item_charge_metadonnees_par_section(
     session_demo: Session,
 ) -> None:
     """ItemDetail expose 4 sections de métadonnées prêtes à l'affichage."""
-    from archives_tool.api.services.dashboard import composer_page_item
+    from archives_tool.api.services.pages.item import composer_page_item
 
     fonds, _ = _charger_item(session_demo, "HK", "HK-001")
     detail = composer_page_item(session_demo, "HK-001", fonds)
@@ -842,7 +846,7 @@ def test_composer_page_item_charge_metadonnees_par_section(
 def test_composer_page_item_navigation_aux_bornes(session_demo: Session) -> None:
     """Le tout premier item d'un fonds n'a pas de précédent ; le dernier
     n'a pas de suivant."""
-    from archives_tool.api.services.dashboard import composer_page_item
+    from archives_tool.api.services.pages.item import composer_page_item
 
     fonds, _ = _charger_item(session_demo, "HK", "HK-001")
     # Premier item (cote la plus basse)
@@ -866,7 +870,7 @@ def test_composer_page_item_navigation_aux_bornes(session_demo: Session) -> None
 
 def test_composer_page_item_source_image_pre_resolue(session_demo: Session) -> None:
     """Chaque FichierResume porte sa SourceImage pré-calculée."""
-    from archives_tool.api.services.dashboard import composer_page_item
+    from archives_tool.api.services.pages.item import composer_page_item
 
     fonds, _ = _charger_item(session_demo, "HK", "HK-001")
     detail = composer_page_item(session_demo, "HK-001", fonds)
@@ -883,7 +887,7 @@ def test_composer_page_item_n_emet_pas_plus_de_8_requetes(
     """Garde-fou : la composition d'une page item reste sous 8
     requêtes SQL (item + fonds + fichiers + collections + champs perso
     + précédent + suivant + petits)."""
-    from archives_tool.api.services.dashboard import composer_page_item
+    from archives_tool.api.services.pages.item import composer_page_item
 
     fonds, _ = _charger_item(session_demo, "HK", "HK-001")
     queries: list[str] = []
@@ -912,9 +916,7 @@ def test_composer_page_item_n_emet_pas_plus_de_8_requetes(
 def test_metadonnees_par_section_doi_type_uri(session_demo: Session) -> None:
     """Le DOI est typé `uri` pour permettre au template de le rendre
     en lien cliquable via la macro `lien_doi`."""
-    from archives_tool.api.services.dashboard import (
-        composer_metadonnees_par_section,
-    )
+    from archives_tool.api.services.pages.item import composer_metadonnees_par_section
 
     fonds, _ = _charger_item(session_demo, "HK", "HK-001")
     item = session_demo.scalar(
@@ -932,9 +934,7 @@ def test_metadonnees_par_section_champs_perso_dedupliques(
 ) -> None:
     """Si plusieurs ChampPersonnalise partagent la même `cle`, la
     déduplication garde le premier (par ordre)."""
-    from archives_tool.api.services.dashboard import (
-        composer_metadonnees_par_section,
-    )
+    from archives_tool.api.services.pages.item import composer_metadonnees_par_section
     from archives_tool.models import ChampPersonnalise
 
     fonds, _ = _charger_item(session_demo, "HK", "HK-001")
@@ -966,9 +966,7 @@ def test_metadonnees_par_section_champs_perso_dedupliques(
 
 def test_metadonnees_par_section_liste_rendue_csv(session_demo: Session) -> None:
     """Une métadonnée multi-valeurs (list) est rendue en CSV."""
-    from archives_tool.api.services.dashboard import (
-        composer_metadonnees_par_section,
-    )
+    from archives_tool.api.services.pages.item import composer_metadonnees_par_section
     from archives_tool.models import ChampPersonnalise
 
     fonds, _ = _charger_item(session_demo, "HK", "HK-001")
@@ -1000,9 +998,7 @@ def test_metadonnees_par_section_clefs_libres_sans_champ_perso(
     « Champs personnalisés ». Sans ce fallback, tout le travail
     descriptif d'un import Nakala restait silencieusement invisible
     sur la page item."""
-    from archives_tool.api.services.dashboard import (
-        composer_metadonnees_par_section,
-    )
+    from archives_tool.api.services.pages.item import composer_metadonnees_par_section
 
     fonds, _ = _charger_item(session_demo, "HK", "HK-001")
     item = session_demo.scalar(
@@ -1034,9 +1030,7 @@ def test_metadonnees_par_section_champs_perso_prime_sur_libre(
     formel ET présente dans `item.metadonnees`, on garde la version
     formelle (libellé canonique de la collection, type_donnee). Pas
     de doublon en section Champs personnalisés."""
-    from archives_tool.api.services.dashboard import (
-        composer_metadonnees_par_section,
-    )
+    from archives_tool.api.services.pages.item import composer_metadonnees_par_section
     from archives_tool.models import ChampPersonnalise
 
     fonds, _ = _charger_item(session_demo, "HK", "HK-001")
@@ -1070,9 +1064,7 @@ def test_metadonnees_par_section_ordre_formels_avant_libres(
     D'abord les `ChampPersonnalise` formels (selon leur `ordre`
     déclaré), puis les clés libres de `item.metadonnees` triées
     alphabétiquement — sans entrelacement."""
-    from archives_tool.api.services.dashboard import (
-        composer_metadonnees_par_section,
-    )
+    from archives_tool.api.services.pages.item import composer_metadonnees_par_section
     from archives_tool.models import ChampPersonnalise
 
     fonds, _ = _charger_item(session_demo, "HK", "HK-001")
@@ -1117,9 +1109,7 @@ def test_metadonnees_par_section_clef_libre_ne_shadow_pas_identification(
     silencieusement filtrée — sinon page item aurait une ligne
     « Titre » vide en Identification et une autre en Champs
     personnalisés, doublon trompeur."""
-    from archives_tool.api.services.dashboard import (
-        composer_metadonnees_par_section,
-    )
+    from archives_tool.api.services.pages.item import composer_metadonnees_par_section
 
     fonds, _ = _charger_item(session_demo, "HK", "HK-001")
     item = session_demo.scalar(
@@ -1142,7 +1132,7 @@ def test_url_telechargement_externe_fichier_local_est_none() -> None:
     """Un Fichier avec chemin local : pas d'URL externe — le caller
     (template visionneuse) utilise la route locale qui sert le binaire
     depuis la racine configurée."""
-    from archives_tool.api.services.dashboard import _url_telechargement_externe
+    from archives_tool.api.services.pages.item import _url_telechargement_externe
     from archives_tool.models import Fichier
 
     f = Fichier(
@@ -1160,7 +1150,7 @@ def test_url_telechargement_externe_reconstruit_data_depuis_iiif_nakala() -> Non
     """Un Fichier Nakala-only avec `iiif_url_nakala` Nakala : on
     reconstruit `/data/<doi>/<sha>` pour le bouton Télécharger
     (l'info.json contient le manifest IIIF, pas le binaire)."""
-    from archives_tool.api.services.dashboard import _url_telechargement_externe
+    from archives_tool.api.services.pages.item import _url_telechargement_externe
     from archives_tool.models import Fichier
 
     f = Fichier(
@@ -1178,7 +1168,7 @@ def test_url_telechargement_externe_non_image_garde_data_url() -> None:
     """Un Fichier Nakala-only non-image : `iiif_url_nakala` contient
     déjà `/data/<doi>/<sha>` brut (la garde extension a évité la
     normalisation à l'import). On le retourne tel quel."""
-    from archives_tool.api.services.dashboard import _url_telechargement_externe
+    from archives_tool.api.services.pages.item import _url_telechargement_externe
     from archives_tool.models import Fichier
 
     f = Fichier(
@@ -1196,7 +1186,7 @@ def test_url_telechargement_externe_fallback_metadonnees_data_url() -> None:
     """Si pas d'iiif_url_nakala mais `metadonnees.data_url` existe
     (cas exotique : un Fichier qui aurait perdu son URL primaire
     mais conservé la trace dans le JSON libre), on fallback dessus."""
-    from archives_tool.api.services.dashboard import _url_telechargement_externe
+    from archives_tool.api.services.pages.item import _url_telechargement_externe
     from archives_tool.models import Fichier
 
     # On contourne le CHECK SQL en passant par un objet ORM non
@@ -1220,7 +1210,7 @@ def test_url_telechargement_externe_propagee_dans_fichier_resume(
     un `FichierResume.url_telechargement_externe` correctement rempli
     via `_resume_fichier`. Le template Jinja peut alors poser le bon
     href de téléchargement dans le fallback OSD."""
-    from archives_tool.api.services.dashboard import _resume_fichier
+    from archives_tool.api.services.pages.item import _resume_fichier
     from archives_tool.models import Fichier
 
     # Pas besoin de persister — _resume_fichier travaille sur l'objet
@@ -1244,7 +1234,7 @@ def test_url_telechargement_externe_url_non_nakala_gardee_telle_quelle() -> None
     """Si `iiif_url_nakala` pointe ailleurs que Nakala (cas rare :
     URL externe arbitraire utilisée comme source IIIF), on la garde
     telle quelle — au moins l'utilisateur a un lien fonctionnel."""
-    from archives_tool.api.services.dashboard import _url_telechargement_externe
+    from archives_tool.api.services.pages.item import _url_telechargement_externe
     from archives_tool.models import Fichier
 
     f = Fichier(
@@ -1264,7 +1254,7 @@ def test_libelle_depuis_cle_acronymes_majuscules(session_demo: Session) -> None:
     `DOI collection` (plutôt que `Doi collection` du `capitalize`
     naïf). Les autres mots gardent leur capitalisation normale
     (1er = majuscule, reste = lowercase)."""
-    from archives_tool.api.services.dashboard import _libelle_depuis_cle
+    from archives_tool.api.services.pages._commun import _libelle_depuis_cle
 
     assert _libelle_depuis_cle("doi") == "DOI"
     assert _libelle_depuis_cle("doi_collection") == "DOI collection"
@@ -1283,9 +1273,7 @@ def test_metadonnees_par_section_url_libre_type_uri(
     rendra en lien cliquable via `lien_doi`. Cas typique sur PF :
     `metadonnees.data_url` (si pas mappée explicitement) est utile
     en lien plutôt qu'en texte brut."""
-    from archives_tool.api.services.dashboard import (
-        composer_metadonnees_par_section,
-    )
+    from archives_tool.api.services.pages.item import composer_metadonnees_par_section
 
     fonds, _ = _charger_item(session_demo, "HK", "HK-001")
     item = session_demo.scalar(
@@ -1310,9 +1298,7 @@ def test_metadonnees_par_section_dict_rendu_a_plat(
     `typologie` produites par les décompositions de l'importer) sont
     rendues en `clef: valeur, clef: valeur` plutôt qu'en repr Python
     (`{'fonds': 'PF', ...}`) — beaucoup plus lisible à l'écran."""
-    from archives_tool.api.services.dashboard import (
-        composer_metadonnees_par_section,
-    )
+    from archives_tool.api.services.pages.item import composer_metadonnees_par_section
 
     fonds, _ = _charger_item(session_demo, "HK", "HK-001")
     item = session_demo.scalar(

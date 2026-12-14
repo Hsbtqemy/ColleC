@@ -73,7 +73,7 @@ L'**API publique** documentée pour usage notebook se limite aux :
 
 - **Services métier** sous `archives_tool.api.services.` :
   - `fonds`, `collections`, `items`, `collaborateurs_fonds`
-  - `dashboard` (composer_dashboard, composer_page_fonds, etc.)
+  - `pages.*` (composer_dashboard, composer_page_fonds, etc.)
   - `recherche` (rechercher, Scope)
   - `tri` (Listage, OptionsFiltres*)
 - **Exporters** sous `archives_tool.exporters.` :

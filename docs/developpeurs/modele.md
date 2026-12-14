@@ -104,7 +104,7 @@ Fonds (1) ──< (N) CollaborateurFonds
 ```
 
 Les relations sont chargées en *eager loading* (`selectinload`)
-dans les composeurs de pages (`api/services/dashboard.py`) pour
+dans les composeurs de pages (`api/services/pages/`) pour
 éviter le N+1 sur les routes principales.
 
 ## Migrations

@@ -197,10 +197,10 @@ def test_item_type_coar_editeur_select(base_demo: Path) -> None:
 def test_whitelist_inline_aligne_sur_cartouche(base_demo: Path) -> None:
     """Garde-fou anti-drift : chaque champ rendu éditable par le cartouche
     est accepté par la route POST (sinon : zone éditable, puis 403)."""
-    from archives_tool.api.services.dashboard import (
+    from archives_tool.api.services.pages.champs_editables import (
         CHAMPS_ITEM_EDITABLES_INLINE,
-        composer_metadonnees_par_section,
     )
+    from archives_tool.api.services.pages.item import composer_metadonnees_par_section
 
     engine = creer_engine(base_demo)
     with creer_session_factory(engine)() as s:
@@ -216,7 +216,7 @@ def test_whitelist_inline_aligne_sur_cartouche(base_demo: Path) -> None:
 def test_annee_rendue_non_editable(base_demo: Path) -> None:
     """`annee` est dérivée de `date` : présente dans le cartouche (cible
     de l'échange hors cible) mais jamais éditable."""
-    from archives_tool.api.services.dashboard import composer_metadonnees_par_section
+    from archives_tool.api.services.pages.item import composer_metadonnees_par_section
 
     resp = TestClient(app).get("/item/HK-001?fonds=HK")
     assert 'data-edit-field="annee"' in resp.text
@@ -353,7 +353,7 @@ def test_collection_tous_les_champs_whitelistes_s_enregistrent(
 ) -> None:
     """Garde-fou : un champ de la whitelist doit pouvoir s'enregistrer
     (pas de 500 si le formulaire de service ne le connaît pas)."""
-    from archives_tool.api.services.dashboard import (
+    from archives_tool.api.services.pages.champs_editables import (
         CHAMPS_COLLECTION_EDITABLES_INLINE,
     )
 
@@ -466,7 +466,9 @@ def test_fonds_champ_hors_whitelist_403(base_demo: Path) -> None:
 
 
 def test_fonds_tous_les_champs_whitelistes_s_enregistrent(base_demo: Path) -> None:
-    from archives_tool.api.services.dashboard import CHAMPS_FONDS_EDITABLES_INLINE
+    from archives_tool.api.services.pages.champs_editables import (
+        CHAMPS_FONDS_EDITABLES_INLINE,
+    )
 
     client = TestClient(app, raise_server_exceptions=False)
     for field in sorted(CHAMPS_FONDS_EDITABLES_INLINE):

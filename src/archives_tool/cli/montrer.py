@@ -23,11 +23,9 @@ from archives_tool.affichage.montrer import (
     rendu_text_fonds_liste,
     rendu_text_item_detail,
 )
-from archives_tool.api.services.dashboard import (
-    composer_page_collection,
-    composer_page_fonds,
-    composer_page_item,
-)
+from archives_tool.api.services.pages.collection import composer_page_collection
+from archives_tool.api.services.pages.fonds import composer_page_fonds
+from archives_tool.api.services.pages.item import composer_page_item
 from archives_tool.api.services.fonds import lister_fonds
 from archives_tool.api.services.items import (
     ItemIntrouvable,

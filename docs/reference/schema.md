@@ -687,7 +687,7 @@ sur le fonds homonyme s'il existe.
 collaborateur appartient bien au fonds passé dans le chemin (404
 sinon).
 
-**Services dashboard** (`services/dashboard.py`) :
+**Composeurs de pages** (`services/pages/`) :
 - `composer_dashboard(db)` : tous les fonds + transversales pour `/`.
 - `composer_page_fonds(db, cote)` : `FondsDetail` (fonds + collections
   + items récents + collaborateurs groupés par rôle).

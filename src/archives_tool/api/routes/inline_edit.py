@@ -57,10 +57,12 @@ from archives_tool.api.services.fonds import (
     modifier_fonds,
 )
 from archives_tool.api.services.conflits import ConflitVersion
-from archives_tool.api.services.dashboard import (
+from archives_tool.api.services.pages.champs_editables import (
     CHAMPS_COLLECTION_EDITABLES_INLINE,
     CHAMPS_FONDS_EDITABLES_INLINE,
     CHAMPS_ITEM_EDITABLES_INLINE,
+)
+from archives_tool.api.services.pages.item import (
     ChampMetadonnee,
     composer_metadonnees_par_section,
 )

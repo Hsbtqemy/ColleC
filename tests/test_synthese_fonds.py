@@ -8,7 +8,7 @@ from pathlib import Path
 import pytest
 from sqlalchemy import select
 
-from archives_tool.api.services.dashboard import (
+from archives_tool.api.services.pages.fonds import (
     SyntheseFonds,
     _composer_cartographie_collections,
     composer_synthese_fonds,

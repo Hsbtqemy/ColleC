@@ -26,10 +26,8 @@ from archives_tool.api.routes._helpers import (
     contexte_base as _contexte_base,
     resoudre_item_ou_404 as _resoudre_item_ou_404,
 )
-from archives_tool.api.services.dashboard import (
-    composer_fiche_item,
-    composer_page_item,
-)
+from archives_tool.api.services.pages.fiche_item import composer_fiche_item
+from archives_tool.api.services.pages.item import composer_page_item
 from archives_tool.api.services.conflits import ConflitVersion
 from archives_tool.api.services.etiquettes import (
     etiquettes_courantes_et_disponibles,

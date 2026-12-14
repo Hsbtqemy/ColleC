@@ -30,10 +30,12 @@ export default {
     ["dossier",     "pilotage/"]
   ],
 
-  // `cli.py` (4 300 lignes) est découpé en paquet depuis REF-4. Le plus gros fichier
-  // est désormais `api/services/dashboard.py` (3 500 lignes au 2026-12-14), dont le
-  // découpage est la suite de REF-4 ; la veille dit s'il grossit d'ici là.
-  veille: { fichier: "src/archives_tool/api/services/dashboard.py", seuil: 3700, jours: 90, chantier: "REF-4" },
+  // REF-4 a découpé `cli.py` (4 300 lignes) et `dashboard.py` (routes 1 900, service
+  // 3 500). Le plus gros fichier est désormais `api/services/nakala_fichiers.py`
+  // (1 467 lignes au 2026-12-14) : un seul sujet, laissé tel quel par décision de
+  // REF-4 avec quatre autres fichiers d'un peu plus de 1 000 lignes. La veille dit
+  // s'il grossit ; REF-4 est la fiche où ce choix a été fait.
+  veille: { fichier: "src/archives_tool/api/services/nakala_fichiers.py", seuil: 1600, jours: 90, chantier: "REF-4" },
 
   // `dossier` distingue un commit de cadrage d'un commit de code (une note dans docs/
   // ne dément pas un `à venir`). `sources` vide, comme dans BéDéditeur : les notes de

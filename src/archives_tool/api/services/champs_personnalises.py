@@ -423,11 +423,11 @@ def promouvoir_cle_libre_en_champ(
     - l'item n'a pas de fonds (cas pathologique ; tous les items en
       ont un en V0.9.0+).
     """
-    # Lazy import : `_libelle_depuis_cle` vit dans dashboard.py qui
-    # importe déjà champs_personnalises.PATTERN_CLE (via la closure
-    # de composer_metadonnees_par_section, lui-même lazy). Un import
+    # Lazy import : les composeurs de pages (`services/pages/`) importent
+    # déjà champs_personnalises.PATTERN_CLE (via la closure de
+    # composer_metadonnees_par_section, lui-même lazy). Un import
     # top-level créerait une boucle au chargement du module.
-    from archives_tool.api.services.dashboard import _libelle_depuis_cle
+    from archives_tool.api.services.pages._commun import _libelle_depuis_cle
 
     cle_strip = cle.strip()
     if not cle_strip:

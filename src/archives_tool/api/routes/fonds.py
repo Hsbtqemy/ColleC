@@ -29,7 +29,7 @@ from archives_tool.api.routes._helpers import (
     charger_fonds_ou_404 as _charger_fonds_ou_404,
     contexte_base as _contexte_base,
 )
-from archives_tool.api.services.dashboard import (
+from archives_tool.api.services.pages.fonds import (
     composer_synthese_fonds,
     composer_page_fonds,
 )

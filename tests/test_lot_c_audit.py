@@ -100,7 +100,7 @@ def test_supprimer_champ_avec_valeurs_existantes_les_preserve(
     ment. Ce test verrouille la sémantique."""
     from sqlalchemy.orm.attributes import flag_modified
 
-    from archives_tool.api.services.dashboard import composer_page_item
+    from archives_tool.api.services.pages.item import composer_page_item
     from archives_tool.api.services.fonds import lire_fonds_par_cote
     from archives_tool.models import Item, ItemCollection, TypeCollection
 

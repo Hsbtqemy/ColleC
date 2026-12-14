@@ -132,6 +132,15 @@ frictions F1–F4 sont traitées) et `handoff/` (le bundle de composants, devenu
 par domaine, comme BéDéditeur l'a fait (ARCH-1) : un module CLI par
 sous-commande, des routes regroupées par domaine.
 
+Fait à REF-4 (2026-12-14), par déplacement pur, la suite entière passant à
+chaque étape : `cli/` (un module par sous-commande, `nakala/` en trois),
+`api/routes/{accueil,fonds,collections,items}.py` à la place de
+`routes/dashboard.py`, et `api/services/pages/` à la place de
+`services/dashboard.py`. Cinq fichiers d'un seul sujet dépassent un peu
+1 000 lignes et restent tels quels (`nakala_fichiers`, `nakala_depot`,
+`import_web`, `items` côté services, `nakala_web` côté routes) ; la veille
+du journal suit le plus gros.
+
 ## 5. Interface : Jinja + HTMX 4, CSS simple, îlots de JavaScript
 
 **Constat.** HTMX est peu utilisé dans ColleC : 94 attributs dans 18

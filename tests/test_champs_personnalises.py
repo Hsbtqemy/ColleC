@@ -317,7 +317,7 @@ def test_composer_metadonnees_ignore_champs_deprecies(base_demo: Path) -> None:
     """Un champ déprécié ne doit pas apparaître dans la section
     formelle ; sa valeur tombe dans le fallback clé libre — la donnée
     reste affichable sur la page item."""
-    from archives_tool.api.services.dashboard import composer_page_item
+    from archives_tool.api.services.pages.item import composer_page_item
     from archives_tool.api.services.fonds import lire_fonds_par_cote
 
     cid = _miroir_id(base_demo)
@@ -572,7 +572,7 @@ def test_composer_marque_formels_non_promouvables(base_demo: Path) -> None:
     """Un ChampPersonnalise formel doit avoir `est_libre_promouvable=False`
     (le bouton « Formaliser » serait absurde — il l'est déjà). Garde-fou
     contre une régression future qui aurait set le flag par défaut à True."""
-    from archives_tool.api.services.dashboard import composer_page_item
+    from archives_tool.api.services.pages.item import composer_page_item
     from archives_tool.models import Collection, Fonds, TypeCollection
 
     engine = creer_engine(base_demo)
@@ -604,7 +604,7 @@ def test_composer_marque_formels_non_promouvables(base_demo: Path) -> None:
 def test_composer_marque_libre_promouvable_pour_slugs_valides(base_demo: Path) -> None:
     """Vérifie que `est_libre_promouvable=True` pour les clés libres
     avec slug valide, False pour les clés invalides."""
-    from archives_tool.api.services.dashboard import composer_page_item
+    from archives_tool.api.services.pages.item import composer_page_item
     from archives_tool.api.services.fonds import lire_fonds_par_cote
 
     engine = creer_engine(base_demo)
@@ -1098,7 +1098,7 @@ def test_inline_edit_champ_perso_texte_long_mappe_multiligne(base_demo: Path) ->
     type=texte_long, ce qui donne un <textarea> dans l'editeur en ligne
     au lieu d'un <input>. Sinon le user editerait une description riche
     dans une ligne unique — friction reelle vue avant V0.9.3."""
-    from archives_tool.api.services.dashboard import composer_page_item
+    from archives_tool.api.services.pages.item import composer_page_item
     from archives_tool.api.services.fonds import lire_fonds_par_cote
 
     cid = _miroir_id(base_demo)
@@ -1277,7 +1277,7 @@ def test_composer_resout_libelle_humain_depuis_vocabulaire_db(base_demo: Path) -
     """Quand un ChampPersonnalise pointe sur un vocab DB et que l'item
     porte une valeur correspondant à un code de ce vocab, le composer
     expose le libellé humain dans `valeur_affichee`."""
-    from archives_tool.api.services.dashboard import composer_page_item
+    from archives_tool.api.services.pages.item import composer_page_item
     from archives_tool.api.services.fonds import lire_fonds_par_cote
     from archives_tool.api.services.vocabulaires_db import (
         FormulaireValeur,
@@ -1326,7 +1326,7 @@ def test_composer_valeur_hors_vocab_garde_brut(base_demo: Path) -> None:
     """Si l'item porte une valeur qui n'est pas dans le vocab (legacy
     ou déprécié), `valeur_affichee` retombe sur la valeur brute. Pas
     de perte de donnée."""
-    from archives_tool.api.services.dashboard import composer_page_item
+    from archives_tool.api.services.pages.item import composer_page_item
     from archives_tool.api.services.fonds import lire_fonds_par_cote
     from archives_tool.api.services.vocabulaires_db import (
         FormulaireValeur,

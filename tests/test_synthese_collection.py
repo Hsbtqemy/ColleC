@@ -10,17 +10,19 @@ import pytest
 from sqlalchemy import select
 from sqlalchemy.orm.attributes import flag_modified
 
-from archives_tool.api.services.dashboard import (
+from archives_tool.api.services.pages.synthese import (
     BarreTemporelle,
     DistributionTemporelle,
     _agreger_item_metadonnees_quali,
-    _annee_depuis_date_edtf,
     _calculer_distribution_temporelle,
     _choisir_fichier_vignette,
     _ids_echantillonnes,
     _resoudre_libelle_langue,
-    composer_synthese_collection,
 )
+from archives_tool.api.services.items import (
+    annee_depuis_date_edtf as _annee_depuis_date_edtf,
+)
+from archives_tool.api.services.pages.collection import composer_synthese_collection
 from archives_tool.demo import peupler_base
 from archives_tool.db import creer_engine, creer_session_factory
 from archives_tool.models import (

@@ -16,7 +16,7 @@ import pytest
 import yaml
 from typer.testing import CliRunner
 
-import archives_tool.cli as cli_mod
+import archives_tool.cli._clients as clients_cli
 from archives_tool.api.services.fonds import FormulaireFonds, creer_fonds
 from archives_tool.api.services.items import FormulaireItem, creer_item
 from archives_tool.cli import app
@@ -60,12 +60,12 @@ def _make_fabrique(handler):
 
 def _patch_handler(monkeypatch: pytest.MonkeyPatch, handler) -> None:
     """Réinstalle la fabrique avec un handler custom (override de l'autouse)."""
-    monkeypatch.setattr(cli_mod, "ClientShareDocs", _make_fabrique(handler))
+    monkeypatch.setattr(clients_cli, "ClientShareDocs", _make_fabrique(handler))
 
 
 @pytest.fixture(autouse=True)
 def _patch_client(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(cli_mod, "ClientShareDocs", _make_fabrique(_handler))
+    monkeypatch.setattr(clients_cli, "ClientShareDocs", _make_fabrique(_handler))
 
 
 @pytest.fixture(autouse=True)

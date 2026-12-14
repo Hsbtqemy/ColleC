@@ -16,7 +16,8 @@ from archives_tool.api.services.fonds import (
     lire_fonds_par_cote,
 )
 from archives_tool.api.services.items import FormulaireItem, creer_item
-from archives_tool.cli import _afficher_rapport_export, app
+from archives_tool.cli import app
+from archives_tool.cli.exporter import _afficher_rapport_export
 from archives_tool.db import creer_engine, creer_session_factory
 from archives_tool.exporters.rapport import RapportExport
 from archives_tool.models import Base

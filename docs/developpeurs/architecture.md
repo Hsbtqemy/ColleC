@@ -44,7 +44,7 @@ src/archives_tool/
 │   ├── deps.py         # Sessions, racines, identité
 │   └── templating.py   # Jinja2 + filtres
 ├── affichage/          # Rendus Rich pour la CLI (montrer, controler)
-├── cli.py              # Commandes typer
+├── cli/                # Commandes typer, un module par sous-commande
 ├── config.py           # Chargement config_local.yaml
 ├── db.py               # Engine SQLite + pragmas WAL/FK
 ├── demo/               # Génération d'une base de démonstration

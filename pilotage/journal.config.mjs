@@ -11,7 +11,7 @@ export default {
   // Une aire = un préfixe de chemin ; le PREMIER qui matche l'emporte, d'où les
   // fichiers nommés avant les dossiers qui les contiennent.
   aires: [
-    ["cli",         "src/archives_tool/cli.py"],
+    ["cli",         "src/archives_tool/cli/"],
     ["front",       "src/archives_tool/web/static/"],
     ["gabarits",    "src/archives_tool/web/templates/"],
     ["routes",      "src/archives_tool/api/routes/"],
@@ -30,10 +30,10 @@ export default {
     ["dossier",     "pilotage/"]
   ],
 
-  // `cli.py` est le plus gros fichier du dépôt (4 300 lignes au 2026-12-10) et c'est
-  // là que revient le code qu'on ne sait pas où mettre. Son découpage est REF-4 ; la
-  // veille dit s'il grossit d'ici là.
-  veille: { fichier: "src/archives_tool/cli.py", seuil: 4500, jours: 90, chantier: "REF-4" },
+  // `cli.py` (4 300 lignes) est découpé en paquet depuis REF-4. Le plus gros fichier
+  // est désormais `api/services/dashboard.py` (3 500 lignes au 2026-12-14), dont le
+  // découpage est la suite de REF-4 ; la veille dit s'il grossit d'ici là.
+  veille: { fichier: "src/archives_tool/api/services/dashboard.py", seuil: 3700, jours: 90, chantier: "REF-4" },
 
   // `dossier` distingue un commit de cadrage d'un commit de code (une note dans docs/
   // ne dément pas un `à venir`). `sources` vide, comme dans BéDéditeur : les notes de

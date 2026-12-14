@@ -8,7 +8,7 @@ import pytest
 from sqlalchemy import func, select
 from typer.testing import CliRunner
 
-import archives_tool.cli as cli_mod
+import archives_tool.cli._clients as clients_cli
 from archives_tool.cli import app
 from archives_tool.db import creer_engine, creer_session_factory
 from archives_tool.models import Base, Fonds, Item
@@ -57,7 +57,7 @@ class _FakeClient:
 
 @pytest.fixture(autouse=True)
 def _mock_client(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(cli_mod, "ClientLectureNakala", _FakeClient)
+    monkeypatch.setattr(clients_cli, "ClientLectureNakala", _FakeClient)
 
 
 @pytest.fixture
@@ -214,7 +214,7 @@ def test_rafraichir_collection_applique_overwrite(
             data = [d1, _donnee("bbb2")] if page == 1 else []
             return {"data": data, "currentPage": page, "lastPage": 1}
 
-    monkeypatch.setattr(cli_mod, "ClientLectureNakala", _FakeClientModifie)
+    monkeypatch.setattr(clients_cli, "ClientLectureNakala", _FakeClientModifie)
     r = runner.invoke(
         app,
         [

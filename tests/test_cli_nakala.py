@@ -9,7 +9,7 @@ import pytest
 from sqlalchemy import func, select
 from typer.testing import CliRunner
 
-import archives_tool.cli as cli_mod
+import archives_tool.cli._clients as clients_cli
 from archives_tool.api.services.fonds import (
     FormulaireFonds,
     creer_fonds,
@@ -66,7 +66,7 @@ class _FakeClient:
 
 @pytest.fixture(autouse=True)
 def _mock_client(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(cli_mod, "ClientLectureNakala", _FakeClient)
+    monkeypatch.setattr(clients_cli, "ClientLectureNakala", _FakeClient)
 
 
 @pytest.fixture

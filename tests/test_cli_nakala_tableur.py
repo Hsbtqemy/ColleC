@@ -8,7 +8,7 @@ from pathlib import Path
 import pytest
 from typer.testing import CliRunner
 
-import archives_tool.cli as cli_mod
+import archives_tool.cli._clients as clients_cli
 from archives_tool.cli import app
 
 runner = CliRunner()
@@ -77,7 +77,7 @@ class _FakeClient:
 
 @pytest.fixture(autouse=True)
 def _mock_client(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(cli_mod, "ClientLectureNakala", _FakeClient)
+    monkeypatch.setattr(clients_cli, "ClientLectureNakala", _FakeClient)
 
 
 @pytest.fixture
@@ -205,7 +205,7 @@ def test_url_collection_normalisee_en_doi(
             vus["doi_listing"] = doi
             return super().lister_depots_collection(doi, page=page, taille=taille)
 
-    monkeypatch.setattr(cli_mod, "ClientLectureNakala", _ClientRecord)
+    monkeypatch.setattr(clients_cli, "ClientLectureNakala", _ClientRecord)
     sortie = tmp_path / "out.csv"
     r = runner.invoke(
         app,
@@ -232,7 +232,7 @@ def test_collection_introuvable_exit1(
         def lire_collection(self, doi: str) -> dict:
             raise NakalaIntrouvable(doi)
 
-    monkeypatch.setattr(cli_mod, "ClientLectureNakala", _Client404)
+    monkeypatch.setattr(clients_cli, "ClientLectureNakala", _Client404)
     r = runner.invoke(
         app, ["nakala", "exporter-tableur", _DOI, "--config", str(config_nakala)]
     )

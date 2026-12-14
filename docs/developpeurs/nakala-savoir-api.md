@@ -968,7 +968,7 @@ existe mais n'est pas (encore) exploité :
 | Journal des push fichiers | `api/services/operations_push_nakala.py` |
 | Helpers IIIF / URLs | `src/archives_tool/files/nakala.py` |
 | Routes web | `api/routes/nakala_web.py` |
-| CLI | `cli.py` (sous-app `nakala`) |
+| CLI | `cli/nakala/` (`lecture`, `depot`, `fichiers`) ; clients créés dans `cli/_clients.py` |
 
 ## 11. Mappers & forme d'écriture
 

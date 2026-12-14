@@ -9,7 +9,7 @@ import yaml
 from sqlalchemy import select
 from typer.testing import CliRunner
 
-import archives_tool.cli as cli_mod
+import archives_tool.cli._clients as clients_cli
 from archives_tool.api.services.fonds import FormulaireFonds, creer_fonds
 from archives_tool.api.services.items import FormulaireItem, creer_item
 from archives_tool.cli import app
@@ -99,8 +99,8 @@ def _mock_write_client(monkeypatch: pytest.MonkeyPatch) -> None:
     _FakeWriteClient.instances.clear()
     _FakeReadClient.metas_distantes = []
     _FakeReadClient.metas_collection = []
-    monkeypatch.setattr(cli_mod, "NakalaEcritureClient", _FakeWriteClient)
-    monkeypatch.setattr(cli_mod, "ClientLectureNakala", _FakeReadClient)
+    monkeypatch.setattr(clients_cli, "NakalaEcritureClient", _FakeWriteClient)
+    monkeypatch.setattr(clients_cli, "ClientLectureNakala", _FakeReadClient)
 
 
 @pytest.fixture

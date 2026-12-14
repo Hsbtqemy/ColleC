@@ -23,8 +23,9 @@ RACINE_GABARITS = (
     / "templates"
 )
 
-# Relevé du 2026-12-14, avant toute conversion (hors commentaires Jinja).
-PLAFOND = 1488
+# 1 488 au relevé du 2026-12-14 (hors commentaires Jinja) ; lot 2 (page de
+# lecture d'un item) : 1 377.
+PLAFOND = 1377
 
 _COMMENTAIRE_JINJA = re.compile(r"\{#.*?#\}", re.S)
 _ATTRIBUT_STYLE = re.compile(r"\bstyle=")

@@ -306,8 +306,8 @@ def test_liseuse_vignette_placeholder_couleur_pdf(
     client_demo: TestClient, db_demo_factory
 ) -> None:
     """Le placeholder de vignette du PDF est colore par categorie
-    (rouge pastel pour PDF). Avant Lot 2 polish, tous les non-images
-    avaient le meme placeholder gris peu lisible."""
+    (data-categorie, couleur dans collec.css). Avant Lot 2 polish, tous
+    les non-images avaient le meme placeholder gris peu lisible."""
     from archives_tool.models import Fichier, Item
 
     with db_demo_factory() as db:
@@ -327,8 +327,8 @@ def test_liseuse_vignette_placeholder_couleur_pdf(
     try:
         response = client_demo.get("/lire/HK/HK-001?fichier=95")
         assert response.status_code == 200
-        # Couleur de fond rouge pastel pour PDF dans le panneau vignettes
-        assert "#fee2e2" in response.text
+        # Catégorie PDF dans le panneau vignettes (couleur : collec.css)
+        assert 'data-categorie="pdf"' in response.text
         # Label PDF en majuscules
         assert ">PDF</div>" in response.text or "PDF\n" in response.text
     finally:
@@ -419,8 +419,11 @@ def test_liseuse_pdf_inclut_wasm_url_et_text_layer(
         assert response.status_code == 200
         # wasmUrl indispensable pour décoder JP2 (cas typique Nakala).
         assert 'wasmUrl: "/static/js/vendor/pdfjs/wasm/"' in MODULE_PDF
-        # Text layer : div + appel TextLayer API
-        assert "visionneuse-pdf-textlayer" in response.text
+        # Text layer : div créé par le module, styles dans collec.css,
+        # appel TextLayer API
+        assert "visionneuse-pdf-textlayer" in MODULE_PDF
+        feuille = client_demo.get("/static/css/collec.css").text
+        assert ".visionneuse-pdf-textlayer span" in feuille
         assert "new pdfjsLib.TextLayer" in MODULE_PDF
         # Worker setup
         assert "pdf.worker.min.mjs" in MODULE_PDF
@@ -458,8 +461,8 @@ def test_liseuse_dispatcher_pdf_charge_pdfjs(
         response = client_demo.get("/lire/HK/HK-001?fichier=99")
         assert response.status_code == 200
         # Marqueurs du composant visionneuse_pdf
-        assert "visionneuse-pdf" in response.text
-        assert "visionneuse-pdf-canvas" in response.text
+        assert 'class="visionneuse-pdf"' in response.text
+        assert "visionneuse-pdf-controls" in response.text
         # PDF.js est importé par le module (plus de script en ligne, REF-3).
         assert "js/visionneuse_pdf.js" in response.text
         # Le href Télécharger pointe sur Nakala data (pas la route locale)
@@ -586,10 +589,11 @@ def test_liseuse_loading_state_classe_en_chargement(
     boutons Page."""
     response = client_demo.get("/lire/HK/HK-001")
     assert response.status_code == 200
-    # CSS du loading state présent
-    assert "en-chargement" in response.text
     # Le JS qui toggle la classe est chargé
     assert "js/liseuse.js" in response.text
+    # La règle du loading state est dans la feuille de style
+    feuille = client_demo.get("/static/css/collec.css")
+    assert "#zone-visionneuse.en-chargement" in feuille.text
 
 
 def test_liseuse_bandeau_navigation_page_separee_de_item(

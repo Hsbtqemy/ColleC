@@ -10,8 +10,8 @@
 
 {% macro lien_doi(doi) -%}
 {%- if doi -%}
-<a href="https://doi.org/{{ doi }}" class="font-mono hover:underline" style="font-size:12px;color:var(--state-info);">{{ doi }}</a>
+<a href="https://doi.org/{{ doi }}" class="lien-identifiant">{{ doi }}</a>
 {%- else -%}
-<span style="font-size:13px;color:#9ca3af;">—</span>
+<span class="tiret-vide">—</span>
 {%- endif -%}
 {%- endmacro %}

@@ -3,8 +3,7 @@
      classique : le « logo » sert de bouton home persistant sur toutes
      les pages. Plus parlant que le nom de fichier `.db` qu'on avait
      précédemment ici — la base est déplacée à droite (info contextuelle). #}
-  <a href="/" class="shrink-0 text-xl font-medium hover:text-gray-600 transition-colors"
-     style="color:#1f1f1f;text-decoration:none;letter-spacing:-0.02em;"
+  <a href="/" class="entete-logo"
      title="Retour au tableau de bord">ColleC</a>
 
   {# Barre de recherche globale (Lot C V0.9.x). Submit GET → /recherche
@@ -17,9 +16,7 @@
            id="recherche-globale-input"
            placeholder="Rechercher  (/  pour focus)"
            autocomplete="off"
-           style="width:100%;padding:5px 10px;font-size:12px;
-                  border:1px solid rgba(0,0,0,0.12);border-radius:4px;
-                  background:white;color:#1f1f1f;">
+           class="recherche-globale">
   </form>
 
   {# Bloc contextuel droit : base utilisée + utilisateur + bouton mode
@@ -41,42 +38,32 @@
        Visible même en lecture seule (l'export est en lecture ; les écritures
        y sont bloquées par le middleware). #}
     <a href="/nakala"
-       class="inline-flex items-center rounded hover:bg-gray-50"
-       style="padding:4px 12px;font-size:12px;color:#374151;
-              border:1px solid rgba(0,0,0,0.10);"
+       class="bouton"
        title="Exporter / rapatrier / rafraîchir une collection Nakala">Nakala</a>
 
     {# Lien ShareDocs : page autonome de parcours / import d'un partage WebDAV.
        Visible même en lecture seule (le parcours est en lecture ; connexion
        et import y sont masqués / bloqués par le middleware). #}
     <a href="/sharedocs"
-       class="inline-flex items-center rounded hover:bg-gray-50"
-       style="padding:4px 12px;font-size:12px;color:#374151;
-              border:1px solid rgba(0,0,0,0.10);"
+       class="bouton"
        title="Parcourir / importer depuis un partage ShareDocs (WebDAV)">ShareDocs</a>
 
     {# Lien Journal : traçabilité lecture seule (suppressions, push Nakala,
        renommages). Visible même en lecture seule (page purement consultative). #}
     <a href="/journal"
-       class="inline-flex items-center rounded hover:bg-gray-50"
-       style="padding:4px 12px;font-size:12px;color:#374151;
-              border:1px solid rgba(0,0,0,0.10);"
+       class="bouton"
        title="Journal de traçabilité (suppressions, push Nakala, renommages)">Journal</a>
 
     {# Lien Contrôler : bilan de santé de la base (qa, lecture seule).
        Visible même en lecture seule (page purement consultative). #}
     <a href="/controler"
-       class="inline-flex items-center rounded hover:bg-gray-50"
-       style="padding:4px 12px;font-size:12px;color:#374151;
-              border:1px solid rgba(0,0,0,0.10);"
+       class="bouton"
        title="Contrôles de cohérence (invariants, fichiers, métadonnées)">Contrôler</a>
 
     {# Lien Étiquettes : gestion des étiquettes colorées de chantier.
        Visible en lecture seule (la page liste ; create/delete y sont masqués). #}
     <a href="/etiquettes"
-       class="inline-flex items-center rounded hover:bg-gray-50"
-       style="padding:4px 12px;font-size:12px;color:#374151;
-              border:1px solid rgba(0,0,0,0.10);"
+       class="bouton"
        title="Gérer les étiquettes colorées de chantier">Étiquettes</a>
 
     {# Menu « Importer » : entrée principale vers /import + raccourci
@@ -91,17 +78,11 @@
        route passe `mode_consultation_actif=True` qui affiche un état
        visuel distinct (« Mode consultation actif »). #}
     {% if mode_consultation_actif %}
-      <a href="/"
-         class="inline-flex items-center gap-1.5 rounded"
-         style="padding:4px 12px;font-size:12px;color:#1e40af;background:#dbeafe;
-                border:1px solid #93c5fd;">
+      <a href="/" class="bouton bouton-actif">
         <span aria-hidden="true">●</span> Mode consultation actif
       </a>
     {% elif consultation_url %}
-      <a href="{{ consultation_url }}"
-         class="inline-flex items-center gap-1.5 rounded hover:bg-gray-50"
-         style="padding:4px 12px;font-size:12px;color:#374151;
-                border:1px solid rgba(0,0,0,0.10);">
+      <a href="{{ consultation_url }}" class="bouton">
         Mode consultation
       </a>
     {% endif %}

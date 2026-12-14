@@ -19,57 +19,11 @@
 #}
 
 {% macro visionneuse_pdf(url, nom, id) -%}
-<style>
-  /* Text layer PDF.js — spans transparents au-dessus du canvas. */
-  .visionneuse-pdf-textlayer span,
-  .visionneuse-pdf-textlayer br {
-    color: transparent;
-    position: absolute;
-    white-space: pre;
-    cursor: text;
-    transform-origin: 0% 0%;
-  }
-  .visionneuse-pdf-textlayer ::selection { background: rgba(0, 100, 255, 0.35); }
-  .visionneuse-pdf-textlayer ::-moz-selection { background: rgba(0, 100, 255, 0.35); }
-
-  /* Wrapper de page : placeholder gris avec hauteur estimée
-     (réajustée au render). Centré horizontalement. */
-  .visionneuse-pdf-page {
-    position: relative;
-    margin: 0 auto 16px auto;
-    background: #fff;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
-    /* Placeholder gris en attente de render */
-    min-height: 400px;
-    width: 100%;
-    max-width: 100%;
-  }
-  .visionneuse-pdf-page[data-rendered="0"] {
-    background: #e5e7eb;
-  }
-  .visionneuse-pdf-page[data-rendered="0"]::before {
-    content: attr(data-page-num);
-    position: absolute;
-    top: 50%;
-    left: 50%;
-    transform: translate(-50%, -50%);
-    color: #9ca3af;
-    font-size: 14px;
-    font-family: monospace;
-  }
-  .visionneuse-pdf-canvas {
-    display: block;
-    width: 100%;
-    height: auto;
-  }
-</style>
-
+{# Styles : « Visionneuse PDF » dans collec.css. #}
 <div class="visionneuse-pdf"
      id="visionneuse-pdf-{{ id }}"
      data-pdf-url="{{ url }}"
-     data-pdf-nom="{{ nom }}"
-     style="width:100%;height:100%;display:flex;flex-direction:column;
-            background:#525659;border-radius:6px;overflow:hidden;">
+     data-pdf-nom="{{ nom }}">
 
   {# Barre de contrôles : navigation pages, zoom, rotation, télécharger.
      Le compteur "N / M" devient un input pour aller à une page précise.
@@ -77,81 +31,56 @@
      multiplie le scale fit-to-width par 1.2. ⤢ revient au fit-to-width
      pur (scale ×1). ⟲ tourne 90° à chaque clic (cycle 0→90→180→270).
      Re-render toutes les pages à chaque changement zoom/rotation. #}
-  <div class="visionneuse-pdf-controls"
-       style="flex:0 0 auto;display:flex;align-items:center;gap:8px;
-              padding:6px 12px;background:#3a3d40;color:#e5e7eb;
-              font-size:12px;">
+  <div class="visionneuse-pdf-controls">
     <button type="button" data-action="prev" disabled
-            style="padding:3px 8px;background:#525659;color:#e5e7eb;
-                   border:1px solid #6b7280;border-radius:3px;cursor:pointer;"
             title="Page précédente">
       ‹
     </button>
     <input type="number" data-page-input min="1" value="1"
-           style="width:48px;padding:2px 4px;text-align:center;
-                  background:#525659;color:#e5e7eb;border:1px solid #6b7280;
-                  border-radius:3px;font-variant-numeric:tabular-nums;
-                  font-size:12px;"
            title="Aller à une page (Entrée pour valider)">
-    <span data-page-total style="min-width:30px;font-variant-numeric:tabular-nums;">
+    <span data-page-total class="visionneuse-pdf-total">
       / —
     </span>
     <button type="button" data-action="next" disabled
-            style="padding:3px 8px;background:#525659;color:#e5e7eb;
-                   border:1px solid #6b7280;border-radius:3px;cursor:pointer;"
             title="Page suivante">
       ›
     </button>
-    <span style="flex:1;"></span>
+    <span class="visionneuse-pdf-espace"></span>
     <button type="button" data-action="zoom-out"
-            style="padding:3px 8px;background:#525659;color:#e5e7eb;
-                   border:1px solid #6b7280;border-radius:3px;cursor:pointer;"
             title="Dézoomer">
       −
     </button>
-    <span data-zoom-info style="min-width:48px;text-align:center;
-                                font-variant-numeric:tabular-nums;">
+    <span data-zoom-info class="visionneuse-pdf-zoom">
       100 %
     </span>
     <button type="button" data-action="zoom-in"
-            style="padding:3px 8px;background:#525659;color:#e5e7eb;
-                   border:1px solid #6b7280;border-radius:3px;cursor:pointer;"
             title="Zoomer">
       +
     </button>
     <button type="button" data-action="zoom-fit"
-            style="padding:3px 8px;background:#525659;color:#e5e7eb;
-                   border:1px solid #6b7280;border-radius:3px;cursor:pointer;"
             title="Ajuster à la largeur (zoom 100 %)">
       ⤢
     </button>
     <button type="button" data-action="rotate"
-            style="padding:3px 8px;background:#525659;color:#e5e7eb;
-                   border:1px solid #6b7280;border-radius:3px;cursor:pointer;"
             title="Tourner 90° dans le sens horaire">
       ⟲
     </button>
     {# url_safe : protege contre `iiif_url_nakala = "javascript:..."`
        qui pourrait venir d'un import malicieux. #}
     <a href="{{ url | url_safe }}" target="_blank" rel="noopener"
-       style="padding:3px 10px;background:#fff;color:#1f1f1f;
-              border-radius:3px;text-decoration:none;font-weight:500;"
+       class="visionneuse-pdf-telecharger"
        title="Télécharger le PDF">
       Télécharger
     </a>
   </div>
 
   {# Zone scrollable : les wrappers de page seront ajoutés par JS. #}
-  <div class="visionneuse-pdf-scroll"
-       style="flex:1;overflow:auto;padding:16px;">
-    <div class="visionneuse-pdf-pages-container"
-         style="max-width:100%;margin:0 auto;">
+  <div class="visionneuse-pdf-scroll">
+    <div class="visionneuse-pdf-pages-container">
     </div>
   </div>
 
-  <div class="visionneuse-pdf-erreur" hidden
-       style="flex:0 0 auto;padding:12px;background:#7f1d1d;color:#fff;
-              font-size:12px;text-align:center;">
+  <div class="visionneuse-pdf-erreur" hidden>
   </div>
 </div>
 

@@ -32,9 +32,8 @@
 
 {% macro visionneuse_consultation(fichier, cote, fonds_cote, annotations_lecture_seule=False, transcription_lecture=False) -%}
 {%- if not fichier %}
-  <div class="flex items-center justify-center h-full bg-gray-50 rounded-lg"
-       style="border:1px solid rgba(0,0,0,0.08);">
-    <p class="text-sm text-gray-500">Aucun fichier rattaché à cet item.</p>
+  <div class="visionneuse-vide">
+    <p class="visionneuse-message">Aucun fichier rattaché à cet item.</p>
   </div>
 {%- elif fichier.extension == 'pdf' %}
   {# URL : Nakala data si externe, sinon route locale. Le PDF.js minimal
@@ -51,18 +50,15 @@
      en backlog (cf. roadmap CLAUDE.md Liseuse). #}
   {%- set src_brut = fichier.url_telechargement_externe or
        ('/item/' ~ cote ~ '/fichiers/' ~ fichier.id ~ '?fonds=' ~ fonds_cote) %}
-  <div class="flex flex-col items-center justify-center h-full bg-gray-50 rounded-lg"
-       style="border:1px solid rgba(0,0,0,0.08);padding:24px;">
-    <p class="text-sm text-gray-600 text-center" style="max-width:360px;">
+  <div class="visionneuse-vide">
+    <p class="visionneuse-message">
       Aucun aperçu disponible pour ce type de fichier
       <span class="font-mono text-xs text-gray-500">.{{ fichier.extension }}</span>.
     </p>
     {# url_safe : iiif_url_nakala peut venir d'un import malicieux. #}
     <a href="{{ src_brut | url_safe }}"
        {% if fichier.url_telechargement_externe %}target="_blank" rel="noopener"{% endif %}
-       class="inline-flex items-center gap-1.5 rounded mt-3"
-       style="padding:6px 14px;font-size:13px;background:#1f1f1f;color:white;
-              border:1px solid #1f1f1f;">
+       class="bouton bouton-principal mt-3">
       Télécharger {{ fichier.nom_fichier }}
     </a>
   </div>
@@ -79,14 +75,11 @@
 {%- if transcription_lecture and fichier and fichier.description_externe %}
 <details data-transcription-lecture="{{ fichier.id }}"
          {% if fichier.extension in _EXTENSIONS_OSD %}open{% endif %}
-         style="position:absolute;bottom:8px;left:8px;z-index:9;width:300px;max-width:calc(100% - 16px);
-                background:rgba(255,255,255,0.95);backdrop-filter:blur(6px);
-                border:1px solid rgba(0,0,0,0.14);border-radius:6px;font-size:12px;color:#374151;">
-  <summary style="padding:6px 10px;cursor:pointer;list-style:none;font-size:11px;font-weight:600;
-                  letter-spacing:.02em;text-transform:uppercase;color:#6b7280;">
+         class="transcription-lecture">
+  <summary>
     Transcription du scan
   </summary>
-  <div style="padding:0 10px 10px;max-height:38vh;overflow:auto;white-space:pre-wrap;">{{ fichier.description_externe }}</div>
+  <div class="transcription-lecture-texte">{{ fichier.description_externe }}</div>
 </details>
 {%- endif %}
 {%- endmacro %}

@@ -17,11 +17,11 @@ l'existant.
 - **Pas de framework JS** au-delà : Sortable.js pour le drag-drop,
   OpenSeadragon pour la visionneuse riche (V2+, V0.9.0 utilise
   un `<img>` direct).
-- **Variables** (`:root` de `collec.css`) : `--bordure-tertiaire`,
-  `--bordure-secondaire` pour les opacités du noir ; `--state-info`,
-  `--state-warn`, `--state-ok`, `--state-err`, `--state-neutral` pour les
-  sémantiques ; `--gris-50` à `--gris-900` et quelques bleus, rouges,
-  verts pour la palette.
+- **Variables** (`:root` de `collec.css`) : l'échelle (texte, traits,
+  messages, arrondis, espacements, voir [Feuille de style](#feuille-de-style)) ;
+  `--state-info`, `--state-warn`, `--state-ok`, `--state-err`,
+  `--state-neutral` pour les points des pastilles ; `--gris-50` à
+  `--gris-900` et quelques bleus, rouges, verts pour la palette.
 - **Densités** : *aérée* (16 px de padding vertical) pour le
   dashboard et les bandeaux ; *dense* (12 px) pour les tableaux
   et cartouches.
@@ -96,6 +96,37 @@ collection, synthèses, recherche), parce qu'elles servent l'usage
 « consulter » et seront celles du site (SITE-1) ; puis la fiche et les
 pages de modification ; puis les pages d'administration (Nakala, import,
 vocabulaires, contrôle).
+
+**Échelle** (relevé du 2026-12-14 sur les `style=` et les classes,
+validée le même jour). Les variables sont dans le `:root` de
+`collec.css`. Une valeur hors échelle se range au cran le plus proche ;
+à égalité, au cran supérieur (un peu plus d'air).
+
+| Famille | Crans | Ce qui s'y range |
+|---|---|---|
+| Texte (`--texte-*`) | `mini` 11 · `secondaire` 12 · `courant` 13 · `lecture` 15 · `sous-titre` 18 · `titre` 24 px | 9–10,5 → 11 ; 12,5 → 12 ; 14 → 13 ; 16 → 15 ; 20 → 18 |
+| Rôles du texte | un contrôle (bouton, libellé, champ) est en `courant` ; un texte d'aide en `secondaire` ; un surtitre en capitales en `mini` | — |
+| Graisses | 400, 500 | 600 → 500 |
+| Gris du texte | 400 discret · 500 secondaire · 700 appuyé · 900 encre | 600 → 500 ; 800 → 900 ; `#1f1f1f` → 900 |
+| Fonds et bords gris | blanc, 50, 100 ; 200, 300 | `#fafafa` → 50 ; `#c4c4c4` → 300 |
+| Traits (`--trait-*`) | `leger` 0,06 · `trait` 0,10 · `fort` 0,16 (opacité du noir) | 0,04–0,06 ; 0,08–0,12 ; 0,14–0,20 |
+| Messages (`--erreur-*`, `--avert-*`, `--succes-*`, `--info-*`) | fond, bord, texte pour chaque ton | les 30 voisines ; une seule famille de vert (emerald) |
+| Arrondis (`--arrondi*`) | 4 · 8 px · pastille | 2–5 → 4 ; 6–11 → 8 ; points ronds en `50%` |
+| Espacements (`--espace-*`) | 2 · 4 · 6 · 8 · 12 · 16 · 20 · 24 · 32 · 48 px | 1 → 2 ; 3 → 4 ; 5 → 6 ; 10 → 12 ; 14 → 16 ; 18 → 16 ; 28 → 32 ; 36 → 32 |
+| Divers | `--police-mono` ; interlignes 1 · 1,25 · 1,5 · 1,6 ; capitales espacées de 0,04 em, titres de −0,02 em | — |
+
+Les gris sombres des visionneuses (`--visionneuse-*`) et le violet des
+fichiers vidéo restent hors échelle.
+
+**Lots faits.** Lot 2 (2026-12-14) : la page de lecture d'un item
+(`/lire/…`) et les composants qu'elle emploie — en-tête et menu
+« Importer », bandeau de la liseuse, cartouche de métadonnées, vignettes
+et panneau de fichiers, visionneuses (image, PDF, sans aperçu). Les blocs
+`<style>` de ces gabarits sont passés dans la feuille. Composants
+nouveaux : `.surtitre`, `.bouton` (et `.bouton-icone`,
+`.bouton-principal`, `.bouton-actif`), `.titre-page`, `.menu`, plus un
+groupe de classes par composant. `.btn`, plus ancien, rejoindra `.bouton`
+quand ses pages seront converties.
 
 **Question ouverte** : une valeur calculée en `style=` exige encore
 `style-src 'unsafe-inline'` sous CSP. La lever demandera de poser ces

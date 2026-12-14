@@ -8,13 +8,11 @@
 
      section(titre, info=None, default_open=True, anchor=None) (block)
      ligne(label, field=None)                             (block)
+     contenu_valeur(champ, …)                             (helper)
      valeur_mono(text)                                    (helper)
-     valeur_doi(href, text=None)                          (helper)
-     valeur_url(href)                                     (helper)
-     valeur_date_incertaine(text)                         (helper)
      valeur_non_renseigne()                               (helper)
-     liste_auteurs(valeurs)                               (helper)
-     tags_sujets(valeurs)                                 (helper)
+
+   Styles : composant « Cartouche de métadonnées » de collec.css.
 
    Édition en ligne (htmx 4, `components/zone_editable.html`) :
      - `[data-edit-field="<key>"]` sur chaque conteneur `<div>` de ligne
@@ -31,13 +29,7 @@
 {% from 'components/zone_editable.html' import zone_lecture %}
 
 {%- macro cartouche_wrapper() -%}
-<div class="cartouche-metadonnees bg-white rounded-lg overflow-hidden"
-     style="border:1px solid rgba(0,0,0,0.08);">
-  <style>
-    [data-section] details[open] .meta-chevron { transform: rotate(90deg); transition: transform .15s; }
-    [data-section] .meta-chevron { transition: transform .15s; }
-    [data-section] summary::-webkit-details-marker { display:none; }
-  </style>
+<div class="cartouche-metadonnees">
   {{ caller() }}
 </div>
 {%- endmacro %}
@@ -48,29 +40,24 @@
 {# `action_url` + `action_label` (V0.9.4) : si fournis, rend un lien
    discret dans le slot droit du header. Ex : « Champs personnalisés »
    avec lien « Gérer » vers /collection/<miroir>/champs. Le clic doit
-   se propager hors du `<summary>` sans toggler le `<details>` —
-   `event.stopPropagation()` inline pour eviter le toggle. #}
-<section class="border-t first:border-t-0" style="border-color: rgba(0,0,0,0.08);"
+   se propager hors du `<summary>` sans toggler le `<details>`. #}
+<section class="cartouche-section"
          data-section{% if anchor %} id="meta-{{ anchor }}"{% endif %}>
   <details {% if default_open %}open{% endif %}>
-    <summary class="flex items-center justify-between cursor-pointer select-none hover:bg-gray-100 transition-colors"
-             style="padding:8px 14px;background:#f9fafb;list-style:none;">
+    <summary class="cartouche-entete">
       <span class="flex items-center gap-2">
-        <svg class="meta-chevron" width="10" height="10" viewBox="0 0 10 10" aria-hidden="true">
+        <svg class="cartouche-chevron" width="10" height="10" viewBox="0 0 10 10" aria-hidden="true">
           <path d="M3 1.5 L7 5 L3 8.5" fill="none" stroke="#6b7280" stroke-width="1.4"
                 stroke-linecap="round" stroke-linejoin="round"/>
         </svg>
-        <span style="font-size:12px;font-weight:500;color:#374151;">{{ titre }}</span>
+        <span class="cartouche-titre">{{ titre }}</span>
       </span>
       <span class="flex items-center gap-2">
         {%- if info %}
-          <span style="font-size:11px;color:#9ca3af;">{{ info }}</span>
+          <span class="cartouche-info">{{ info }}</span>
         {%- endif %}
         {%- if action_url and action_label %}
-          <a href="{{ action_url }}"
-             class="hover:bg-blue-50 rounded"
-             style="font-size:11px;color:var(--state-info);padding:2px 8px;
-                    border:1px solid rgba(55,138,221,0.25);text-decoration:none;">
+          <a href="{{ action_url }}" class="cartouche-action">
             {{ action_label }}
           </a>
         {%- endif %}
@@ -90,11 +77,10 @@
    la valeur s'ouvre alors au double-clic ou au clavier
    (`components/zone_editable.html`). #}
 {% set via_htmx = field and editable and url_editer %}
-<div class="flex border-t first:border-t-0 group"
-     style="border-color: rgba(0,0,0,0.08);padding:6px 14px;font-size:13px;line-height:20px;"
+<div class="cartouche-ligne group"
      {% if field %}data-edit-field="{{ field }}"{% endif %}>
-  <div class="break-words" style="width:150px;flex:0 0 150px;color:#6b7280;padding-right:12px;">{{ label }}</div>
-  <div class="flex-1 min-w-0 break-words" style="color:#1f1f1f;" data-value
+  <div class="cartouche-libelle">{{ label }}</div>
+  <div class="cartouche-valeur" data-value
        {% if field == 'annee' %}id="valeur-annee"{% endif %}>
     {%- if via_htmx -%}
       {{ zone_lecture(url_editer, caller()) }}
@@ -129,16 +115,12 @@
   {%- if champ.est_libre_promouvable and promouvoir_url and not est_lecture_seule() -%}
     {# V0.9.4 lot 2 : promotion d'une clé libre en ChampPersonnalise
        formel sur la miroir du fonds. Idempotent. #}
-    <form method="post" action="{{ promouvoir_url }}"
-          style="flex-shrink:0;margin:0;">
+    <form method="post" action="{{ promouvoir_url }}" class="cartouche-formaliser">
       <input type="hidden" name="cle" value="{{ champ.cle }}">
       <button type="submit"
               title="Formaliser cette clé en champ personnalisé sur la miroir du fonds"
               aria-label="Formaliser la clé {{ champ.cle }} en champ personnalisé"
-              class="rounded hover:bg-blue-50"
-              style="padding:1px 8px;font-size:11px;color:var(--state-info);
-                     border:1px solid rgba(55,138,221,0.30);background:white;
-                     white-space:nowrap;">
+              class="cartouche-action">
         Formaliser
       </button>
     </form>
@@ -148,60 +130,12 @@
 
 
 {%- macro valeur_mono(text) -%}
-  <span class="font-mono" style="font-size:12px;">{{ text }}</span>
-{%- endmacro %}
-
-
-{%- macro valeur_doi(href, text=None) -%}
-  <a href="{{ href }}" class="font-mono hover:underline" style="font-size:12px;color:var(--state-info);">
-    {{ text or href }}
-  </a>
-{%- endmacro %}
-
-
-{%- macro valeur_url(href) -%}
-  <a href="{{ href }}" class="font-mono hover:underline" style="font-size:12px;color:var(--state-info);">{{ href }}</a>
-{%- endmacro %}
-
-
-{%- macro valeur_date_incertaine(text) -%}
-  <span style="font-style:italic;color:#6b7280;">{{ text }}</span>
+  <span class="valeur-mono">{{ text }}</span>
 {%- endmacro %}
 
 
 {%- macro valeur_non_renseigne() -%}
-  <span style="font-style:italic;color:#9ca3af;">non renseigné</span>
-{%- endmacro %}
-
-
-{%- macro liste_auteurs(valeurs) -%}
-<div class="space-y-1" data-multi="auteurs">
-  {%- for v in valeurs %}
-  <div class="flex items-center justify-between gap-2 group" data-entry>
-    <span>{{ v }}</span>
-    <button type="button" aria-label="Retirer"
-            class="opacity-40 group-hover:opacity-100 transition-opacity hover:text-gray-800"
-            style="font-size:14px;line-height:1;color:#9ca3af;padding:0 4px;"
-            data-action="remove">−</button>
-  </div>
-  {%- endfor %}
-  <button type="button" class="text-left hover:text-gray-800"
-          style="font-size:12px;color:#6b7280;padding-top:2px;" data-action="add">+ Ajouter</button>
-</div>
-{%- endmacro %}
-
-
-{%- macro tags_sujets(valeurs) -%}
-<div class="flex flex-wrap items-center" style="gap:4px;" data-multi="sujets">
-  {%- for v in valeurs %}
-  <span class="inline-flex items-center bg-gray-100 hover:bg-gray-200 transition-colors"
-        style="padding:1px 9px;border-radius:9999px;font-size:12px;" data-entry>{{ v }}</span>
-  {%- endfor %}
-  <button type="button" aria-label="Ajouter"
-          class="inline-flex items-center justify-center bg-white hover:bg-gray-50"
-          style="width:22px;height:22px;border-radius:9999px;font-size:12px;color:#6b7280;
-                 border:1px solid rgba(0,0,0,0.16);" data-action="add">+</button>
-</div>
+  <span class="valeur-absente">non renseigné</span>
 {%- endmacro %}
 
 
@@ -242,7 +176,7 @@
           {% endcall %}
         {% endfor %}
       {%- else %}
-        <p class="text-xs text-gray-400 italic" style="padding:8px 14px;">
+        <p class="cartouche-vide">
           Aucun champ dans cette section.
         </p>
       {%- endif %}

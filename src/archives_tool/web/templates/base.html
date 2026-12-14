@@ -17,14 +17,11 @@
      au contenu principal sans retraverser le header à chaque page. #}
   <a href="#contenu" class="skip-link">Aller au contenu</a>
   {% if est_lecture_seule() %}
-  <div role="status"
-       style="background:#fef3c7;border-bottom:1px solid #fcd34d;
-              padding:8px 24px;font-size:13px;color:#92400e;
-              text-align:center;">
+  <div role="status" class="bandeau-lecture-seule">
     <strong>Mode lecture seule.</strong>
     Les modifications sont temporairement désactivées
-    (<code style="font-family:monospace;">lecture_seule: true</code>
-    dans <code style="font-family:monospace;">config_local.yaml</code>).
+    (<code>lecture_seule: true</code>
+    dans <code>config_local.yaml</code>).
   </div>
   {% endif %}
   {# Container avec cap par défaut à 1700px. Sweet spot : sur écran

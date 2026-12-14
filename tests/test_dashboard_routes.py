@@ -1027,19 +1027,20 @@ def test_page_item_panneau_fichiers_checkbox_avant_aside(
     )
 
 
-def test_page_item_panneau_fichiers_largeur_dans_style_tag(
+def test_page_item_panneau_fichiers_largeur_dans_la_feuille(
     client_demo: TestClient,
 ) -> None:
-    """Régression : la déclaration `width: 36px` doit être dans un
-    `<style>` (pas inline) pour que `:hover` et `:checked ~` puissent
-    surcharger la spécificité.
+    """Régression : la largeur du panneau vit dans collec.css, pas en
+    style= sur l'aside, pour que `:hover` et `:checked ~` puissent la
+    surcharger.
 
     V0.9.5+ : URL dédiée `/visionneuse`."""
     response = client_demo.get("/item/HK-001/visionneuse?fonds=HK")
     assert response.status_code == 200
-    # La largeur initiale est dans la règle CSS interne, pas inline.
-    assert "aside.panneau-fichiers" in response.text
-    assert "width: 36px" in response.text
+    assert '<aside class="panneau-fichiers" data-pinned="false">' in response.text
+    feuille = client_demo.get("/static/css/collec.css").text
+    regle = feuille[feuille.index("aside.panneau-fichiers {") :]
+    assert "width: 36px;" in regle[: regle.index("}")]
 
 
 def test_page_item_collections_dans_bandeau_pas_dans_cartouche(

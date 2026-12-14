@@ -28,22 +28,20 @@
        class="hover:underline font-mono">{{ fonds.cote }}</a> ›
     <a href="/item/{{ item.cote }}?fonds={{ fonds.cote }}"
        class="hover:underline font-mono">{{ item.cote }}</a> ›
-    <span style="color:#1e40af;">Consultation</span>
+    <span class="bandeau-lire-mode">Consultation</span>
   </p>
 
   <div class="flex items-start justify-between mt-2 gap-4">
     <div class="min-w-0">
-      <div class="flex items-baseline gap-3" style="margin-bottom:2px;">
+      <div class="bandeau-lire-tete flex items-baseline gap-3">
         <span class="font-mono text-sm text-gray-500">{{ item.cote }}</span>
         {# Chip distinctif consultation — bleu profond, contraste avec
            les badges d'état (verts/oranges/etc.) de l'édition. #}
-        <span style="padding:2px 8px;font-size:11px;font-weight:500;
-                     color:#1e40af;background:#dbeafe;border-radius:9999px;
-                     letter-spacing:.02em;">
+        <span class="pastille-consultation">
           Consultation
         </span>
       </div>
-      <h1 class="text-2xl font-medium" style="line-height:1.25;">
+      <h1 class="titre-page">
         {{ item.titre or '(sans titre)' }}
       </h1>
       <p class="text-sm text-gray-500 mt-1">
@@ -65,14 +63,12 @@
              hx-swap="innerHTML"
              hx-push-url="/lire/{{ fonds.cote }}/{{ item.cote }}?fichier={{ fichier_courant_position - 1 }}"
              href="/lire/{{ fonds.cote }}/{{ item.cote }}?fichier={{ fichier_courant_position - 1 }}"
-             class="inline-flex items-center rounded hover:bg-gray-50 cursor-pointer"
-             style="padding:5px 8px;font-size:13px;color:#374151;border:1px solid rgba(0,0,0,0.10);"
+             class="bouton bouton-icone"
              title="Page précédente">
             ‹
           </a>
         {% else %}
-          <span class="inline-flex items-center rounded cursor-not-allowed"
-                style="padding:5px 8px;font-size:13px;color:#9ca3af;border:1px solid rgba(0,0,0,0.06);">
+          <span class="bouton bouton-icone" aria-disabled="true">
             ‹
           </span>
         {% endif %}
@@ -82,14 +78,12 @@
              hx-swap="innerHTML"
              hx-push-url="/lire/{{ fonds.cote }}/{{ item.cote }}?fichier={{ fichier_courant_position + 1 }}"
              href="/lire/{{ fonds.cote }}/{{ item.cote }}?fichier={{ fichier_courant_position + 1 }}"
-             class="inline-flex items-center rounded hover:bg-gray-50 cursor-pointer"
-             style="padding:5px 8px;font-size:13px;color:#374151;border:1px solid rgba(0,0,0,0.10);"
+             class="bouton bouton-icone"
              title="Page suivante">
             ›
           </a>
         {% else %}
-          <span class="inline-flex items-center rounded cursor-not-allowed"
-                style="padding:5px 8px;font-size:13px;color:#9ca3af;border:1px solid rgba(0,0,0,0.06);">
+          <span class="bouton bouton-icone" aria-disabled="true">
             ›
           </span>
         {% endif %}
@@ -101,27 +95,23 @@
         <span class="text-xs text-gray-400 mr-1">Item</span>
         {% if navigation.precedent %}
           <a href="/lire/{{ navigation.precedent.fonds_cote }}/{{ navigation.precedent.cote }}"
-             class="inline-flex items-center rounded hover:bg-gray-50"
-             style="padding:5px 8px;font-size:13px;color:#374151;border:1px solid rgba(0,0,0,0.10);"
+             class="bouton bouton-icone"
              title="{{ navigation.precedent.titre or navigation.precedent.cote }}">
             ‹
           </a>
         {% else %}
-          <span class="inline-flex items-center rounded cursor-not-allowed"
-                style="padding:5px 8px;font-size:13px;color:#9ca3af;border:1px solid rgba(0,0,0,0.06);">
+          <span class="bouton bouton-icone" aria-disabled="true">
             ‹
           </span>
         {% endif %}
         {% if navigation.suivant %}
           <a href="/lire/{{ navigation.suivant.fonds_cote }}/{{ navigation.suivant.cote }}"
-             class="inline-flex items-center rounded hover:bg-gray-50"
-             style="padding:5px 8px;font-size:13px;color:#374151;border:1px solid rgba(0,0,0,0.10);"
+             class="bouton bouton-icone"
              title="{{ navigation.suivant.titre or navigation.suivant.cote }}">
             ›
           </a>
         {% else %}
-          <span class="inline-flex items-center rounded cursor-not-allowed"
-                style="padding:5px 8px;font-size:13px;color:#9ca3af;border:1px solid rgba(0,0,0,0.06);">
+          <span class="bouton bouton-icone" aria-disabled="true">
             ›
           </span>
         {% endif %}
@@ -129,8 +119,7 @@
 
       {# Retour vers l'édition #}
       <a href="/item/{{ item.cote }}?fonds={{ fonds.cote }}"
-         class="inline-flex items-center rounded hover:bg-gray-50"
-         style="padding:5px 10px;font-size:13px;color:#374151;border:1px solid rgba(0,0,0,0.10);"
+         class="bouton"
          title="Quitter la consultation (Esc)">
         Cataloguer
       </a>

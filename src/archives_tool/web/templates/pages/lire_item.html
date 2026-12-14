@@ -27,36 +27,18 @@
 {% block title %}Consultation — {{ item.titre or item.cote }} — archives-tool{% endblock %}
 
 {% block content %}
-{# Loading state HTMX : pendant le swap, on dimme légèrement la
-   visionneuse pour signaler l'attente. HTMX ajoute la classe
-   `htmx-request` sur l'élément déclencheur (vignette ou bouton
-   Page) — on capture l'effet visuel sur la zone cible via une
-   règle CSS sur le wrapper qui contient #zone-visionneuse. #}
-<style>
-  /* Loading state HTMX : pendant un swap, on dimme la zone visionneuse
-     pour signaler l'attente. La classe `en-chargement` est posée puis retirée par
-     `liseuse.js` en début et en fin de requête (evenements_htmx.js) —
-     marche pour les deux sources (vignette panneau ET bouton Page
-     bandeau, le bandeau étant hors de .layout-liseuse donc non couvert
-     par hx-indicator hérité). Délai 60ms pour ne pas flasher sur
-     swap rapide (cache navigateur). */
-  #zone-visionneuse.en-chargement {
-    opacity: 0.55;
-    transition: opacity 80ms ease-out 60ms;
-    pointer-events: none;
-  }
-</style>
+{# Pendant un échange HTMX, `liseuse.js` pose la classe `en-chargement` sur
+   #zone-visionneuse (règle dans collec.css) : marche pour les vignettes
+   comme pour les boutons Page du bandeau, hors de .layout-liseuse. #}
 
 {{ bandeau_lire(item, fonds, detail.position_courante, detail.nb_fichiers,
                 detail.navigation, fichier_precedent_id, fichier_suivant_id) }}
 
-<div class="layout-liseuse flex gap-4"
-     style="height:calc(100vh - 240px);min-height:500px;">
+<div class="layout-liseuse">
 
   {# Gauche : cartouche métadonnées, sans `url_champ` : aucune zone
      éditable (consultation pure). #}
-  <div class="zone-meta-liseuse"
-       style="flex:0 0 280px;height:100%;overflow-y:auto;">
+  <div class="zone-meta-liseuse">
     {{ cartouche_metadonnees(detail.metadonnees_par_section, item.cote) }}
   </div>
 
@@ -68,8 +50,7 @@
      IIIF en mode lecture pure (cf. annotations-image-future.md).
      L'attribut data sur le wrapper OSD signale à `annotations_osd.js`
      qu'il doit greffer Annotorious sans handlers create/update/delete. #}
-  <div id="zone-visionneuse"
-       style="flex:1;min-width:0;height:100%;position:relative;">
+  <div id="zone-visionneuse" class="zone-visionneuse-liseuse">
     {{ visionneuse_consultation(f_courant, item.cote, fonds_cote,
                                 annotations_lecture_seule=True,
                                 transcription_lecture=True) }}
@@ -80,13 +61,9 @@
      en consultation, c'est l'élément principal de navigation. La
      macro `liste_vignettes` (partagée avec le panneau édition) rend
      juste le <ul> ; on encadre nous-mêmes avec un header compact. #}
-  <aside class="zone-vignettes-liseuse"
-         style="flex:0 0 200px;height:100%;background:#fff;
-                border:1px solid rgba(0,0,0,0.08);border-radius:6px;
-                overflow-y:auto;">
-    <div style="padding:12px 14px 6px;">
-      <h3 style="font-size:11px;font-weight:500;color:#9ca3af;
-                 letter-spacing:.04em;text-transform:uppercase;">
+  <aside class="zone-vignettes-liseuse">
+    <div class="zone-vignettes-tete">
+      <h3 class="surtitre">
         Fichiers <span class="font-tabular text-gray-700">{{ detail.fichiers|length }}</span>
       </h3>
     </div>
@@ -102,18 +79,11 @@
 
 {# Raccourcis discoverable — pied de page discret en gris pâle.
    Sert aussi de signalement que le clavier est actif. #}
-<p class="text-xs text-gray-400 mt-3"
-   style="text-align:center;letter-spacing:0.02em;">
-  <kbd style="font-family:monospace;background:#f3f4f6;padding:1px 5px;
-              border:1px solid rgba(0,0,0,0.10);border-radius:3px;
-              font-size:11px;">←</kbd>
-  <kbd style="font-family:monospace;background:#f3f4f6;padding:1px 5px;
-              border:1px solid rgba(0,0,0,0.10);border-radius:3px;
-              font-size:11px;">→</kbd>
+<p class="raccourcis">
+  <kbd>←</kbd>
+  <kbd>→</kbd>
   page ·
-  <kbd style="font-family:monospace;background:#f3f4f6;padding:1px 5px;
-              border:1px solid rgba(0,0,0,0.10);border-radius:3px;
-              font-size:11px;">Esc</kbd>
+  <kbd>Esc</kbd>
   retour catalogage
 </p>
 {% endblock %}

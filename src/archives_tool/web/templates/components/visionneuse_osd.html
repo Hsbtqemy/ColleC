@@ -24,9 +24,8 @@
 
 {% macro visionneuse_osd(fichier, cote, fonds_cote, annotations_lecture_seule=False) -%}
 {%- if not fichier %}
-  <div class="flex items-center justify-center h-full bg-gray-50 rounded-lg"
-       style="border:1px solid rgba(0,0,0,0.08);">
-    <p class="text-sm text-gray-500">Aucun fichier rattaché à cet item.</p>
+  <div class="visionneuse-vide">
+    <p class="visionneuse-message">Aucun fichier rattaché à cet item.</p>
   </div>
 {%- elif not fichier.source_image.primary %}
   {# Aucune source utilisable (chemin local + Nakala absents) — fallback
@@ -34,9 +33,8 @@
      `url_telechargement_externe` prend la priorité pour les Fichier
      Nakala-only (sinon la route locale retourne 404). #}
   {% set src_brut = fichier.url_telechargement_externe or ('/item/' ~ cote ~ '/fichiers/' ~ fichier.id ~ '?fonds=' ~ fonds_cote) %}
-  <div class="flex flex-col items-center justify-center h-full bg-gray-50 rounded-lg"
-       style="border:1px solid rgba(0,0,0,0.08);padding:24px;">
-    <p class="text-sm text-gray-600 text-center" style="max-width:360px;">
+  <div class="visionneuse-vide">
+    <p class="visionneuse-message">
       Aucun aperçu disponible pour ce fichier.
       <br>
       <span class="text-xs text-gray-500">
@@ -46,9 +44,7 @@
     </p>
     {# url_safe : iiif_url_nakala peut venir d'un import malicieux. #}
     <a href="{{ src_brut | url_safe }}"
-       class="inline-flex items-center gap-1.5 rounded mt-3"
-       style="padding:6px 14px;font-size:13px;background:#1f1f1f;color:white;
-              border:1px solid #1f1f1f;">
+       class="bouton bouton-principal mt-3">
       Télécharger {{ fichier.nom_fichier }}
     </a>
   </div>
@@ -56,7 +52,6 @@
   {% set src_brut = fichier.url_telechargement_externe or ('/item/' ~ cote ~ '/fichiers/' ~ fichier.id ~ '?fonds=' ~ fonds_cote) %}
   <div id="visionneuse-{{ fichier.id }}"
        class="visionneuse-osd"
-       style="width:100%;height:100%;background:#1a1a1a;border-radius:6px;"
        data-fichier-id="{{ fichier.id }}"
        {% if annotations_lecture_seule %}data-annotations-lecture-seule="1"{% endif %}
        data-source='{{ {

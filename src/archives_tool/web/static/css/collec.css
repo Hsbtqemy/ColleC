@@ -57,9 +57,73 @@
   --ambre-700: #b45309;
   --emeraude-50: #ecfdf5;
 
-  /* Bordures fines : 1 px, l'opacité du noir varie. */
-  --bordure-tertiaire: rgba(0, 0, 0, 0.08);
-  --bordure-secondaire: rgba(0, 0, 0, 0.16);
+  /* Traits : bordures fines, 1 px, l'opacité du noir varie. */
+  --trait-leger: rgba(0, 0, 0, 0.06);
+  --trait: rgba(0, 0, 0, 0.10);
+  --trait-fort: rgba(0, 0, 0, 0.16);
+
+  /* Échelle harmonisée (REF-5, validée le 2026-12-14). Une valeur hors
+     échelle se range au cran le plus proche ; à égalité, au cran
+     supérieur. Tableau de correspondance : composants-ui.md. */
+  --blanc: #ffffff;
+
+  /* Tailles de texte, par rôle. */
+  --texte-mini: 11px;         /* surtitres en capitales, méta minuscule */
+  --texte-secondaire: 12px;   /* aide, compteurs, méta */
+  --texte-courant: 13px;      /* contrôles, cellules, libellés */
+  --texte-lecture: 15px;      /* texte à lire, descriptions */
+  --texte-sous-titre: 18px;
+  --texte-titre: 24px;
+
+  --interligne-serre: 1;
+  --interligne-titre: 1.25;
+  --interligne: 1.5;
+  --interligne-lecture: 1.6;
+  --espacement-capitales: 0.04em;
+  --espacement-titre: -0.02em;
+  --police-mono: ui-monospace, "SF Mono", "Cascadia Code", Menlo, Consolas, monospace;
+
+  /* Messages : fond, bord, texte. */
+  --erreur-fond: #fef2f2;
+  --erreur-bord: #fecaca;
+  --erreur-texte: #991b1b;
+  --avert-fond: #fffbeb;
+  --avert-bord: #fde68a;
+  --avert-texte: #92400e;
+  --succes-fond: #ecfdf5;
+  --succes-bord: #a7f3d0;
+  --succes-texte: #065f46;
+  --info-fond: #eff6ff;
+  --info-bord: #bfdbfe;
+  --info-texte: #1e40af;
+  --lien: var(--bleu-600);
+
+  /* Catégories de fichiers sans aperçu (vignettes de substitution) : les
+     tons de message, plus un violet pour la vidéo. */
+  --violet-fond: #ede9fe;
+  --violet-texte: #5b21b6;
+
+  /* Visionneuses : fonds sombres, hors palette. */
+  --visionneuse-image: #1a1a1a;
+  --visionneuse-pdf: #525659;
+  --visionneuse-pdf-barre: #3a3d40;
+
+  /* Arrondis. */
+  --arrondi: 4px;
+  --arrondi-grand: 8px;
+  --arrondi-pastille: 999px;
+
+  /* Espacements : dix crans, nommés par leur valeur. */
+  --espace-2: 2px;
+  --espace-4: 4px;
+  --espace-6: 6px;
+  --espace-8: 8px;
+  --espace-12: 12px;
+  --espace-16: 16px;
+  --espace-20: 20px;
+  --espace-24: 24px;
+  --espace-32: 32px;
+  --espace-48: 48px;
 }
 
 /* ========================================================================
@@ -298,6 +362,15 @@ body {
   top: 0;
 }
 
+kbd {
+  font-family: var(--police-mono);
+  font-size: var(--texte-mini);
+  background: var(--gris-100);
+  padding: var(--espace-2) var(--espace-6);
+  border: 1px solid var(--trait);
+  border-radius: var(--arrondi);
+}
+
 /* ========================================================================
    Composants
 
@@ -310,7 +383,7 @@ body {
   gap: 0.375rem;
   border-radius: 0.375rem;
   border-width: 1px;
-  border-color: var(--bordure-secondaire);
+  border-color: var(--trait-fort);
   background-color: #ffffff;
   padding-left: 0.75rem;
   padding-right: 0.75rem;
@@ -680,7 +753,7 @@ body {
   border-top-width: 1px;
 }
 .border-border-tertiary {
-  border-color: var(--bordure-tertiaire);
+  border-color: var(--trait);
 }
 .border-gray-100 {
   border-color: var(--gris-100);
@@ -912,7 +985,9 @@ body {
    Composants applicatifs
 
    Après les utilitaires : à spécificité égale, ces règles l'emportent
-   (ex. .tri-colonne { color: inherit }).
+   (ex. .tri-colonne { color: inherit }). Les composants des pages
+   converties suivent, groupés par composant ; une classe nomme un rôle,
+   pas une apparence.
    ======================================================================== */
 
 .erreur-htmx {
@@ -998,6 +1073,759 @@ form[data-envoi-unique] button:disabled {
   outline: 2px solid var(--state-info);
   outline-offset: 2px;
   border-radius: 2px;
+}
+
+/* --- Surtitre : petit titre en capitales au-dessus d'un bloc --- */
+
+.surtitre {
+  font-size: var(--texte-mini);
+  font-weight: 500;
+  color: var(--gris-400);
+  letter-spacing: var(--espacement-capitales);
+  text-transform: uppercase;
+}
+
+/* --- Bouton ---
+   .bouton : bouton ou lien d'action discret, bordé.
+   .bouton-icone : bouton d'un seul signe (‹ ›).
+   .bouton-principal : action principale, fond sombre.
+   .bouton-actif : état en cours (ex. mode consultation actif).
+   aria-disabled="true" : inactif, sans survol. */
+
+.bouton {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--espace-6);
+  padding: var(--espace-6) var(--espace-12);
+  font-size: var(--texte-courant);
+  color: var(--gris-700);
+  background: transparent;
+  border: 1px solid var(--trait);
+  border-radius: var(--arrondi);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.bouton:not([aria-disabled="true"]):hover {
+  background: var(--gris-50);
+}
+
+.bouton[aria-disabled="true"] {
+  color: var(--gris-400);
+  border-color: var(--trait-leger);
+  cursor: not-allowed;
+}
+
+.bouton-icone {
+  padding: var(--espace-6) var(--espace-8);
+}
+
+.bouton-principal {
+  color: var(--blanc);
+  background: var(--gris-900);
+  border-color: var(--gris-900);
+}
+
+.bouton-actif {
+  color: var(--info-texte);
+  background: var(--info-fond);
+  border-color: var(--info-bord);
+}
+
+/* --- En-tête de page --- */
+
+.entete-logo {
+  flex-shrink: 0;
+  font-size: var(--texte-sous-titre);
+  font-weight: 500;
+  color: var(--gris-900);
+  letter-spacing: var(--espacement-titre);
+  text-decoration: none;
+}
+
+.recherche-globale {
+  width: 100%;
+  padding: var(--espace-6) var(--espace-12);
+  font-size: var(--texte-courant);
+  color: var(--gris-900);
+  background: var(--blanc);
+  border: 1px solid var(--trait);
+  border-radius: var(--arrondi);
+}
+
+.bandeau-lecture-seule {
+  padding: var(--espace-8) var(--espace-24);
+  font-size: var(--texte-courant);
+  color: var(--avert-texte);
+  text-align: center;
+  background: var(--avert-fond);
+  border-bottom: 1px solid var(--avert-bord);
+}
+
+/* --- Menu déroulant (« Importer » dans l'en-tête) --- */
+
+.menu {
+  position: relative;
+}
+
+.menu-panneau {
+  position: absolute;
+  right: 0;
+  z-index: 30;
+  min-width: 280px;
+  margin-top: var(--espace-4);
+  background: var(--blanc);
+  border: 1px solid var(--trait-fort);
+  border-radius: var(--arrondi-grand);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06);
+}
+
+.menu-entree {
+  display: flex;
+  align-items: center;
+  gap: var(--espace-8);
+  padding: var(--espace-8) var(--espace-16);
+  font-size: var(--texte-courant);
+  color: var(--gris-900);
+}
+
+a.menu-entree:hover {
+  background: var(--gris-50);
+}
+
+.menu-entree[aria-disabled="true"] {
+  color: var(--gris-400);
+  cursor: not-allowed;
+}
+
+.menu-entree .mention-bientot {
+  margin-left: auto;
+}
+
+.menu-separateur {
+  margin: 0;
+  border: 0;
+  border-top: 1px solid var(--trait);
+}
+
+/* --- Titre de page --- */
+
+.titre-page {
+  font-size: var(--texte-titre);
+  font-weight: 500;
+  line-height: var(--interligne-titre);
+}
+
+/* --- Bandeau de la liseuse (consultation d'un item) --- */
+
+.bandeau-lire-mode {
+  color: var(--info-texte);
+}
+
+.bandeau-lire-tete {
+  margin-bottom: var(--espace-2);
+}
+
+.pastille-consultation {
+  padding: var(--espace-2) var(--espace-8);
+  font-size: var(--texte-mini);
+  font-weight: 500;
+  color: var(--info-texte);
+  background: var(--info-fond);
+  border-radius: var(--arrondi-pastille);
+}
+
+/* --- Liseuse : trois colonnes (métadonnées, visionneuse, vignettes) --- */
+
+.layout-liseuse {
+  display: flex;
+  gap: var(--espace-16);
+  height: calc(100vh - 240px);
+  min-height: 500px;
+}
+
+.zone-meta-liseuse {
+  flex: 0 0 280px;
+  height: 100%;
+  overflow-y: auto;
+}
+
+.zone-visionneuse-liseuse {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+}
+
+/* Pendant un échange HTMX, la zone visionneuse s'estompe. La classe est
+   posée et retirée par liseuse.js ; le délai évite un clignotement quand
+   l'échange est rapide. */
+#zone-visionneuse.en-chargement {
+  opacity: 0.55;
+  transition: opacity 80ms ease-out 60ms;
+  pointer-events: none;
+}
+
+.zone-vignettes-liseuse {
+  flex: 0 0 200px;
+  height: 100%;
+  overflow-y: auto;
+  background: var(--blanc);
+  border: 1px solid var(--trait);
+  border-radius: var(--arrondi-grand);
+}
+
+.zone-vignettes-tete {
+  padding: var(--espace-12) var(--espace-16) var(--espace-6);
+}
+
+.raccourcis {
+  margin-top: var(--espace-12);
+  font-size: var(--texte-secondaire);
+  color: var(--gris-400);
+  text-align: center;
+}
+
+/* --- Cartouche de métadonnées --- */
+
+.cartouche-metadonnees {
+  overflow: hidden;
+  background: var(--blanc);
+  border: 1px solid var(--trait);
+  border-radius: var(--arrondi-grand);
+}
+
+.cartouche-section {
+  border-top: 1px solid var(--trait);
+}
+
+.cartouche-section:first-child {
+  border-top: 0;
+}
+
+.cartouche-entete {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--espace-8) var(--espace-16);
+  list-style: none;
+  cursor: pointer;
+  -webkit-user-select: none;
+  user-select: none;
+  background: var(--gris-50);
+}
+
+.cartouche-entete::-webkit-details-marker {
+  display: none;
+}
+
+.cartouche-chevron {
+  transition: transform 150ms;
+}
+
+details[open] > .cartouche-entete .cartouche-chevron {
+  transform: rotate(90deg);
+}
+
+.cartouche-titre {
+  font-size: var(--texte-secondaire);
+  font-weight: 500;
+  color: var(--gris-700);
+}
+
+.cartouche-info {
+  font-size: var(--texte-mini);
+  color: var(--gris-400);
+}
+
+/* Petite action dans le cartouche (« Gérer », « Formaliser »). */
+.cartouche-action {
+  padding: var(--espace-2) var(--espace-8);
+  font-size: var(--texte-mini);
+  color: var(--state-info);
+  white-space: nowrap;
+  text-decoration: none;
+  background: var(--blanc);
+  border: 1px solid var(--info-bord);
+  border-radius: var(--arrondi);
+}
+
+.cartouche-action:hover {
+  background: var(--info-fond);
+}
+
+.cartouche-formaliser {
+  flex-shrink: 0;
+}
+
+.cartouche-ligne {
+  display: flex;
+  padding: var(--espace-6) var(--espace-16);
+  font-size: var(--texte-courant);
+  line-height: 20px;
+  border-top: 1px solid var(--trait);
+}
+
+.cartouche-ligne:first-child {
+  border-top: 0;
+}
+
+.cartouche-libelle {
+  flex: 0 0 150px;
+  padding-right: var(--espace-12);
+  color: var(--gris-500);
+  overflow-wrap: break-word;
+}
+
+.cartouche-valeur {
+  flex: 1;
+  min-width: 0;
+  color: var(--gris-900);
+  overflow-wrap: break-word;
+}
+
+.cartouche-vide {
+  padding: var(--espace-8) var(--espace-16);
+  font-size: var(--texte-secondaire);
+  font-style: italic;
+  color: var(--gris-400);
+}
+
+/* --- Valeurs --- */
+
+.valeur-mono {
+  font-family: var(--police-mono);
+  font-size: var(--texte-secondaire);
+}
+
+/* Identifiant cliquable (DOI, URL). */
+.lien-identifiant {
+  font-family: var(--police-mono);
+  font-size: var(--texte-secondaire);
+  color: var(--state-info);
+}
+
+.lien-identifiant:hover {
+  text-decoration: underline;
+}
+
+.valeur-absente {
+  font-style: italic;
+  color: var(--gris-400);
+}
+
+.tiret-vide {
+  font-size: var(--texte-courant);
+  color: var(--gris-400);
+}
+
+/* --- Vignettes de fichiers --- */
+
+.vignettes-vide,
+.vignettes-manque {
+  padding: var(--espace-4) var(--espace-16);
+  font-size: var(--texte-secondaire);
+  font-style: italic;
+  color: var(--gris-400);
+}
+
+.vignettes-manque {
+  border-top: 1px dashed var(--trait);
+  border-bottom: 1px dashed var(--trait);
+}
+
+.vignette-lien {
+  display: flex;
+  align-items: center;
+  gap: var(--espace-8);
+  padding: var(--espace-6) var(--espace-16);
+}
+
+.vignette-lien:hover {
+  background: var(--gris-50);
+}
+
+/* Après le survol : le fichier affiché garde son fond. */
+.vignette-lien[aria-current="true"] {
+  background: var(--info-fond);
+}
+
+.vignette-image {
+  flex-shrink: 0;
+  width: 36px;
+  height: 48px;
+  object-fit: cover;
+  background: var(--gris-100);
+  border: 1px solid var(--trait);
+}
+
+.vignette-texte {
+  flex: 1;
+  min-width: 0;
+}
+
+.vignette-nom {
+  overflow: hidden;
+  font-size: var(--texte-secondaire);
+  color: var(--gris-700);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+[aria-current="true"] .vignette-nom {
+  font-weight: 500;
+  color: var(--gris-900);
+}
+
+.vignette-meta {
+  font-size: var(--texte-mini);
+  color: var(--gris-400);
+}
+
+/* Substitut d'aperçu pour un fichier sans image : carré coloré par
+   catégorie (data-categorie), en tons pâles pour ne pas concurrencer les
+   vraies vignettes. Deux tailles : 36 × 48 (listes), ou pleine cellule
+   (.vignette-substitut-carre, grille de la fiche). */
+.vignette-substitut {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 48px;
+  font-size: var(--texte-mini);
+  font-weight: 500;
+  color: var(--gris-400);
+  background: var(--gris-100);
+  border: 1px solid var(--trait);
+  border-radius: var(--arrondi);
+}
+
+.vignette-substitut-carre {
+  width: 100%;
+  height: 100%;
+  font-size: var(--texte-courant);
+}
+
+.vignette-substitut[data-categorie="pdf"] {
+  color: var(--erreur-texte);
+  background: var(--erreur-fond);
+}
+
+.vignette-substitut[data-categorie="donnees"] {
+  color: var(--info-texte);
+  background: var(--info-fond);
+}
+
+.vignette-substitut[data-categorie="audio"] {
+  color: var(--avert-texte);
+  background: var(--avert-fond);
+}
+
+.vignette-substitut[data-categorie="video"] {
+  color: var(--violet-texte);
+  background: var(--violet-fond);
+}
+
+.vignette-substitut[data-categorie="archive"] {
+  color: var(--gris-700);
+  background: var(--gris-200);
+}
+
+.vignette-substitut[data-categorie="texte"] {
+  color: var(--succes-texte);
+  background: var(--succes-fond);
+}
+
+/* --- Panneau de fichiers escamotable (page item) ---
+   Replié : 36 px. Survol : 240 px, après 200 ms (pas d'ouverture par
+   accident), fermeture immédiate. Épinglé (case cochée, sœur directe de
+   l'aside) : 240 px tout de suite. La largeur vit ici et non en style=,
+   sans quoi :hover et :checked ne pourraient pas la surcharger. */
+
+aside.panneau-fichiers {
+  position: relative;
+  flex: 0 0 auto;
+  width: 36px;
+  height: 100%;
+  overflow: hidden;
+  background: var(--blanc);
+  border-right: 1px solid var(--trait);
+  transition: width 200ms ease-out;
+}
+
+aside.panneau-fichiers:hover {
+  width: 240px;
+  transition-delay: 200ms;
+}
+
+#panneau-fichiers-pin:checked ~ aside.panneau-fichiers,
+aside.panneau-fichiers[data-pinned="true"] {
+  width: 240px;
+  transition-delay: 0ms;
+}
+
+aside.panneau-fichiers .panneau-fichiers-contenu {
+  height: 100%;
+  padding: var(--espace-32) 0 var(--espace-12);
+  overflow-y: auto;
+  opacity: 0;
+  transition: opacity 150ms ease-out 100ms;
+}
+
+aside.panneau-fichiers:hover .panneau-fichiers-contenu,
+#panneau-fichiers-pin:checked ~ aside.panneau-fichiers .panneau-fichiers-contenu,
+aside.panneau-fichiers[data-pinned="true"] .panneau-fichiers-contenu {
+  opacity: 1;
+}
+
+/* Le libellé vertical ne sert que replié : il s'efface à l'ouverture. */
+.panneau-fichiers-label-vertical {
+  position: absolute;
+  top: var(--espace-48);
+  left: var(--espace-8);
+  font-size: var(--texte-mini);
+  color: var(--gris-400);
+  letter-spacing: var(--espacement-capitales);
+  text-transform: uppercase;
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+  transition: opacity 100ms ease-out;
+}
+
+aside.panneau-fichiers:hover .panneau-fichiers-label-vertical,
+#panneau-fichiers-pin:checked ~ aside.panneau-fichiers .panneau-fichiers-label-vertical,
+aside.panneau-fichiers[data-pinned="true"] .panneau-fichiers-label-vertical {
+  opacity: 0;
+}
+
+.panneau-fichiers-epingle {
+  position: absolute;
+  top: var(--espace-8);
+  right: var(--espace-8);
+  z-index: 2;
+  padding: var(--espace-4);
+  color: var(--gris-500);
+  cursor: pointer;
+  border-radius: var(--arrondi);
+}
+
+.panneau-fichiers-epingle:hover {
+  background: var(--gris-100);
+}
+
+.panneau-fichiers-tete {
+  padding: 0 var(--espace-16) var(--espace-8);
+}
+
+.panneau-fichiers-pied {
+  margin-top: var(--espace-8);
+  padding: var(--espace-12) var(--espace-16);
+  border-top: 1px solid var(--trait-leger);
+}
+
+.mention-bientot {
+  font-size: var(--texte-mini);
+  font-style: italic;
+}
+
+/* --- Visionneuses --- */
+
+/* Pas d'aperçu (aucun fichier, ou type sans visionneuse). */
+.visionneuse-vide {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  padding: var(--espace-24);
+  background: var(--gris-50);
+  border: 1px solid var(--trait);
+  border-radius: var(--arrondi-grand);
+}
+
+.visionneuse-message {
+  max-width: 360px;
+  font-size: var(--texte-lecture);
+  color: var(--gris-500);
+  text-align: center;
+}
+
+.visionneuse-osd {
+  width: 100%;
+  height: 100%;
+  background: var(--visionneuse-image);
+  border-radius: var(--arrondi-grand);
+}
+
+/* Transcription flottante, en bas à gauche de la visionneuse (liseuse). */
+.transcription-lecture {
+  position: absolute;
+  bottom: var(--espace-8);
+  left: var(--espace-8);
+  z-index: 9;
+  width: 300px;
+  max-width: calc(100% - 16px);
+  font-size: var(--texte-secondaire);
+  color: var(--gris-700);
+  background: rgba(255, 255, 255, 0.95);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+  border: 1px solid var(--trait-fort);
+  border-radius: var(--arrondi-grand);
+}
+
+.transcription-lecture > summary {
+  padding: var(--espace-6) var(--espace-12);
+  font-size: var(--texte-mini);
+  font-weight: 500;
+  color: var(--gris-500);
+  letter-spacing: var(--espacement-capitales);
+  text-transform: uppercase;
+  list-style: none;
+  cursor: pointer;
+}
+
+.transcription-lecture-texte {
+  max-height: 38vh;
+  padding: 0 var(--espace-12) var(--espace-12);
+  overflow: auto;
+  white-space: pre-wrap;
+}
+
+/* Visionneuse PDF : barre de contrôles, pages en défilement continu
+   (rendues par visionneuse_pdf.js). */
+.visionneuse-pdf {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--visionneuse-pdf);
+  border-radius: var(--arrondi-grand);
+}
+
+.visionneuse-pdf-controls {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: var(--espace-8);
+  padding: var(--espace-6) var(--espace-12);
+  font-size: var(--texte-secondaire);
+  color: var(--gris-200);
+  background: var(--visionneuse-pdf-barre);
+}
+
+.visionneuse-pdf-controls button,
+.visionneuse-pdf-controls input {
+  padding: var(--espace-4) var(--espace-8);
+  color: var(--gris-200);
+  background: var(--visionneuse-pdf);
+  border: 1px solid var(--gris-500);
+  border-radius: var(--arrondi);
+}
+
+.visionneuse-pdf-controls button {
+  cursor: pointer;
+}
+
+.visionneuse-pdf-controls input {
+  width: 48px;
+  padding: var(--espace-2) var(--espace-4);
+  font-size: var(--texte-secondaire);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.visionneuse-pdf-total {
+  min-width: 30px;
+  font-variant-numeric: tabular-nums;
+}
+
+.visionneuse-pdf-zoom {
+  min-width: 48px;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.visionneuse-pdf-espace {
+  flex: 1;
+}
+
+.visionneuse-pdf-telecharger {
+  padding: var(--espace-4) var(--espace-12);
+  font-weight: 500;
+  color: var(--gris-900);
+  text-decoration: none;
+  background: var(--blanc);
+  border-radius: var(--arrondi);
+}
+
+.visionneuse-pdf-scroll {
+  flex: 1;
+  padding: var(--espace-16);
+  overflow: auto;
+}
+
+.visionneuse-pdf-pages-container {
+  max-width: 100%;
+  margin: 0 auto;
+}
+
+.visionneuse-pdf-erreur {
+  flex: 0 0 auto;
+  padding: var(--espace-12);
+  font-size: var(--texte-secondaire);
+  color: var(--blanc);
+  text-align: center;
+  background: var(--erreur-texte);
+}
+
+/* Page : gabarit gris à hauteur estimée, réajustée au rendu. */
+.visionneuse-pdf-page {
+  position: relative;
+  width: 100%;
+  max-width: 100%;
+  min-height: 400px;
+  margin: 0 auto var(--espace-16) auto;
+  background: var(--blanc);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+}
+
+.visionneuse-pdf-page[data-rendered="0"] {
+  background: var(--gris-200);
+}
+
+.visionneuse-pdf-page[data-rendered="0"]::before {
+  content: attr(data-page-num);
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  font-family: var(--police-mono);
+  font-size: var(--texte-courant);
+  color: var(--gris-400);
+}
+
+.visionneuse-pdf-canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+/* Couche texte de PDF.js : spans transparents au-dessus du canevas
+   (sélection, recherche du navigateur). */
+.visionneuse-pdf-textlayer span,
+.visionneuse-pdf-textlayer br {
+  position: absolute;
+  color: transparent;
+  white-space: pre;
+  cursor: text;
+  transform-origin: 0% 0%;
+}
+
+.visionneuse-pdf-textlayer ::selection {
+  background: rgba(0, 100, 255, 0.35);
 }
 
 /* ========================================================================

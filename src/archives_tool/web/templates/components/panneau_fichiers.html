@@ -14,9 +14,9 @@
    au caller ; l'appelant doit les insérer dans un conteneur flex
    commun (le layout 3 zones).
 
-   Toutes les déclarations CSS de largeur / transition sont placées
-   dans un `<style>` interne pour éviter qu'un `style="width:36px"`
-   inline (spécificité 1,0,0,0) n'écrase les règles `:hover` / `:checked`.
+   Les largeurs et transitions vivent dans collec.css (composant « Panneau
+   de fichiers escamotable ») : un `style="width:36px"` en ligne écraserait
+   les règles `:hover` / `:checked`.
 
    Variables :
    - fichiers : tuple[FichierResume, ...] (déjà ordonné par `ordre`).
@@ -35,42 +35,31 @@
 {# Macro placeholder de vignette pour les non-images : carré coloré
    par catégorie (Lot 2 V0.9.x). Sans cette différenciation, tous
    les non-images apparaissaient avec le même placeholder gris peu
-   lisible (« pdf » / « json » / « zip » identiques). Pastels pour
-   ne pas concurrencer les vraies vignettes images.
+   lisible (« pdf » / « json » / « zip » identiques). Couleurs par
+   catégorie (`data-categorie`) dans collec.css.
 
    `taille` : `"rect"` (défaut, 36×48 utilisé par le panneau fichiers
    à gauche) ou `"carre"` (pleine cellule, utilisé par la grille de
    vignettes de la fiche item — V0.9.5). #}
 {% macro vignette_placeholder(extension, taille='rect') -%}
   {%- set ext = (extension or '')|lower -%}
-  {%- set bg = '#f3f4f6' -%}
-  {%- set fg = '#9ca3af' -%}
+  {%- set categorie = 'autre' -%}
   {%- set label = ext|upper if ext else '?' -%}
   {%- if ext == 'pdf' -%}
-    {%- set bg = '#fee2e2' -%}{%- set fg = '#991b1b' -%}{%- set label = 'PDF' -%}
+    {%- set categorie = 'pdf' -%}
   {%- elif ext in ['json', 'xml', 'yaml', 'yml', 'toml'] -%}
-    {%- set bg = '#dbeafe' -%}{%- set fg = '#1e3a8a' -%}
+    {%- set categorie = 'donnees' -%}
   {%- elif ext in ['mp3', 'wav', 'ogg', 'flac', 'm4a', 'aac'] -%}
-    {%- set bg = '#ffedd5' -%}{%- set fg = '#9a3412' -%}
+    {%- set categorie = 'audio' -%}
   {%- elif ext in ['mp4', 'mov', 'webm', 'avi', 'mkv'] -%}
-    {%- set bg = '#ede9fe' -%}{%- set fg = '#5b21b6' -%}
+    {%- set categorie = 'video' -%}
   {%- elif ext in ['zip', 'tar', 'gz', 'rar', '7z'] -%}
-    {%- set bg = '#e5e7eb' -%}{%- set fg = '#374151' -%}
+    {%- set categorie = 'archive' -%}
   {%- elif ext in ['txt', 'md', 'csv', 'xlsx', 'xls', 'doc', 'docx'] -%}
-    {%- set bg = '#dcfce7' -%}{%- set fg = '#166534' -%}
+    {%- set categorie = 'texte' -%}
   {%- endif -%}
-  {%- if taille == 'carre' -%}
-    {%- set dim_style = 'width:100%;height:100%;' -%}
-    {%- set font_px = 14 -%}
-  {%- else -%}
-    {%- set dim_style = 'width:36px;height:48px;flex-shrink:0;' -%}
-    {%- set font_px = 9 -%}
-  {%- endif -%}
-  <div style="{{ dim_style }}background:{{ bg }};
-              border:1px solid rgba(0,0,0,0.08);border-radius:2px;
-              display:flex;align-items:center;
-              justify-content:center;font-size:{{ font_px }}px;font-weight:600;
-              color:{{ fg }};letter-spacing:0.02em;">
+  <div class="vignette-substitut{% if taille == 'carre' %} vignette-substitut-carre{% endif %}"
+       data-categorie="{{ categorie }}">
     {{ label }}
   </div>
 {%- endmacro %}
@@ -78,16 +67,14 @@
 
 {% macro liste_vignettes(fichiers, position_courante, cote, fonds_cote, mode_consultation=False, mode_visionneuse=False) -%}
 {%- if not fichiers %}
-  <p class="text-xs text-gray-400 italic" style="padding:4px 14px;">
+  <p class="vignettes-vide">
     Aucun fichier rattaché.
   </p>
 {%- else %}
   <ul>
     {% for f in fichiers %}
       {% if loop.previtem and (f.ordre - loop.previtem.ordre) > 1 %}
-        <li class="text-xs text-gray-400 italic"
-            style="padding:4px 14px;border-top:1px dashed rgba(0,0,0,0.10);
-                   border-bottom:1px dashed rgba(0,0,0,0.10);">
+        <li class="vignettes-manque">
           ⋯ manque entre {{ loop.previtem.ordre }} et {{ f.ordre }}
         </li>
       {% endif %}
@@ -103,39 +90,28 @@
            hx-swap="innerHTML"
            hx-push-url="/lire/{{ fonds_cote }}/{{ cote }}?fichier={{ loop.index }}"
            href="/lire/{{ fonds_cote }}/{{ cote }}?fichier={{ loop.index }}"
-           class="flex items-center gap-2 hover:bg-gray-50 cursor-pointer"
-           style="padding:6px 14px;
-                  {% if est_courant %}background:#f3f6fb;{% endif %}">
+           class="vignette-lien"{% if est_courant %} aria-current="true"{% endif %}>
         {%- elif mode_visionneuse %}
         {# Mode visionneuse item (/item/<cote>/visionneuse) : reste sur
            la visionneuse en navigant entre fichiers. Sinon l'utilisateur
            est ramené à la fiche notice — friction au catalogage. #}
         <a href="/item/{{ cote }}/visionneuse?fonds={{ fonds_cote }}&fichier_courant={{ loop.index }}"
-           class="flex items-center gap-2 hover:bg-gray-50"
-           style="padding:6px 14px;
-                  {% if est_courant %}background:#f3f6fb;{% endif %}">
+           class="vignette-lien"{% if est_courant %} aria-current="true"{% endif %}>
         {%- else %}
         <a href="/item/{{ cote }}?fonds={{ fonds_cote }}&fichier_courant={{ loop.index }}"
-           class="flex items-center gap-2 hover:bg-gray-50"
-           style="padding:6px 14px;
-                  {% if est_courant %}background:#f3f6fb;{% endif %}">
+           class="vignette-lien"{% if est_courant %} aria-current="true"{% endif %}>
         {%- endif %}
           {%- if f.vignette_url %}
             <img src="{{ f.vignette_url }}"
-                 alt="" loading="lazy"
-                 style="width:36px;height:48px;object-fit:cover;
-                        border:1px solid rgba(0,0,0,0.08);background:#f3f4f6;
-                        flex-shrink:0;">
+                 alt="" loading="lazy" class="vignette-image">
           {%- else %}
             {{ vignette_placeholder(f.extension) }}
           {%- endif %}
-          <div class="min-w-0 flex-1">
-            <div style="font-size:12px;color:{% if est_courant %}#1f1f1f{% else %}#374151{% endif %};
-                        font-weight:{% if est_courant %}500{% else %}400{% endif %};
-                        overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">
+          <div class="vignette-texte">
+            <div class="vignette-nom">
               {{ f.nom_fichier }}
             </div>
-            <div style="font-size:11px;color:#9ca3af;">
+            <div class="vignette-meta">
               {{ f.type_page }} · #{{ f.ordre }}
             </div>
           </div>
@@ -148,55 +124,6 @@
 
 
 {% macro panneau_fichiers(fichiers, position_courante, cote, fonds_cote, mode_visionneuse=False) -%}
-<style>
-  /* Etat collapsed (defaut) : 36 px, fermeture immediate (pas de delay). */
-  aside.panneau-fichiers {
-    position: relative;
-    flex: 0 0 auto;
-    width: 36px;
-    height: 100%;
-    background: #fff;
-    border-right: 1px solid rgba(0, 0, 0, 0.08);
-    transition: width 200ms ease-out;
-    overflow: hidden;
-  }
-  /* Etat hover : 200 ms de delay a l'ouverture (anti-ouverture accidentelle),
-     fermeture immediate quand on quitte (le delay vient uniquement de :hover). */
-  aside.panneau-fichiers:hover {
-    width: 240px;
-    transition-delay: 200ms;
-  }
-  /* Etat pinned : ouverture immediate, pas de delay. */
-  #panneau-fichiers-pin:checked ~ aside.panneau-fichiers,
-  aside.panneau-fichiers[data-pinned="true"] {
-    width: 240px;
-    transition-delay: 0ms;
-  }
-  aside.panneau-fichiers .panneau-fichiers-contenu {
-    opacity: 0;
-    transition: opacity 150ms ease-out 100ms;
-    padding: 36px 0 12px;
-    height: 100%;
-    overflow-y: auto;
-  }
-  aside.panneau-fichiers:hover .panneau-fichiers-contenu,
-  #panneau-fichiers-pin:checked ~ aside.panneau-fichiers .panneau-fichiers-contenu,
-  aside.panneau-fichiers[data-pinned="true"] .panneau-fichiers-contenu {
-    opacity: 1;
-  }
-  /* Le label vertical "Fichiers . N" n'est utile qu'en etat collapsed :
-     on le masque des que le panneau s'ouvre, sinon il duplique le <h3>
-     horizontal du contenu. */
-  aside.panneau-fichiers .panneau-fichiers-label-vertical {
-    transition: opacity 100ms ease-out;
-  }
-  aside.panneau-fichiers:hover .panneau-fichiers-label-vertical,
-  #panneau-fichiers-pin:checked ~ aside.panneau-fichiers .panneau-fichiers-label-vertical,
-  aside.panneau-fichiers[data-pinned="true"] .panneau-fichiers-label-vertical {
-    opacity: 0;
-  }
-</style>
-
 {# État épinglé gardé entre navigations (data-memoriser, formulaires.js). #}
 <input type="checkbox" id="panneau-fichiers-pin" class="hidden"
        data-memoriser="panneau-fichiers-pin">
@@ -204,8 +131,7 @@
 
   {# Toggle pin (visible quel que soit l'état) #}
   <label for="panneau-fichiers-pin"
-         class="absolute top-2 right-2 cursor-pointer hover:bg-gray-100 rounded"
-         style="z-index:2;padding:4px;color:#6b7280;"
+         class="panneau-fichiers-epingle"
          aria-label="Épingler le panneau">
     <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
       <path d="M6 2 L6 8 M6 8 L4 6 M6 8 L8 6" fill="none" stroke="currentColor"
@@ -215,33 +141,27 @@
   </label>
 
   {# État collapsed : label vertical, masque automatiquement a l'ouverture. #}
-  <div class="panneau-fichiers-label-vertical absolute top-12 left-2"
-       style="writing-mode:vertical-rl;transform:rotate(180deg);
-              font-size:11px;color:#9ca3af;letter-spacing:.05em;
-              text-transform:uppercase;">
+  <div class="panneau-fichiers-label-vertical">
     Fichiers · {{ fichiers|length }}
   </div>
 
   {# Contenu visible quand le panneau est ouvert (hover ou pinned) #}
   <div class="panneau-fichiers-contenu">
 
-    <div style="padding:0 14px 8px;">
-      <h3 style="font-size:11px;font-weight:500;color:#9ca3af;
-                 letter-spacing:.04em;text-transform:uppercase;">
+    <div class="panneau-fichiers-tete">
+      <h3 class="surtitre">
         Fichiers <span class="font-tabular text-gray-700">{{ fichiers|length }}</span>
       </h3>
     </div>
 
     {{ liste_vignettes(fichiers, position_courante, cote, fonds_cote, mode_visionneuse=mode_visionneuse) }}
 
-    <div style="padding:12px 14px;border-top:1px solid rgba(0,0,0,0.06);margin-top:8px;">
+    <div class="panneau-fichiers-pied">
       <span aria-disabled="true"
             title="Disponible dans une prochaine version"
-            class="inline-flex items-center gap-1.5 rounded cursor-not-allowed"
-            style="padding:4px 10px;font-size:12px;color:#9ca3af;
-                   background:#fff;border:1px solid rgba(0,0,0,0.08);">
+            class="bouton">
         + Ajouter des fichiers
-        <span style="font-size:10px;font-style:italic;">bientôt</span>
+        <span class="mention-bientot">bientôt</span>
       </span>
     </div>
   </div>

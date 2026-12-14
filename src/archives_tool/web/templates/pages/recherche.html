@@ -98,53 +98,45 @@
   {# Barre de recherche + filtres scope/types + filtres avancés.
      Tout dans un seul form GET pour bookmark URL friendly. #}
   <form method="get" action="/recherche"
-        class="mb-6"
-        style="background:#f9fafb;border:1px solid rgba(0,0,0,0.06);
-               border-radius:6px;padding:14px;">
+        class="recherche-formulaire mb-6">
     <div class="flex gap-2 mb-3">
       <input type="search" name="q" value="{{ q }}"
              placeholder="Mot, cote, expression…"
              autofocus
-             style="flex:1;padding:8px 12px;font-size:14px;
-                    border:1px solid rgba(0,0,0,0.15);border-radius:4px;
-                    background:white;">
-      <button type="submit"
-              class="rounded hover:bg-gray-800"
-              style="padding:8px 18px;font-size:14px;font-weight:500;
-                     color:white;background:#1f1f1f;border:none;cursor:pointer;">
+             class="champ-recherche">
+      <button type="submit" class="bouton bouton-principal">
         Rechercher
       </button>
     </div>
 
     {# Filtres : scope + types. Le scope est porté par les hidden
        inputs (préservés tel quel si déjà set par la route précédente). #}
-    <div class="flex flex-wrap items-center gap-4 mt-2"
-         style="font-size:13px;color:#374151;">
+    <div class="recherche-options">
       {% if fonds_scope %}
-        <label style="display:flex;align-items:center;gap:6px;">
+        <label class="recherche-option">
           <input type="hidden" name="fonds_id" value="{{ fonds_scope.id }}">
           <span>Limité au fonds <code class="font-mono">{{ fonds_scope.cote }}</code></span>
           <a href="{{ _query_string(omit_scope=True) }}"
-             style="color:#6b7280;text-decoration:underline;font-size:12px;"
+             class="lien-discret"
              title="Élargir la recherche à tout l'outil en conservant les filtres en cours.">
             (lever)
           </a>
         </label>
       {% elif collection_scope %}
-        <label style="display:flex;align-items:center;gap:6px;">
+        <label class="recherche-option">
           <input type="hidden" name="collection_id" value="{{ collection_scope.id }}">
           <span>Limité à la collection <code class="font-mono">{{ collection_scope.cote }}</code></span>
           <a href="{{ _query_string(omit_scope=True) }}"
-             style="color:#6b7280;text-decoration:underline;font-size:12px;"
+             class="lien-discret"
              title="Élargir la recherche à tout l'outil en conservant les filtres en cours.">
             (lever)
           </a>
         </label>
       {% endif %}
 
-      <span style="color:#9ca3af;">Types :</span>
+      <span class="libelle-discret">Types :</span>
       {% for t in tous_types %}
-        <label style="display:flex;align-items:center;gap:4px;">
+        <label class="recherche-option">
           <input type="checkbox" name="types" value="{{ t }}"
                  {% if not types_filtres or t in types_filtres %}checked{% endif %}>
           {% if t == 'item' %}Items{% elif t == 'fonds' %}Fonds{% else %}Collections{% endif %}
@@ -159,45 +151,35 @@
        (les fonds/collections passent à travers — c'est le choix d'UX
        V0.9.x, signalé visuellement). #}
     <details {% if filtres and filtres.actifs %}open{% endif %}
-             style="margin-top:14px;border-top:1px solid rgba(0,0,0,0.05);
-                    padding-top:10px;">
-      <summary style="cursor:pointer;font-size:13px;color:#374151;
-                      user-select:none;">
+             class="recherche-avances">
+      <summary>
         Filtres avancés{% if filtres and filtres.actifs %}
-          <span style="color:#6b7280;font-size:12px;">
+          <span class="recherche-avances-compte">
             · {{ filtres.nb_filtres_actifs }} actif{{ 's' if filtres.nb_filtres_actifs > 1 else '' }}
           </span>
         {% endif %}
       </summary>
 
-      <div style="margin-top:12px;display:grid;
-                  grid-template-columns:repeat(auto-fit, minmax(200px, 1fr));
-                  gap:14px;font-size:13px;color:#374151;">
+      <div class="recherche-filtres">
 
         {# Raffinement query (s'applique aux 3 types) #}
-        <div style="grid-column:1/-1;">
-          <label for="q2" style="display:block;font-weight:500;margin-bottom:4px;
-                                 color:#1f1f1f;">
+        <div class="recherche-filtres-pleine">
+          <label for="q2" class="champ-libelle">
             Rechercher dans les résultats
           </label>
           <input id="q2" type="search" name="q2"
                  value="{{ filtres.q_dans_resultats if filtres else '' }}"
                  placeholder="Affiner la recherche par un mot supplémentaire…"
-                 style="width:100%;padding:6px 10px;font-size:13px;
-                        border:1px solid rgba(0,0,0,0.15);border-radius:4px;
-                        background:white;">
+                 class="champ-texte">
         </div>
 
         {# État de catalogage (items only) #}
         {% if options_filtres and options_filtres.etats %}
-          <fieldset style="border:1px solid rgba(0,0,0,0.08);border-radius:4px;
-                           padding:6px 10px;margin:0;">
-            <legend style="font-weight:500;font-size:12px;color:#374151;
-                           padding:0 4px;">État</legend>
+          <fieldset class="groupe-filtre">
+            <legend>État</legend>
             {% for etat in etats_disponibles %}
               {% if etat.value in options_filtres.etats %}
-                <label style="display:flex;align-items:center;gap:4px;
-                              font-size:12px;line-height:1.6;">
+                <label class="groupe-filtre-option">
                   <input type="checkbox" name="etat" value="{{ etat.value }}"
                          {% if filtres and etat.value in filtres.etats %}checked{% endif %}>
                   {{ etat.value | libelle_etat }}
@@ -212,13 +194,10 @@
            639-3 (« fra ») exposée en `<code>` pour les utilisateurs
            bibliothéconomiques qui le reconnaissent. #}
         {% if options_filtres and options_filtres.langues %}
-          <fieldset style="border:1px solid rgba(0,0,0,0.08);border-radius:4px;
-                           padding:6px 10px;margin:0;">
-            <legend style="font-weight:500;font-size:12px;color:#374151;
-                           padding:0 4px;">Langue</legend>
+          <fieldset class="groupe-filtre">
+            <legend>Langue</legend>
             {% for lang in options_filtres.langues %}
-              <label style="display:flex;align-items:center;gap:4px;
-                            font-size:12px;line-height:1.6;"
+              <label class="groupe-filtre-option"
                      title="ISO 639-3 : {{ lang }}">
                 <input type="checkbox" name="langue" value="{{ lang }}"
                        {% if filtres and lang in filtres.langues %}checked{% endif %}>
@@ -233,13 +212,10 @@
            visible au survol via `title` (utile pour vérifier qu'on a
            bien la bonne classification COAR). #}
         {% if options_filtres and options_filtres.types_coar %}
-          <fieldset style="border:1px solid rgba(0,0,0,0.08);border-radius:4px;
-                           padding:6px 10px;margin:0;">
-            <legend style="font-weight:500;font-size:12px;color:#374151;
-                           padding:0 4px;">Type COAR</legend>
+          <fieldset class="groupe-filtre">
+            <legend>Type COAR</legend>
             {% for t in options_filtres.types_coar %}
-              <label style="display:flex;align-items:center;gap:4px;
-                            font-size:12px;line-height:1.6;"
+              <label class="groupe-filtre-option"
                      title="{{ t }}">
                 <input type="checkbox" name="type_coar" value="{{ t }}"
                        {% if filtres and t in filtres.types_coar %}checked{% endif %}>
@@ -251,36 +227,29 @@
 
         {# Période (items only) #}
         {% if options_filtres and options_filtres.annee_min_base is not none %}
-          <fieldset style="border:1px solid rgba(0,0,0,0.08);border-radius:4px;
-                           padding:6px 10px;margin:0;">
-            <legend style="font-weight:500;font-size:12px;color:#374151;
-                           padding:0 4px;">Période</legend>
-            <div style="display:flex;gap:6px;align-items:center;
-                        font-size:12px;line-height:1.6;">
+          <fieldset class="groupe-filtre">
+            <legend>Période</legend>
+            <div class="groupe-filtre-option groupe-filtre-intervalle">
               <input type="number" name="annee_min"
                      value="{{ filtres.annee_min if filtres and filtres.annee_min is not none else '' }}"
                      placeholder="{{ options_filtres.annee_min_base }}"
                      min="{{ options_filtres.annee_min_base }}"
                      max="{{ options_filtres.annee_max_base }}"
-                     style="width:70px;padding:3px 6px;font-size:12px;
-                            border:1px solid rgba(0,0,0,0.15);border-radius:3px;
-                            background:white;">
-              <span style="color:#9ca3af;">à</span>
+                     class="champ-annee">
+              <span class="libelle-discret">à</span>
               <input type="number" name="annee_max"
                      value="{{ filtres.annee_max if filtres and filtres.annee_max is not none else '' }}"
                      placeholder="{{ options_filtres.annee_max_base }}"
                      min="{{ options_filtres.annee_min_base }}"
                      max="{{ options_filtres.annee_max_base }}"
-                     style="width:70px;padding:3px 6px;font-size:12px;
-                            border:1px solid rgba(0,0,0,0.15);border-radius:3px;
-                            background:white;">
+                     class="champ-annee">
             </div>
           </fieldset>
         {% endif %}
       </div>
 
       {% if filtres and filtres.affecte_items_seulement %}
-        <p style="font-size:11px;color:#9ca3af;margin-top:10px;font-style:italic;">
+        <p class="recherche-note">
           État, langue, type et période ne filtrent que les items
           (fonds et collections continuent d'apparaître).
         </p>
@@ -294,7 +263,7 @@
      `_query_string` définie au sommet du template. Visible dès qu'un
      filtre est posé, indépendamment de `q` (mode « tout afficher »). #}
   {% if filtres and filtres.actifs %}
-    <div class="flex flex-wrap gap-2 mb-3">
+    <div class="recherche-pastilles">
       {% if filtres.q_dans_resultats %}
         {# Tronque visuellement à 40 chars pour éviter qu'une pastille
            q2 longue déborde la zone — full text au survol via title.
@@ -304,23 +273,16 @@
         <a href="{{ _query_string(omit_q2=True) }}"
            title="Retirer le raffinement : {{ filtres.q_dans_resultats }}"
            aria-label="Retirer le filtre raffinement : {{ filtres.q_dans_resultats }}"
-           style="display:inline-flex;align-items:center;gap:6px;
-                  background:#eff6ff;border:1px solid #bfdbfe;color:#1e3a8a;
-                  border-radius:9999px;padding:3px 10px;font-size:12px;
-                  text-decoration:none;max-width:360px;">
+           class="pastille-filtre pastille-filtre-raffinement">
           dans :
-          <strong style="overflow:hidden;text-overflow:ellipsis;
-                         white-space:nowrap;">{{ q2_court }}</strong>
+          <strong>{{ q2_court }}</strong>
           <span aria-hidden="true">×</span>
         </a>
       {% endif %}
       {% for e in filtres.etats %}
         <a href="{{ _query_string(omit_etat=e) }}"
            aria-label="Retirer le filtre État : {{ e | libelle_etat }}"
-           style="display:inline-flex;align-items:center;gap:6px;
-                  background:#f3f4f6;border:1px solid rgba(0,0,0,0.08);
-                  color:#374151;border-radius:9999px;padding:3px 10px;
-                  font-size:12px;text-decoration:none;">
+           class="pastille-filtre">
           État : <strong>{{ e | libelle_etat }}</strong>
           <span aria-hidden="true">×</span>
         </a>
@@ -328,10 +290,7 @@
       {% for lang in filtres.langues %}
         <a href="{{ _query_string(omit_langue=lang) }}"
            aria-label="Retirer le filtre Langue : {{ lang | libelle_langue }}"
-           style="display:inline-flex;align-items:center;gap:6px;
-                  background:#f3f4f6;border:1px solid rgba(0,0,0,0.08);
-                  color:#374151;border-radius:9999px;padding:3px 10px;
-                  font-size:12px;text-decoration:none;"
+           class="pastille-filtre"
            title="ISO 639-3 : {{ lang }}">
           Langue : <strong>{{ lang | libelle_langue }}</strong>
           <span aria-hidden="true">×</span>
@@ -340,10 +299,7 @@
       {% for t in filtres.types_coar %}
         <a href="{{ _query_string(omit_type_coar=t) }}"
            aria-label="Retirer le filtre Type COAR : {{ t | libelle_coar }}"
-           style="display:inline-flex;align-items:center;gap:6px;
-                  background:#f3f4f6;border:1px solid rgba(0,0,0,0.08);
-                  color:#374151;border-radius:9999px;padding:3px 10px;
-                  font-size:12px;text-decoration:none;"
+           class="pastille-filtre"
            title="{{ t }}">
           Type : <strong>{{ t | libelle_coar }}</strong>
           <span aria-hidden="true">×</span>
@@ -352,10 +308,7 @@
       {% if filtres.annee_min is not none or filtres.annee_max is not none %}
         <a href="{{ _query_string(omit_periode=True) }}"
            aria-label="Retirer le filtre Période"
-           style="display:inline-flex;align-items:center;gap:6px;
-                  background:#f3f4f6;border:1px solid rgba(0,0,0,0.08);
-                  color:#374151;border-radius:9999px;padding:3px 10px;
-                  font-size:12px;text-decoration:none;">
+           class="pastille-filtre">
           Période :
           <strong>{{ filtres.annee_min if filtres.annee_min is not none else '…' }}–{{ filtres.annee_max if filtres.annee_max is not none else '…' }}</strong>
           <span aria-hidden="true">×</span>
@@ -367,9 +320,7 @@
          les filtres avancés. #}
       {% if filtres.nb_filtres_actifs > 1 %}
         <a href="{{ _query_string(omit_filtres=True) }}"
-           style="display:inline-flex;align-items:center;gap:4px;
-                  color:#6b7280;border-radius:9999px;padding:3px 10px;
-                  font-size:12px;text-decoration:underline;">
+           class="lien-discret">
           Tout réinitialiser
         </a>
       {% endif %}
@@ -403,7 +354,7 @@
        discret. Ne devrait quasi jamais arriver en pratique ; affiner
        avec les filtres. #}
     {% if cap_atteint %}
-      <p class="text-xs text-gray-500 mb-4" style="line-height:1.5;">
+      <p class="recherche-avertissement">
         Recherche très large : seuls les premiers résultats sont
         triables. Affinez avec les filtres avancés pour explorer
         au-delà.
@@ -412,26 +363,19 @@
 
     <ul class="space-y-3">
       {% for r in resultats %}
-        <li style="border:1px solid rgba(0,0,0,0.08);background:white;
-                   border-radius:6px;padding:12px 16px;">
-          <div class="flex items-baseline gap-2" style="margin-bottom:4px;">
+        <li class="resultat">
+          <div class="resultat-entete">
             {# Badge type #}
             {% if r.type_entite == 'item' %}
-              <span style="font-size:10px;font-weight:600;color:#1e3a8a;
-                           background:#dbeafe;padding:2px 8px;border-radius:9999px;
-                           text-transform:uppercase;letter-spacing:0.04em;">
+              <span class="type-entite" data-type="item">
                 Item
               </span>
             {% elif r.type_entite == 'fonds' %}
-              <span style="font-size:10px;font-weight:600;color:#991b1b;
-                           background:#fee2e2;padding:2px 8px;border-radius:9999px;
-                           text-transform:uppercase;letter-spacing:0.04em;">
+              <span class="type-entite" data-type="fonds">
                 Fonds
               </span>
             {% else %}
-              <span style="font-size:10px;font-weight:600;color:#166534;
-                           background:#dcfce7;padding:2px 8px;border-radius:9999px;
-                           text-transform:uppercase;letter-spacing:0.04em;">
+              <span class="type-entite" data-type="collection">
                 Collection
               </span>
             {% endif %}
@@ -440,25 +384,25 @@
             {% set _q_suffix = "&q=" ~ (q | urlencode) if q else "" %}
             {% if r.type_entite == 'item' %}
               <a href="/item/{{ r.cote }}?fonds={{ r.extras.fonds_cote }}{{ _q_suffix }}"
-                 class="font-mono text-sm hover:underline" style="color:#1f1f1f;">
+                 class="cote">
                 {{ r.cote }}
               </a>
             {% elif r.type_entite == 'fonds' %}
               <a href="/fonds/{{ r.cote }}{% if q %}?q={{ q | urlencode }}{% endif %}"
-                 class="font-mono text-sm hover:underline" style="color:#1f1f1f;">
+                 class="cote">
                 {{ r.cote }}
               </a>
             {% else %}
               <a href="/collection/{{ r.cote }}{% if r.extras.fonds_cote %}?fonds={{ r.extras.fonds_cote }}{{ _q_suffix }}{% elif q %}?q={{ q | urlencode }}{% endif %}"
-                 class="font-mono text-sm hover:underline" style="color:#1f1f1f;">
+                 class="cote">
                 {{ r.cote }}
               </a>
             {% endif %}
-            <span class="text-sm" style="color:#374151;">
+            <span class="resultat-titre">
               {{ r.titre or '(sans titre)' }}
             </span>
             {% if r.type_entite == 'item' and r.extras.fonds_cote %}
-              <span class="text-xs" style="color:#9ca3af;margin-left:auto;">
+              <span class="resultat-contexte">
                 dans <code class="font-mono">{{ r.extras.fonds_cote }}</code>
               </span>
             {% endif %}
@@ -469,7 +413,7 @@
              FTS5 pour surligner les matchs. Pas de `| safe` direct
              (qui injecterait le HTML utilisateur tel quel). #}
           {% if r.snippet %}
-            <p class="text-sm" style="color:#4b5563;line-height:1.45;">
+            <p class="resultat-extrait">
               {{ r.snippet | snippet_fts_safe }}
             </p>
           {% endif %}
@@ -482,53 +426,39 @@
        Pas de HTMX : navigation reload classique (la recherche est
        une page entière, pas un partiel). #}
     {% if nb_pages > 1 %}
-      <div class="flex items-center justify-between mt-6"
-           style="border-top:1px solid rgba(0,0,0,0.08);padding:12px 4px;
-                  font-size:13px;color:#6b7280;">
-        <span style="font-variant-numeric:tabular-nums;">
+      <div class="pagination pagination-libre">
+        <span class="pagination-compte">
           {{ premier_index }}–{{ dernier_index }} sur {{ total_global }}
         </span>
-        <div class="flex items-center" style="gap:2px;">
+        <nav class="pagination-pages" aria-label="Pagination">
           {% if page > 1 %}
             <a href="{{ _query_string(page_num=page - 1) }}"
-               class="inline-flex items-center justify-center rounded hover:bg-gray-100"
-               style="min-width:28px;height:28px;padding:0 8px;color:#374151;
-                      text-decoration:none;"
+               class="pagination-page"
                aria-label="Page précédente">‹</a>
           {% else %}
-            <span class="inline-flex items-center justify-center"
-                  style="min-width:28px;height:28px;padding:0 8px;color:#d1d5db;"
+            <span class="pagination-page"
                   aria-hidden="true">‹</span>
           {% endif %}
           {% for n in pages_visibles(page, nb_pages) %}
             {% if n is string %}
-              <span class="inline-flex items-center justify-center"
-                    style="min-width:28px;height:28px;color:#9ca3af;">…</span>
+              <span class="pagination-page pagination-ellipse">…</span>
             {% elif n == page %}
-              <span class="inline-flex items-center justify-center rounded"
-                    style="min-width:28px;height:28px;padding:0 8px;
-                           background:#1f1f1f;color:white;
-                           font-variant-numeric:tabular-nums;"
+              <span class="pagination-page"
                     aria-current="page">{{ n }}</span>
             {% else %}
               <a href="{{ _query_string(page_num=n) }}"
-                 class="inline-flex items-center justify-center rounded hover:bg-gray-100"
-                 style="min-width:28px;height:28px;padding:0 8px;color:#374151;
-                        text-decoration:none;font-variant-numeric:tabular-nums;">{{ n }}</a>
+                 class="pagination-page">{{ n }}</a>
             {% endif %}
           {% endfor %}
           {% if page < nb_pages %}
             <a href="{{ _query_string(page_num=page + 1) }}"
-               class="inline-flex items-center justify-center rounded hover:bg-gray-100"
-               style="min-width:28px;height:28px;padding:0 8px;color:#374151;
-                      text-decoration:none;"
+               class="pagination-page"
                aria-label="Page suivante">›</a>
           {% else %}
-            <span class="inline-flex items-center justify-center"
-                  style="min-width:28px;height:28px;padding:0 8px;color:#d1d5db;"
+            <span class="pagination-page"
                   aria-hidden="true">›</span>
           {% endif %}
-        </div>
+        </nav>
       </div>
     {% endif %}
   {% else %}

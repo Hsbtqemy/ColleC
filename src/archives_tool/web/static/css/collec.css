@@ -42,15 +42,19 @@
   --gris-800: #1f2937;
   --gris-900: #111827;
   --bleu-50: #eff6ff;
+  --bleu-100: #dbeafe;
   --bleu-300: #93c5fd;
   --bleu-600: #2563eb;
   --bleu-700: #1d4ed8;
+  --bleu-900: #1e3a8a;
   --rouge-50: #fef2f2;
+  --rouge-100: #fee2e2;
   --rouge-300: #fca5a5;
   --rouge-600: #dc2626;
   --rouge-700: #b91c1c;
   --rouge-900: #7f1d1d;
   --vert-50: #f0fdf4;
+  --vert-100: #dcfce7;
   --vert-300: #86efac;
   --vert-900: #14532d;
   --ambre-50: #fffbeb;
@@ -1136,10 +1140,20 @@ form[data-envoi-unique] button:disabled {
   border-color: var(--gris-900);
 }
 
+/* Sans ces deux règles, le survol de .bouton (plus spécifique) effacerait
+   le fond. */
+.bouton-principal:not([aria-disabled="true"]):hover {
+  background: var(--gris-800);
+}
+
 .bouton-actif {
   color: var(--info-texte);
   background: var(--info-fond);
   border-color: var(--info-bord);
+}
+
+.bouton-actif:not([aria-disabled="true"]):hover {
+  background: var(--bleu-100);
 }
 
 /* --- En-tête de page --- */
@@ -2577,7 +2591,7 @@ aside.panneau-fichiers[data-pinned="true"] .panneau-fichiers-label-vertical {
   transition: background-color 150ms;
 }
 
-.tableau a.cote:hover {
+a.cote:hover {
   text-decoration: underline;
 }
 
@@ -3096,6 +3110,246 @@ a.pagination-page:hover {
 .bouton-retirer-colonne:hover {
   color: var(--gris-900);
   opacity: 1;
+}
+
+/* --- Type d'entité (recherche, activité récente) ---
+   data-type : item (bleu), fonds (rouge), collection (vert). */
+
+.type-entite {
+  padding: var(--espace-2) var(--espace-8);
+  font-size: var(--texte-mini);
+  font-weight: 500;
+  letter-spacing: var(--espacement-capitales);
+  text-transform: uppercase;
+  border-radius: var(--arrondi-pastille);
+}
+
+.type-entite[data-type="item"] {
+  color: var(--bleu-900);
+  background: var(--bleu-100);
+}
+
+.type-entite[data-type="fonds"] {
+  color: var(--rouge-900);
+  background: var(--rouge-100);
+}
+
+.type-entite[data-type="collection"] {
+  color: var(--vert-900);
+  background: var(--vert-100);
+}
+
+/* --- Recherche --- */
+
+.recherche-formulaire {
+  padding: var(--espace-16);
+  background: var(--gris-50);
+  border: 1px solid var(--trait-leger);
+  border-radius: var(--arrondi-grand);
+}
+
+.champ-recherche {
+  flex: 1 1 0%;
+  padding: var(--espace-8) var(--espace-12);
+  font-size: var(--texte-lecture);
+  background: var(--blanc);
+  border: 1px solid var(--trait-fort);
+  border-radius: var(--arrondi);
+}
+
+.recherche-options {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--espace-16);
+  margin-top: var(--espace-8);
+  font-size: var(--texte-courant);
+  color: var(--gris-700);
+}
+
+.recherche-option {
+  display: flex;
+  align-items: center;
+  gap: var(--espace-6);
+}
+
+/* Libellé d'accompagnement, en retrait. */
+.libelle-discret {
+  color: var(--gris-400);
+}
+
+/* Lien secondaire souligné (lever une restriction…). */
+.lien-discret {
+  font-size: var(--texte-secondaire);
+  color: var(--gris-500);
+  text-decoration: underline;
+}
+
+.recherche-avances {
+  margin-top: var(--espace-16);
+  padding-top: var(--espace-12);
+  border-top: 1px solid var(--trait-leger);
+}
+
+.recherche-avances > summary {
+  font-size: var(--texte-courant);
+  color: var(--gris-700);
+  cursor: pointer;
+  user-select: none;
+}
+
+.recherche-avances-compte {
+  font-size: var(--texte-secondaire);
+  color: var(--gris-500);
+}
+
+.recherche-filtres {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: var(--espace-16);
+  margin-top: var(--espace-12);
+  font-size: var(--texte-courant);
+  color: var(--gris-700);
+}
+
+.recherche-filtres-pleine {
+  grid-column: 1 / -1;
+}
+
+.champ-libelle {
+  display: block;
+  margin-bottom: var(--espace-4);
+  font-weight: 500;
+  color: var(--gris-900);
+}
+
+.champ-texte {
+  width: 100%;
+  padding: var(--espace-6) var(--espace-12);
+  font-size: var(--texte-courant);
+  background: var(--blanc);
+  border: 1px solid var(--trait-fort);
+  border-radius: var(--arrondi);
+}
+
+.groupe-filtre {
+  margin: 0;
+  padding: var(--espace-6) var(--espace-12);
+  border: 1px solid var(--trait);
+  border-radius: var(--arrondi);
+}
+
+.groupe-filtre > legend {
+  padding: 0 var(--espace-4);
+  font-size: var(--texte-secondaire);
+  font-weight: 500;
+  color: var(--gris-700);
+}
+
+.groupe-filtre-option {
+  display: flex;
+  align-items: center;
+  gap: var(--espace-4);
+  font-size: var(--texte-secondaire);
+  line-height: var(--interligne-lecture);
+}
+
+.groupe-filtre-intervalle {
+  gap: var(--espace-6);
+}
+
+.champ-annee {
+  width: 70px;
+  padding: var(--espace-4) var(--espace-6);
+  font-size: var(--texte-secondaire);
+  background: var(--blanc);
+  border: 1px solid var(--trait-fort);
+  border-radius: var(--arrondi);
+}
+
+.recherche-note {
+  margin-top: var(--espace-12);
+  font-size: var(--texte-mini);
+  font-style: italic;
+  color: var(--gris-400);
+}
+
+.recherche-pastilles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--espace-8);
+  margin-bottom: var(--espace-12);
+  font-size: var(--texte-secondaire);
+}
+
+/* Raffinement « dans : … » : teinte d'information, texte coupé. */
+.pastille-filtre-raffinement {
+  max-width: 360px;
+  color: var(--info-texte);
+  background: var(--info-fond);
+}
+
+.pastille-filtre-raffinement:hover {
+  background: var(--bleu-100);
+}
+
+.pastille-filtre-raffinement strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.recherche-pastilles .lien-discret {
+  align-self: center;
+  padding: 0 var(--espace-8);
+}
+
+.recherche-avertissement {
+  margin-bottom: var(--espace-16);
+  font-size: var(--texte-secondaire);
+  line-height: var(--interligne);
+  color: var(--gris-500);
+}
+
+.resultat {
+  padding: var(--espace-12) var(--espace-16);
+  background: var(--blanc);
+  border: 1px solid var(--trait);
+  border-radius: var(--arrondi-grand);
+}
+
+.resultat-entete {
+  display: flex;
+  align-items: baseline;
+  gap: var(--espace-8);
+  margin-bottom: var(--espace-4);
+}
+
+.resultat-titre {
+  font-size: var(--texte-lecture);
+  color: var(--gris-700);
+}
+
+.resultat-contexte {
+  margin-left: auto;
+  font-size: var(--texte-secondaire);
+  color: var(--gris-400);
+}
+
+.resultat-extrait {
+  font-size: var(--texte-lecture);
+  line-height: var(--interligne);
+  color: var(--gris-500);
+}
+
+/* Pagination hors tableau (recherche). */
+.pagination-libre {
+  margin-top: var(--espace-24);
+  padding: var(--espace-12) var(--espace-4);
+}
+
+.pagination-page[aria-hidden="true"] {
+  color: var(--gris-300);
 }
 
 /* ========================================================================

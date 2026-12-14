@@ -63,19 +63,16 @@
 {% else %}
   {# Collection vide : empty state proactif (V0.9.0 — pas de sous-collections,
      un item rattaché à la collection apparaît directement dans le tableau). #}
-  <div id="tableau-items" class="bg-white rounded-lg"
-       style="border:1px solid rgba(0,0,0,0.08);padding:36px 24px;">
-    <div class="text-center" style="max-width:440px;margin:0 auto;">
-      <p style="font-size:14px;color:#374151;margin-bottom:18px;">
+  <div id="tableau-items" class="etat-vide">
+    <div class="etat-vide-contenu">
+      <p class="etat-vide-message">
         Cette collection ne contient aucun item.
       </p>
-      <p style="font-size:13px;color:#6b7280;margin-bottom:18px;">
+      <p class="etat-vide-aide">
         Vous pouvez :
       </p>
-      <div class="flex flex-col items-center gap-2">
-        <a href="/import?collection={{ cote }}"
-           class="inline-flex items-center gap-2 rounded"
-           style="padding:8px 16px;font-size:13px;background:#1f1f1f;color:white;border:1px solid #1f1f1f;">
+      <div class="etat-vide-actions">
+        <a href="/import?collection={{ cote }}" class="bouton bouton-principal">
           <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
             <path d="M2 11 H12 M7 2 V8 M4 5 L7 8 L10 5" fill="none" stroke="currentColor"
                   stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
@@ -84,10 +81,9 @@
         </a>
         <span aria-disabled="true"
               title="Disponible dans une prochaine version"
-              class="inline-flex items-center gap-2 rounded cursor-not-allowed"
-              style="padding:8px 16px;font-size:13px;color:#9ca3af;background:#fff;border:1px solid rgba(0,0,0,0.10);">
+              class="bouton">
           + Ajouter un item manuellement
-          <span style="font-size:11px;font-style:italic;">bientôt</span>
+          <span class="mention-bientot">bientôt</span>
         </span>
       </div>
     </div>

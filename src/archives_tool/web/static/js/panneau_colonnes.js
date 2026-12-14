@@ -69,9 +69,8 @@
     // contenir n'importe quel caractere HTML — un nom de colonne
     // « <img src=x onerror=alert(1)> » declencherait une XSS au clic
     // sur Retirer/Ajouter si on interpole via innerHTML.
-    function spanTexte(texte, style, className) {
+    function spanTexte(texte, className) {
       const s = document.createElement("span");
-      if (style) s.style.cssText = style;
       if (className) s.className = className;
       s.textContent = texte;
       return s;
@@ -94,8 +93,7 @@
       const cible = cat === "metadonnee" ? listeMetas : listeDediees;
       // Reconstruit une ligne dispo (sans handle, sans hidden, etc.)
       const dispo = document.createElement("li");
-      dispo.className = "flex items-center gap-3 hover:bg-gray-50 cursor-pointer";
-      dispo.style.cssText = "padding:5px 18px 5px 36px;";
+      dispo.className = "ligne-colonne ligne-colonne-dispo";
       dispo.dataset.col = "";
       dispo.dataset.colKey = li.dataset.colKey;
       dispo.dataset.colCategorie = cat;
@@ -103,10 +101,10 @@
       dispo.dataset.ajouter = "";
       // Construction via DOM safe (textContent, pas innerHTML avec
       // template literal — sinon XSS via colLabel).
-      dispo.appendChild(spanTexte("", "width:14px;height:14px;border-radius:3px;border:1px solid rgba(0,0,0,0.16);", "inline-block bg-white"));
-      dispo.appendChild(spanTexte(li.dataset.colLabel, "font-size:13px;color:#6b7280;"));
+      dispo.appendChild(spanTexte("", "case-vide"));
+      dispo.appendChild(spanTexte(li.dataset.colLabel, "ligne-colonne-libelle"));
       if (cat === "metadonnee") {
-        dispo.appendChild(spanTexte("métadonnée", "font-size:11px;color:#9ca3af;margin-left:auto;"));
+        dispo.appendChild(spanTexte("métadonnée", "ligne-colonne-mention"));
       }
       cible.appendChild(dispo);
       li.remove();
@@ -123,8 +121,7 @@
       const cat = li.dataset.colCategorie;
       const obligatoire = li.dataset.colObligatoire === "1";
       const active = document.createElement("li");
-      active.className = "flex items-center gap-3 hover:bg-gray-50";
-      active.style.cssText = "padding:6px 18px;";
+      active.className = "ligne-colonne";
       active.dataset.col = "";
       active.dataset.colKey = key;
       active.dataset.colCategorie = cat;
@@ -140,7 +137,7 @@
 
       // Handle drag (SVG statique).
       const handle = document.createElement("span");
-      handle.className = "cursor-grab opacity-60 hover:opacity-100";
+      handle.className = "poignee";
       handle.dataset.handle = "";
       handle.setAttribute("aria-label", "Réordonner");
       handle.appendChild(svgRaw(
@@ -154,8 +151,7 @@
 
       // Coche bleue (SVG statique).
       const coche = document.createElement("span");
-      coche.className = "inline-flex items-center justify-center";
-      coche.style.cssText = "width:14px;height:14px;border-radius:3px;background:var(--state-info);";
+      coche.className = "case-cochee";
       coche.appendChild(svgRaw(
         '<svg width="9" height="9" viewBox="0 0 9 9" aria-hidden="true">' +
         '<path d="M1.5 4.5 L3.5 6.5 L7.5 2" fill="none" stroke="white" ' +
@@ -165,18 +161,17 @@
       active.appendChild(coche);
 
       // Label : textContent (pas innerHTML — sinon XSS via label).
-      active.appendChild(spanTexte(label, "font-size:13px;color:#1f1f1f;", "flex-1"));
+      active.appendChild(spanTexte(label, "ligne-colonne-libelle"));
 
       if (cat === "metadonnee") {
-        active.appendChild(spanTexte("métadonnée", "font-size:11px;color:#9ca3af;"));
+        active.appendChild(spanTexte("métadonnée", "ligne-colonne-mention"));
       }
       if (!obligatoire) {
         const btn = document.createElement("button");
         btn.type = "button";
         btn.dataset.retirer = "";
         btn.setAttribute("aria-label", "Retirer");
-        btn.className = "opacity-40 hover:opacity-100 hover:text-gray-800";
-        btn.style.cssText = "font-size:14px;line-height:1;color:#9ca3af;padding:0 4px;";
+        btn.className = "bouton-retirer-colonne";
         btn.textContent = "−";
         active.appendChild(btn);
       }

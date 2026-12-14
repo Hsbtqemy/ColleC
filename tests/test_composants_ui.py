@@ -25,7 +25,7 @@ def _render_macro(env, fichier: str, macro: str, *args, **kwargs) -> str:
 def test_badge_etat_item(env) -> None:
     out = _render_macro(env, "components/badge_etat.html", "badge_etat", "valide")
     assert "Validé" in out
-    assert "bg-gray-100" in out
+    assert 'class="badge-etat-point" data-etat="valide"' in out
 
 
 def test_badge_etat_fichier(env) -> None:
@@ -42,7 +42,8 @@ def test_avancement_compact(env) -> None:
         "avancement_compact",
         {"valide": 10, "brouillon": 3},
     )
-    assert "height:6px" in out
+    assert "avancement-barre-compacte" in out
+    assert 'data-etat="valide"' in out and "width:76.923%" in out
 
 
 def test_avancement_detaille_avec_legende(env) -> None:
@@ -59,7 +60,8 @@ def test_avancement_detaille_avec_legende(env) -> None:
 def test_avancement_total_zero(env) -> None:
     out = _render_macro(env, "components/avancement.html", "avancement_compact", {})
     # Pas de segment, juste la barre vide.
-    assert "bg-gray-100" in out
+    assert "avancement-barre-compacte" in out
+    assert "avancement-segment" not in out
 
 
 def test_cellule_modifie(env) -> None:

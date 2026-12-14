@@ -40,47 +40,47 @@
 
 {%- macro _cell(key, item, etat_editable=false) -%}
   {%- if key == 'cote' -%}
-    <td style="padding:12px 12px;vertical-align:top;">
-      <a href="{{ item.href }}" class="font-mono hover:underline" style="font-size:13px;color:#1f1f1f;">{{ item.cote }}</a>
+    <td>
+      <a href="{{ item.href }}" class="cote">{{ item.cote }}</a>
     </td>
   {%- elif key == 'titre' -%}
-    <td style="padding:12px 12px;vertical-align:top;">
-      <div style="font-size:13px;color:#1f1f1f;line-height:1.45;">{{ item.titre }}</div>
+    <td>
+      <div class="tableau-titre">{{ item.titre }}</div>
       {%- if item.type_chaine %}
-        <div style="font-size:12px;color:#9ca3af;margin-top:2px;">{{ item.type_chaine }}</div>
+        <div class="tableau-sous-ligne">{{ item.type_chaine }}</div>
       {%- endif %}
     </td>
   {%- elif key == 'type' -%}
-    <td style="padding:12px 12px;vertical-align:top;white-space:nowrap;">
-      <span style="font-size:12px;color:#6b7280;">{{ item.type_label or item.type_coar or '—' }}</span>
+    <td class="cellule-insecable">
+      <span class="cellule-discrete">{{ item.type_label or item.type_coar or '—' }}</span>
     </td>
   {%- elif key == 'annee' -%}
-    <td class="font-tabular" style="padding:12px 12px;vertical-align:top;text-align:right;white-space:nowrap;">
-      <span style="font-size:13px;color:{{ '#1f1f1f' if item.annee else '#9ca3af' }};">{{ item.annee or '—' }}</span>
+    <td class="cellule-nombre cellule-insecable">
+      {%- if item.annee %}{{ item.annee }}{% else %}<span class="valeur-absente">—</span>{% endif -%}
     </td>
   {%- elif key == 'langue' -%}
-    <td style="padding:12px 12px;vertical-align:top;white-space:nowrap;">
-      <span style="font-size:12px;color:{{ '#374151' if item.langue else '#9ca3af' }};"
+    <td class="cellule-insecable">
+      <span class="{{ 'cellule-langue' if item.langue else 'cellule-discrete valeur-absente' }}"
             title="{{ item.langue or '' }}">{{ (item.langue | libelle_langue) or '—' }}</span>
     </td>
   {%- elif key == 'description' -%}
-    <td style="padding:12px 12px;vertical-align:top;max-width:280px;">
+    <td class="cellule-description">
       {%- if item.description -%}
-      <div style="font-size:12px;color:#6b7280;line-height:1.4;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;">{{ item.description }}</div>
-      {%- else -%}<span style="font-size:13px;color:#9ca3af;">—</span>{%- endif -%}
+      <div class="extrait-deux-lignes">{{ item.description }}</div>
+      {%- else -%}<span class="valeur-absente">—</span>{%- endif -%}
     </td>
   {%- elif key == 'doi_nakala' -%}
-    <td style="padding:12px 12px;vertical-align:top;white-space:nowrap;">{{ lien_doi(item.doi_nakala) }}</td>
+    <td class="cellule-insecable">{{ lien_doi(item.doi_nakala) }}</td>
   {%- elif key == 'doi_collection_nakala' -%}
-    <td style="padding:12px 12px;vertical-align:top;white-space:nowrap;">{{ lien_doi(item.doi_collection_nakala) }}</td>
+    <td class="cellule-insecable">{{ lien_doi(item.doi_collection_nakala) }}</td>
   {%- elif key == 'date' -%}
-    <td style="padding:12px 12px;vertical-align:top;white-space:nowrap;">
+    <td class="cellule-insecable">
       {%- if not item.date -%}
-        <span style="font-size:13px;color:#9ca3af;">—</span>
+        <span class="valeur-absente">—</span>
       {%- elif item.date_incertaine -%}
-        <span style="font-style:italic;color:#6b7280;font-size:13px;">{{ item.date }}</span>
+        <span class="date-incertaine">{{ item.date }}</span>
       {%- else -%}
-        <span style="font-size:13px;color:#1f1f1f;">{{ item.date }}</span>
+        {{ item.date }}
       {%- endif -%}
     </td>
   {%- elif key == 'etat' -%}
@@ -89,18 +89,16 @@
         identique à avant. -#}
     {{ cellule_etat(item.id, item.cote, item.fonds_cote, item.etat, etat_editable) }}
   {%- elif key == 'fichiers' -%}
-    <td class="font-tabular" style="padding:12px 12px;vertical-align:top;text-align:right;">
-      <span style="font-size:13px;color:#1f1f1f;">{{ item.nb_fichiers }}</span>
-    </td>
+    <td class="cellule-nombre">{{ item.nb_fichiers }}</td>
   {%- elif key == 'modifie' -%}
-    <td style="padding:12px 12px;vertical-align:top;text-align:right;white-space:nowrap;">
+    <td class="cellule-modifie">
       {{ cellule_modifie(item.modifie_par, item.modifie_depuis) }}
     </td>
   {%- else -%}
     {# Métadonnée custom (Item.metadonnees[key]) #}
     {%- set v = (item.meta or {}).get(key) -%}
-    <td style="padding:12px 12px;vertical-align:top;font-size:13px;color:{{ '#1f1f1f' if v else '#9ca3af' }};">
-      {{ v or '—' }}
+    <td>
+      {%- if v %}{{ v }}{% else %}<span class="valeur-absente">—</span>{% endif -%}
     </td>
   {%- endif -%}
 {%- endmacro %}
@@ -109,23 +107,20 @@
 <div id="{{ ctx.id|default('tableau-items') }}" data-tableau-items>
 
   {# Barre d'actions #}
-  <div class="flex items-center justify-between" style="margin-bottom:10px;">
-    <div class="flex items-center gap-2" style="font-size:12px;color:#6b7280;">
-      <span class="font-tabular text-gray-800">{{ '{:,}'.format(ctx.pagination.total)|replace(',', ' ') }}</span>
+  <div class="barre-tableau">
+    <div class="barre-tableau-compteur">
+      <span class="barre-tableau-total">{{ '{:,}'.format(ctx.pagination.total)|replace(',', ' ') }}</span>
       items
       <span aria-hidden="true">·</span>
       <span>filtres : {{ ctx.compteur_filtres or 'aucun' }}</span>
     </div>
-    <div class="flex items-center gap-2">
-      <button type="button" class="inline-flex items-center gap-1.5 rounded hover:bg-gray-50"
-              style="padding:4px 10px;font-size:12px;color:#374151;background:#fff;border:1px solid rgba(0,0,0,0.10);"
-              data-action="filter">
+    <div class="barre-tableau-actions">
+      <button type="button" class="bouton" data-action="filter">
         <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
           <path d="M2 3 h8 M3.5 6 h5 M5 9 h2" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/>
         </svg>Filtrer
       </button>
-      <button type="button" class="inline-flex items-center gap-1.5 rounded hover:bg-gray-50"
-              style="padding:4px 10px;font-size:12px;color:#374151;background:#fff;border:1px solid rgba(0,0,0,0.10);"
+      <button type="button" class="bouton"
               data-action="columns"
               {% if ctx.url_panneau_colonnes %}
               hx-get="{{ ctx.url_panneau_colonnes }}"
@@ -137,16 +132,16 @@
           <rect x="1.5" y="5" width="9" height="2" fill="none" stroke="currentColor" stroke-width="1"/>
           <rect x="1.5" y="8" width="9" height="2" fill="none" stroke="currentColor" stroke-width="1"/>
         </svg>Colonnes
-        <span class="font-tabular text-gray-500" style="margin-left:2px;">· {{ ctx.nb_colonnes_actives }}</span>
+        <span class="bouton-compte">· {{ ctx.nb_colonnes_actives }}</span>
       </button>
     </div>
   </div>
 
-  <div class="bg-white rounded-lg overflow-hidden" style="border:1px solid rgba(0,0,0,0.08);">
-    <table class="w-full" style="border-collapse:separate;border-spacing:0;">
+  <div class="tableau-cadre">
+    <table class="tableau tableau-dense">
       <caption class="sr-only">Items de la collection</caption>
       <thead>
-        <tr class="bg-gray-50">
+        <tr>
           {%- set ordre = ctx.ordre|default('asc') -%}
           {%- set id_wrap = ctx.id|default('tableau-items') -%}
           {%- set triables = ctx.colonnes_triables|default(TRIS_ITEMS) -%}
@@ -159,15 +154,14 @@
                 Entrée, clic milieu, sans JS), enrichi en échange HTMX. Flèche
                 pleine sur la colonne active, chevron ⇕ discret sinon. -#}
             {%- set url_tri_k = ctx.cible_url|default('')|url_tri(k, ctx.sort|default(''), ordre) %}
-            <th scope="col" class="border-b select-none"
-                style="border-color:rgba(0,0,0,0.08);padding:0;font-size:12px;font-weight:500;
-                       color:{{ '#1f1f1f' if active else '#6b7280' }};
-                       text-align:{{ meta.align }};white-space:nowrap;"
+            {%- set classes_th = ['select-none'] -%}
+            {%- if active %}{% set _ = classes_th.append('colonne-triee') %}{% endif -%}
+            {%- if meta.align == 'right' %}{% set _ = classes_th.append('cellule-nombre') %}{% endif %}
+            <th scope="col" class="{{ classes_th|join(' ') }}"
                 data-sort-key="{{ k }}"
                 aria-sort="{{ ('ascending' if ordre == 'asc' else 'descending') if active else 'none' }}">
               {#- Le lien occupe toute la cellule : un clic n'importe où trie. -#}
               <a class="tri-colonne flex items-center gap-1"
-                 style="padding:8px 12px;justify-content:{{ 'flex-end' if meta.align == 'right' else ('center' if meta.align == 'center' else 'flex-start') }};"
                  href="{{ url_tri_k }}"
                  title="Trier par {{ meta.label }}"
                  hx-get="{{ url_tri_k }}"
@@ -176,14 +170,12 @@
                  hx-push-url="true">
                 {{ meta.label }}
                 {%- if active %}
-                  <svg width="9" height="9" viewBox="0 0 10 10" aria-hidden="true"
-                       style="transform:{{ 'rotate(180deg)' if ordre == 'asc' else 'none' }};">
+                  <svg class="tri-fleche" width="9" height="9" viewBox="0 0 10 10" aria-hidden="true">
                     <path d="M2 3.5 L5 7 L8 3.5" fill="none" stroke="currentColor"
                           stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
                   </svg>
                 {%- else %}
-                  <svg width="8" height="10" viewBox="0 0 8 10" aria-hidden="true"
-                       style="opacity:0.3;">
+                  <svg class="tri-indifferent" width="8" height="10" viewBox="0 0 8 10" aria-hidden="true">
                     <path d="M4 0.5 L1.5 3.5 H6.5 Z M4 9.5 L1.5 6.5 H6.5 Z"
                           fill="currentColor"/>
                   </svg>
@@ -198,10 +190,7 @@
                 n'est pas désactivée, ses données restent visibles — seul le
                 tri est indisponible. La non-interactivité est signalée par
                 l'absence de chevron, de curseur main et d'effet de survol. -#}
-            <th scope="col" class="border-b"
-                style="border-color:rgba(0,0,0,0.08);padding:8px 12px;font-size:12px;font-weight:500;
-                       color:#6b7280;cursor:default;
-                       text-align:{{ meta.align }};white-space:nowrap;"
+            <th scope="col"{% if meta.align == 'right' %} class="cellule-nombre"{% endif %}
                 data-sort-key="{{ k }}"
                 title="Colonne non triable">
               <span>{{ meta.label }}</span>
@@ -209,7 +198,7 @@
             {%- endif %}
           {%- endfor %}
           {%- if ctx.url_retirer_template %}
-          <th scope="col" class="border-b" style="border-color:rgba(0,0,0,0.08);padding:8px 8px;width:36px;" aria-label="Retirer"></th>
+          <th scope="col" class="colonne-retirer" aria-label="Retirer"></th>
           {%- endif %}
         </tr>
       </thead>
@@ -220,9 +209,7 @@
             `data-row-href` au clic, sauf sur une zone interactive (cote/lien,
             bouton − Retirer, édition d'état inline) ou pendant une sélection
             de texte. La cote reste le lien clavier-accessible. -#}
-        <tr class="border-b last:border-b-0 hover:bg-gray-50/60 transition-colors group cursor-pointer"
-            style="border-color:rgba(0,0,0,0.08);"
-            data-row-href="{{ it.href }}">
+        <tr data-row-href="{{ it.href }}">
           {%- for k in ctx.colonnes %}{{ _cell(k, it, ctx.etat_editable|default(false)) }}{% endfor %}
           {%- if ctx.url_retirer_template %}
           {# Bouton « − Retirer » discret, visible au hover de la ligne.
@@ -230,16 +217,15 @@
              Idempotent (cf. service). Confirme avant pour éviter le clic
              accidentel — sur miroir, retirer = enlever de la vue
              principale du fonds donc plus impactant. #}
-          <td style="padding:8px 8px;vertical-align:top;text-align:right;">
+          <td class="cellule-retirer">
             <form method="post"
                   action="{{ ctx.url_retirer_template | replace('{item_id}', it.id|string) }}"
                   data-confirmer="Retirer {{ it.cote }} de cette collection ? L'item reste dans son fonds et ses autres collections."
-                  class="opacity-40 group-hover:opacity-100 transition-opacity"
-                  style="margin:0;">
+                  class="retirer-formulaire">
               <button type="submit"
                       title="Retirer cet item de la collection (l'item reste dans son fonds)"
                       aria-label="Retirer {{ it.cote }} de la collection"
-                      style="padding:2px 8px;font-size:13px;color:#9ca3af;background:transparent;border:1px solid transparent;border-radius:3px;cursor:pointer;line-height:1;">
+                      class="bouton-retirer">
                 &minus;
               </button>
             </form>
@@ -251,7 +237,7 @@
             vide. Distingue « collection vide » de « filtres trop stricts ». -#}
         <tr>
           <td colspan="{{ (ctx.colonnes | length) + (1 if ctx.url_retirer_template else 0) }}"
-              style="padding:32px 12px;text-align:center;font-size:13px;color:#9ca3af;font-style:italic;">
+              class="tableau-vide">
             {%- if ctx.compteur_filtres and ctx.compteur_filtres != 'aucun' -%}
               Aucun item ne correspond aux filtres actifs.
             {%- else -%}

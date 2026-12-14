@@ -24,10 +24,10 @@
    --------------------------------------------------------------------------- #}
 
 {%- set _JALONS = [
-  ('planifies', 'Planifiés',  '#9ca3af', 'Items créés en base — premier état après import inventaire ou création série.'),
-  ('numerises', 'Numérisés',  '#60a5fa', 'Items avec au moins un fichier rattaché.'),
-  ('verifies',  'Vérifiés',   '#3b82f6', 'Items en état `vérifié` ou `validé`.'),
-  ('valides',   'Validés',    '#1d4ed8', 'Items en état `validé` (notice finalisée).'),
+  ('planifies', 'Planifiés', 'Items créés en base — premier état après import inventaire ou création série.'),
+  ('numerises', 'Numérisés', 'Items avec au moins un fichier rattaché.'),
+  ('verifies',  'Vérifiés',  'Items en état `vérifié` ou `validé`.'),
+  ('valides',   'Validés',   'Items en état `validé` (notice finalisée).'),
 ] -%}
 
 {% macro avancement_jalons(jalons) -%}
@@ -38,21 +38,19 @@
   </p>
 {%- else -%}
   <div class="space-y-2.5">
-  {%- for cle, libelle, couleur, aide in _JALONS -%}
+  {%- for cle, libelle, aide in _JALONS -%}
     {%- set valeur = jalons[cle] -%}
     {%- set pct = jalons.pourcentage(valeur)|round(1) -%}
     <div class="grid grid-cols-[140px_1fr_70px] items-center gap-3" title="{{ aide }}">
       <span class="text-sm text-gray-700">{{ libelle }}</span>
-      <div class="bg-gray-100 overflow-hidden"
+      <div class="jalon-barre"
            role="progressbar"
            aria-label="{{ libelle }} : {{ valeur }} sur {{ jalons.planifies }}"
            aria-valuenow="{{ valeur }}"
            aria-valuemin="0"
-           aria-valuemax="{{ jalons.planifies }}"
-           style="height:8px;border-radius:4px;">
+           aria-valuemax="{{ jalons.planifies }}">
         {%- if valeur > 0 -%}
-        <div style="width:{{ pct }}%;background:{{ couleur }};height:100%;
-                    transition:width 0.3s;"></div>
+        <div class="jalon-remplissage" data-jalon="{{ cle }}" style="width:{{ pct }}%"></div>
         {%- endif -%}
       </div>
       <span class="text-sm text-gray-600 text-right font-variant-numeric tabular-nums">

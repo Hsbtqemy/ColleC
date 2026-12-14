@@ -108,13 +108,13 @@ def test_dashboard_section_transversale_visible(client_demo: TestClient) -> None
 
 def test_dashboard_compteurs_corrects(client_demo: TestClient) -> None:
     """Chaque rangée du tableau affiche nb_items et nb_fichiers du fonds
-    dans un `<span>...</span>` dédié. On vérifie au contact strict du
-    markup (`>N</span>`) pour éviter les faux positifs (« 40 » dans une
-    date ou un id arbitraires ailleurs dans le HTML)."""
+    dans sa cellule numérique. On vérifie au contact strict du markup
+    (`<td class="cellule-nombre">N</td>`) pour éviter les faux positifs
+    (« 40 » dans une date ou un id arbitraires ailleurs dans le HTML)."""
     response = client_demo.get("/")
     # Compteurs nb_items connus de la base de démo, fonds HK et FA.
     for n in ("40", "167"):
-        assert f">{n}</span>" in response.text
+        assert f'<td class="cellule-nombre">{n}</td>' in response.text
 
 
 def test_dashboard_lien_fonds(client_demo: TestClient) -> None:

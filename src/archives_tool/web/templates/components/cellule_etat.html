@@ -22,25 +22,22 @@
 {% from 'components/badge_etat.html' import badge_etat %}
 
 {% macro cellule_etat(item_id, cote, fonds_cote, etat, editable=false, note='') -%}
-  <td id="etat-cell-{{ item_id }}"
-      style="padding:12px 12px;vertical-align:top;white-space:nowrap;"
+  <td id="etat-cell-{{ item_id }}" class="cellule-etat"
       {% if note %}title="{{ note }}"{% endif %}>
     <span class="inline-flex items-center gap-1">
       {{ badge_etat(etat) }}
       {%- if note %}
       <span aria-hidden="true" title="{{ note }}"
-            style="font-size:11px;color:var(--state-warn);line-height:1;">⚠</span>
+            class="cellule-etat-note">⚠</span>
       {%- endif %}
       {%- if editable %}
       <button type="button"
-              class="opacity-0 group-hover:opacity-100 focus:opacity-100 transition-opacity"
+              class="cellule-etat-geste opacity-0 group-hover:opacity-100 focus:opacity-100 transition-opacity"
               title="Changer l'état de {{ cote }}"
               aria-label="Changer l'état de {{ cote }}"
               hx-get="/item/{{ cote }}/etat?fonds={{ fonds_cote }}"
               hx-target="#etat-cell-{{ item_id }}"
-              hx-swap="outerHTML"
-              style="padding:0 4px;font-size:11px;color:#9ca3af;background:transparent;
-                     border:none;cursor:pointer;line-height:1;">
+              hx-swap="outerHTML">
         ▾
       </button>
       {%- endif %}
@@ -49,8 +46,7 @@
 {%- endmacro %}
 
 {% macro cellule_etat_editeur(item_id, cote, fonds_cote, etat, version, etats_options) -%}
-  <td id="etat-cell-{{ item_id }}"
-      style="padding:8px 12px;vertical-align:top;white-space:nowrap;">
+  <td id="etat-cell-{{ item_id }}" class="cellule-etat cellule-etat-edition">
     <span class="inline-flex items-center gap-1">
       {#- POST sur `change` : la popup native du dropdown vole brièvement le
           focus (sous Windows) — on ne s'appuie donc pas sur blur.
@@ -67,20 +63,18 @@
               hx-target="#etat-cell-{{ item_id }}"
               hx-swap="outerHTML"
               hx-trigger="change"
-              style="font-size:12px;padding:2px 4px;border:1px solid #d1d5db;
-                     border-radius:3px;background:white;">
+              class="cellule-etat-choix">
         {%- for code, libelle in etats_options %}
         <option value="{{ code }}" {{ 'selected' if code == etat else '' }}>{{ libelle }}</option>
         {%- endfor %}
       </select>
       <button type="button"
+              class="cellule-etat-geste cellule-etat-geste-annuler"
               title="Annuler"
               aria-label="Annuler le changement d'état"
               hx-get="/item/{{ cote }}/etat?fonds={{ fonds_cote }}&amp;annuler=1"
               hx-target="#etat-cell-{{ item_id }}"
-              hx-swap="outerHTML"
-              style="padding:0 4px;font-size:13px;color:#9ca3af;background:transparent;
-                     border:none;cursor:pointer;line-height:1;">
+              hx-swap="outerHTML">
         &times;
       </button>
     </span>

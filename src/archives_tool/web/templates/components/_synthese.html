@@ -1,0 +1,191 @@
+{# ---------------------------------------------------------------------------
+   _synthese.html — parties communes des synthèses de fonds et de collection
+   ---------------------------------------------------------------------------
+   Macros :
+     cadre(resume)       (block) : <details> « Synthèse » repliable ; `resume`
+                                   s'affiche à droite du titre, le corps vient
+                                   du caller.
+     periode(dist)               : histogramme de la distribution temporelle.
+     colonnes(synthese)          : agrégats · échantillon · à finir et activité.
+
+   Styles : composant « Synthèse » de collec.css. La hauteur d'une barre de
+   l'histogramme est la seule valeur calculée en style=.
+   --------------------------------------------------------------------------- #}
+
+{% from 'components/panneau_fichiers.html' import vignette_placeholder %}
+
+{%- macro cadre(resume) -%}
+<section class="mb-5">
+  <details open class="synthese">
+    <summary class="synthese-entete">
+      <span class="synthese-titre">Synthèse</span>
+      <span class="synthese-resume">{{ resume }}</span>
+    </summary>
+    <div class="synthese-corps">
+      {{ caller() }}
+    </div>
+  </details>
+</section>
+{%- endmacro %}
+
+
+{# Histogramme par an ou par décennie. Une étiquette sur deux au-delà de
+   12 barres, pour qu'elles ne se chevauchent pas. #}
+{%- macro periode(dist) -%}
+{% set cmax = dist.count_max %}
+{% set _pas_label = 1 if (dist.barres | length) <= 12 else 2 %}
+<div class="synthese-bloc">
+  <h3 class="surtitre">
+    Période ·
+    <span class="surtitre-precision">
+      {{ dist.annee_min }}–{{ dist.annee_max }}
+      ({{ 'par an' if dist.pas == 'annee' else 'par décennie' }})
+    </span>
+  </h3>
+  <div class="histogramme">
+    {% for b in dist.barres %}
+      {% set h = (b.count * 100 / cmax) if cmax else 0 %}
+      <div class="histogramme-colonne"
+           title="{{ b.annee_debut }}{% if b.annee_fin != b.annee_debut %}–{{ b.annee_fin }}{% endif %} · {{ b.count }} item{{ 's' if b.count != 1 else '' }}">
+        {% if b.count and h >= 25 %}
+          <span class="histogramme-compte">{{ b.count }}</span>
+        {% endif %}
+        <div class="histogramme-barre"{% if not b.count %} data-vide{% endif %} style="height:{{ h }}%"
+             aria-label="{{ b.annee_debut }}{% if b.annee_fin != b.annee_debut %}–{{ b.annee_fin }}{% endif %} : {{ b.count }}"></div>
+      </div>
+    {% endfor %}
+  </div>
+  <div class="histogramme-etiquettes">
+    {% for b in dist.barres %}
+      <span>
+        {% if loop.index0 % _pas_label == 0 or loop.last %}
+          {%- if dist.pas == 'annee' -%}
+            {{ b.annee_debut }}
+          {%- else -%}
+            {{ b.annee_debut }}s
+          {%- endif -%}
+        {% endif %}
+      </span>
+    {% endfor %}
+  </div>
+</div>
+{%- endmacro %}
+
+
+{# Trois colonnes : agrégats des champs qualitatifs, échantillon de
+   vignettes, puis « À finir » et « Activité récente ». #}
+{%- macro colonnes(synthese) -%}
+<div class="grid grid-cols-1 lg:grid-cols-[1fr_220px_240px] gap-4">
+
+  {# Agrégats : une ligne si la valeur est uniforme, sinon les plus
+     fréquentes. #}
+  <div>
+    {% if synthese.agregats %}
+      {% for ag in synthese.agregats %}
+        {% if ag.est_uniforme %}
+          <div class="agregat">
+            <span class="agregat-libelle">{{ ag.libelle }} :</span>
+            <span class="agregat-valeur">{{ ag.top[0].valeur }}
+              <span class="agregat-compte">({{ ag.top[0].count }})</span>
+            </span>
+          </div>
+        {% else %}
+          <div class="agregat-multiple">
+            <div class="agregat-libelle">
+              {{ ag.libelle }}
+              <span class="agregat-nombre">
+                ({{ ag.nb_distinct }}{% if ag.nb_distinct > ag.top|length %} dont top {{ ag.top|length }}{% endif %})
+              </span>
+            </div>
+            <div class="agregat-liste">
+              {% for tv in ag.top -%}
+                {{ tv.valeur }} <span class="agregat-compte">({{ tv.count }})</span>{% if not loop.last %} · {% endif %}
+              {%- endfor %}
+            </div>
+          </div>
+        {% endif %}
+      {% endfor %}
+    {% else %}
+      <p class="synthese-vide">
+        Aucun champ qualitatif documenté.
+      </p>
+    {% endif %}
+  </div>
+
+  {# Échantillon de vignettes, chacune vers sa fiche. #}
+  <div>
+    <h3 class="surtitre">
+      Échantillon
+      {% if synthese.nb_items_total > synthese.vignettes|length %}
+        <span class="surtitre-precision">
+          ({{ synthese.vignettes|length }} sur {{ synthese.nb_items_total }})
+        </span>
+      {% endif %}
+    </h3>
+    {% if synthese.vignettes %}
+      <div class="grid grid-cols-3 gap-1">
+        {% for v in synthese.vignettes %}
+          <a href="/item/{{ v.item_cote }}?fonds={{ v.fonds_cote }}"
+             class="echantillon-vignette"
+             title="{{ v.item_cote }} — {{ v.item_titre }}">
+            {% if v.vignette_url %}
+              <img src="{{ v.vignette_url }}" loading="lazy" alt="{{ v.item_cote }}"
+                   class="echantillon-image">
+            {% else %}
+              {{ vignette_placeholder(v.extension, taille='carre') }}
+            {% endif %}
+          </a>
+        {% endfor %}
+      </div>
+    {% else %}
+      <p class="synthese-vide">
+        Aucune vignette disponible.
+      </p>
+    {% endif %}
+  </div>
+
+  <div>
+    {% if synthese.trous %}
+      <div class="synthese-bloc-liste">
+        <h3 class="surtitre">
+          À finir
+        </h3>
+        <ul class="synthese-liste synthese-liste-trous">
+          {% for t in synthese.trous %}
+            <li class="trou" data-code="{{ t.code }}">
+              <span aria-hidden="true">{% if t.code == 'a_corriger' %}⚠{% else %}·{% endif %}</span>
+              {% if t.filtre_url %}
+                <a href="{{ t.filtre_url }}" class="lien-pointille">{{ t.libelle }}</a>
+              {% else %}
+                {{ t.libelle }}
+              {% endif %}
+            </li>
+          {% endfor %}
+        </ul>
+      </div>
+    {% endif %}
+
+    {% if synthese.items_recents %}
+      <div>
+        <h3 class="surtitre">
+          Activité récente
+        </h3>
+        <ul class="synthese-liste">
+          {% for r in synthese.items_recents %}
+            <li class="activite-entree">
+              <a href="/item/{{ r.cote }}?fonds={{ r.fonds_cote }}" class="activite-lien">
+                <span class="cote-discrete">{{ r.cote }}</span>
+                <span>{{ r.titre | truncate(40) }}</span>
+              </a>
+              <div class="activite-date">
+                {{ r.modifie_le | temps_relatif }}{% if r.modifie_par %} · {{ r.modifie_par }}{% endif %}
+              </div>
+            </li>
+          {% endfor %}
+        </ul>
+      </div>
+    {% endif %}
+  </div>
+
+</div>
+{%- endmacro %}

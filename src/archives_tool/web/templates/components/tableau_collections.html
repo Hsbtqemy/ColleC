@@ -28,16 +28,16 @@
      rendrait des entetes cliquables qui injecteraient la page complete
      dans la table — exactement le bug observe sur le dashboard. #}
   {%- set actif_htmx = sortable and ctx.cible_url -%}
-  <th scope="col" class="border-b"
-      style="border-color:rgba(0,0,0,0.08);padding:{{ '0' if actif_htmx else '10px 14px' }};font-size:12px;font-weight:500;
-             color:{{ '#1f1f1f' if active else '#6b7280' }};text-align:{{ align }};white-space:nowrap;"
+  {%- set classes_th = [] -%}
+  {%- if active %}{% set _ = classes_th.append('colonne-triee') %}{% endif -%}
+  {%- if align == 'right' %}{% set _ = classes_th.append('cellule-nombre') %}{% elif align == 'center' %}{% set _ = classes_th.append('cellule-centre') %}{% endif %}
+  <th scope="col"{% if classes_th %} class="{{ classes_th|join(' ') }}"{% endif %}
       {% if actif_htmx %}data-sort-key="{{ key }}"
         aria-sort="{{ ('ascending' if ordre == 'asc' else 'descending') if active else 'none' }}"{% endif %}>
     {%- if actif_htmx %}
     {#- Un vrai lien (focus clavier, Entrée, sans JS), enrichi en échange HTMX. -#}
     {%- set url_tri_k = ctx.cible_url|url_tri(key, ctx.sort|default(''), ordre) %}
     <a class="tri-colonne flex items-center gap-1"
-       style="padding:10px 14px;justify-content:{{ 'flex-end' if align == 'right' else ('center' if align == 'center' else 'flex-start') }};"
        href="{{ url_tri_k }}" title="Trier par {{ label }}"
        hx-get="{{ url_tri_k }}"
        hx-target="#{{ id_wrap }}"
@@ -45,8 +45,7 @@
        hx-push-url="true">
       {{ label }}
       {%- if active %}
-        <svg width="9" height="9" viewBox="0 0 10 10" aria-hidden="true"
-             style="transform:{{ 'rotate(180deg)' if ordre == 'asc' else 'none' }};">
+        <svg class="tri-fleche" width="9" height="9" viewBox="0 0 10 10" aria-hidden="true">
           <path d="M2 3.5 L5 7 L8 3.5" fill="none" stroke="currentColor"
                 stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
         </svg>
@@ -59,12 +58,11 @@
 {%- endmacro %}
 
 {% macro tableau_collections(ctx) -%}
-<div id="{{ ctx.id|default('tableau-collections') }}"
-     class="bg-white rounded-lg overflow-hidden" style="border:1px solid rgba(0,0,0,0.08);">
-  <table class="w-full" style="border-collapse:separate;border-spacing:0;">
+<div id="{{ ctx.id|default('tableau-collections') }}" class="tableau-cadre">
+  <table class="tableau">
     <caption class="sr-only">Collections</caption>
     <thead>
-      <tr class="bg-gray-50">
+      <tr>
         {{ _th('cote', 'Cote', ctx) }}
         {{ _th('titre', 'Titre', ctx) }}
         {{ _th('items', 'Items', ctx, 'right') }}
@@ -75,43 +73,38 @@
     </thead>
     <tbody>
     {%- for c in ctx.collections %}
-      <tr class="border-b last:border-b-0 hover:bg-gray-50/60 transition-colors"
-          style="border-color:rgba(0,0,0,0.08);">
-        <td style="padding:16px 14px;vertical-align:top;">
+      <tr>
+        <td>
           <a href="{{ c.href }}" class="inline-flex items-center gap-2 hover:underline">
             <svg width="13" height="13" viewBox="0 0 14 14" aria-hidden="true">
               <path d="M1 3.5 a1 1 0 0 1 1 -1 h3.2 l1.3 1.3 H12 a1 1 0 0 1 1 1 v6.7 a1 1 0 0 1 -1 1 H2 a1 1 0 0 1 -1 -1 z"
                     fill="none" stroke="#6b7280" stroke-width="1" stroke-linejoin="round"/>
             </svg>
-            <span class="font-mono" style="font-size:13px;color:#1f1f1f;">{{ c.cote }}</span>
+            <span class="cote">{{ c.cote }}</span>
           </a>
         </td>
-        <td style="padding:16px 14px;vertical-align:top;">
-          <div style="font-size:13px;color:#1f1f1f;line-height:1.4;">{{ c.titre }}</div>
-          <div style="font-size:12px;color:#9ca3af;margin-top:2px;">
+        <td>
+          <div class="tableau-titre">{{ c.titre }}</div>
+          <div class="tableau-sous-ligne">
             {{ phase_chantier(c.phase | libelle_phase) }}
             {%- if c.sous_collections and c.sous_collections > 0 %}
-              <span aria-hidden="true" style="margin:0 6px;">·</span>
+              <span aria-hidden="true" class="separateur">·</span>
               {{ c.sous_collections }} sous-collection{{ 's' if c.sous_collections > 1 else '' }}
             {%- endif %}
           </div>
         </td>
-        <td class="font-tabular" style="padding:16px 14px;vertical-align:top;text-align:right;">
-          <span style="font-size:13px;color:#1f1f1f;">{{ '{:,}'.format(c.nb_items)|replace(',', ' ') }}</span>
-        </td>
-        <td class="font-tabular" style="padding:16px 14px;vertical-align:top;text-align:right;">
-          <span style="font-size:13px;color:#1f1f1f;">{{ '{:,}'.format(c.nb_fichiers)|replace(',', ' ') }}</span>
-        </td>
-        <td style="padding:16px 14px;vertical-align:top;min-width:180px;">
+        <td class="cellule-nombre">{{ '{:,}'.format(c.nb_items)|replace(',', ' ') }}</td>
+        <td class="cellule-nombre">{{ '{:,}'.format(c.nb_fichiers)|replace(',', ' ') }}</td>
+        <td class="cellule-avancement">
           {{ avancement_compact(c.repartition) }}
         </td>
-        <td style="padding:16px 14px;vertical-align:top;text-align:right;white-space:nowrap;">
+        <td class="cellule-modifie">
           {{ cellule_modifie(c.modifie_par, c.modifie_depuis) }}
         </td>
       </tr>
     {%- else %}
       <tr>
-        <td colspan="6" style="padding:32px 14px;text-align:center;font-size:13px;color:#9ca3af;font-style:italic;">
+        <td colspan="6" class="tableau-vide">
           Aucune collection.
         </td>
       </tr>

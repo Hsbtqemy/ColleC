@@ -15,26 +15,26 @@
     {%- if valeur -%}
       {{ phase_chantier(valeur | libelle_phase) }}
     {%- else -%}
-      <span class="text-gray-400 italic" style="font-size:12px;">phase non renseignée</span>
+      <span class="valeur-absente">phase non renseignée</span>
     {%- endif -%}
   {%- elif field == 'description' -%}
     {%- if valeur -%}
       {{ valeur | surligner_q(q_surligne) }}
     {%- else -%}
-      <span class="text-gray-400 italic" style="font-size:12px;">description non renseignée</span>
+      <span class="valeur-absente">description non renseignée</span>
     {%- endif -%}
   {%- elif field.startswith('doi_') -%}
     {%- if valeur -%}
       {{ valeur }}
     {%- else -%}
-      <span class="text-gray-400 italic">non renseigné</span>
+      <span class="valeur-absente">non renseigné</span>
     {%- endif -%}
   {%- else -%}
     {#- Identifiants de la synthèse fonds (éditeur, lieu, ISSN…). -#}
     {%- if valeur -%}
       {{ valeur }}
     {%- else -%}
-      <span style="color:#9ca3af;font-style:italic;">+ ajouter</span>
+      <span class="valeur-absente">+ ajouter</span>
     {%- endif -%}
   {%- endif -%}
 {%- endmacro %}

@@ -14,16 +14,16 @@
 
 {%- set _ETATS = {
   'item': {
-    'brouillon':  {'label': 'Brouillon',  'dot': 'var(--state-neutral)'},
-    'a_verifier': {'label': 'À vérifier', 'dot': 'var(--state-warn)'},
-    'verifie':    {'label': 'Vérifié',    'dot': 'var(--state-info)'},
-    'valide':     {'label': 'Validé',     'dot': 'var(--state-ok)'},
-    'a_corriger': {'label': 'À corriger', 'dot': 'var(--state-err)'},
+    'brouillon':  {'label': 'Brouillon'},
+    'a_verifier': {'label': 'À vérifier'},
+    'verifie':    {'label': 'Vérifié'},
+    'valide':     {'label': 'Validé'},
+    'a_corriger': {'label': 'À corriger'},
   },
   'fichier': {
-    'actif':     {'label': 'Actif',     'dot': 'var(--state-ok)'},
-    'remplace':  {'label': 'Remplacé',  'dot': 'var(--state-neutral)'},
-    'corbeille': {'label': 'Corbeille', 'dot': 'var(--state-err)'},
+    'actif':     {'label': 'Actif'},
+    'remplace':  {'label': 'Remplacé'},
+    'corbeille': {'label': 'Corbeille'},
   }
 } -%}
 
@@ -32,11 +32,8 @@
   {#- `data-badge-*` : repères stables du badge (tests, styles). Après une
       édition en ligne de `etat_catalogage`, le serveur renvoie le badge
       entier en échange hors cible (`partials/inline_htmx_lecture.html`). -#}
-  <span class="inline-flex items-center gap-1.5 rounded bg-gray-100 text-gray-800"
-        style="padding:2px 10px;font-size:12px;line-height:16px;"
-        data-badge-etat="{{ kind }}">
-    <span aria-hidden="true" data-badge-dot
-          style="width:6px;height:6px;border-radius:9999px;background:{{ m.dot }};flex:0 0 6px;"></span>
+  <span class="badge-etat" data-badge-etat="{{ kind }}">
+    <span aria-hidden="true" class="badge-etat-point" data-etat="{{ etat }}" data-badge-dot></span>
     <span data-badge-label>{{ m.label }}</span>
   </span>
 {%- endmacro %}

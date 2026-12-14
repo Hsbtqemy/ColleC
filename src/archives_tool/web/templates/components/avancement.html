@@ -9,27 +9,28 @@
    a_corriger. Les valeurs absentes valent 0.
    --------------------------------------------------------------------------- #}
 
+{#- Couleurs des segments : variables --seg-* de collec.css. -#}
 {%- set _SEG = [
-  ('brouillon',  '#D3D1C7', 'brouillon'),
-  ('a_verifier', '#FAC775', 'à vérifier'),
-  ('verifie',    '#B5D4F4', 'vérifié'),
-  ('valide',     '#97C459', 'validé'),
-  ('a_corriger', '#F0997B', 'à corriger'),
+  ('brouillon',  'brouillon'),
+  ('a_verifier', 'à vérifier'),
+  ('verifie',    'vérifié'),
+  ('valide',     'validé'),
+  ('a_corriger', 'à corriger'),
 ] -%}
 
 {%- macro _stack(rep, height) -%}
   {%- set total = (rep.brouillon|d(0)) + (rep.a_verifier|d(0)) + (rep.verifie|d(0)) + (rep.valide|d(0)) + (rep.a_corriger|d(0)) -%}
-  {%- set radius = 4 if height >= 8 else 3 -%}
+  {%- set classe = 'avancement-barre' ~ (' avancement-barre-compacte' if height < 8 else '') -%}
   {%- if total == 0 -%}
-    <div class="bg-gray-100" style="height:{{ height }}px;border-radius:{{ radius }}px;"></div>
+    <div class="{{ classe }}"></div>
   {%- else -%}
-    <div class="flex overflow-hidden bg-gray-100"
-         style="height:{{ height }}px;gap:1px;border-radius:{{ radius }}px;">
-    {%- for key, color, label in _SEG -%}
+    <div class="{{ classe }}">
+    {%- for key, label in _SEG -%}
       {%- set n = rep[key]|d(0) -%}
       {%- if n -%}
-        <div title="{{ label|capitalize }} · {{ '{:,}'.format(n)|replace(',', ' ') }}"
-             style="width:{{ (n / total * 100)|round(3) }}%;background:{{ color }};height:100%;"></div>
+        <div class="avancement-segment" data-etat="{{ key }}"
+             title="{{ label|capitalize }} · {{ '{:,}'.format(n)|replace(',', ' ') }}"
+             style="width:{{ (n / total * 100)|round(3) }}%"></div>
       {%- endif -%}
     {%- endfor -%}
     </div>
@@ -43,12 +44,11 @@
 {% macro avancement_detaille(rep) -%}
   <div class="space-y-2">
     {{ _stack(rep, 8) }}
-    <ul class="flex flex-wrap items-center" style="gap:4px 16px;">
-    {%- for key, color, label in _SEG -%}
+    <ul class="avancement-legende">
+    {%- for key, label in _SEG -%}
       {%- set n = rep[key]|d(0) -%}
-      <li class="flex items-center gap-1.5" style="font-size:12px;">
-        <span aria-hidden="true"
-              style="width:8px;height:8px;border-radius:2px;background:{{ color }};flex:0 0 8px;"></span>
+      <li class="avancement-cle">
+        <span aria-hidden="true" class="avancement-pastille" data-etat="{{ key }}"></span>
         <span class="font-tabular text-gray-800">{{ '{:,}'.format(n)|replace(',', ' ') }}</span>
         <span class="text-gray-500">{{ label }}</span>
       </li>

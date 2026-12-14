@@ -10,331 +10,152 @@
 
    Le composant est dans un `<details open>` collapsible. S'auto-masque
    entièrement si `synthese.vide` (fonds sans rien à synthétiser).
+
+   Parties communes avec l'autre synthèse : components/_synthese.html.
 #}
-{% from 'components/panneau_fichiers.html' import vignette_placeholder %}
+
+{% from 'components/_synthese.html' import cadre, periode, colonnes %}
 {% from 'components/zone_editable.html' import zone_editable %}
 {% from 'components/valeur_editable.html' import affichage %}
 
 {% if not synthese.vide %}
-<section class="mb-5">
-  <details open style="border:1px solid rgba(0,0,0,0.08);border-radius:8px;background:#fff;">
-    <summary style="padding:10px 14px;cursor:pointer;display:flex;align-items:center;justify-content:space-between;list-style:none;">
-      <span style="font-size:13px;font-weight:500;color:#374151;letter-spacing:0.01em;">
-        Synthèse
+{% set _resume %}
+  {{ synthese.nb_items_total }} item{{ "s" if synthese.nb_items_total != 1 else "" }}
+  {%- if synthese.cartographie.nb_libres > 0 %}
+    <span aria-hidden="true">·</span>
+    {{ synthese.cartographie.nb_libres }} libre{{ "s" if synthese.cartographie.nb_libres != 1 else "" }} rattachée{{ "s" if synthese.cartographie.nb_libres != 1 else "" }}
+  {% endif %}
+  {%- if synthese.distribution_temporelle.annee_min %}
+    <span aria-hidden="true">·</span>
+    {{ synthese.distribution_temporelle.annee_min }}{% if synthese.distribution_temporelle.annee_max != synthese.distribution_temporelle.annee_min %}–{{ synthese.distribution_temporelle.annee_max }}{% endif %}
+  {% endif %}
+{% endset %}
+{% call cadre(_resume) %}
+
+  {# -----------------------------------------------------------
+     Période (dates) et personnes du fonds (responsable, personnalité ;
+     l'identité d'une publication vit sur l'item). Éditables en ligne
+     (`_url_champ`, défini par fonds_lecture.html ; l'éditeur et ses
+     suggestions sont rendus par le serveur). Toujours rendus en
+     édition ; en lecture seule, seuls les champs renseignés, pour
+     éviter une grille de tirets.
+     ----------------------------------------------------------- #}
+  {% set _editable = not est_lecture_seule() %}
+  {% set _champs_identifiants = [
+    ('date_debut', 'Début'),
+    ('date_fin', 'Fin'),
+    ('responsable_archives', 'Responsable'),
+    ('personnalite_associee', 'Personnalité'),
+  ] %}
+  {% set _ns = namespace(au_moins_une_valeur=False) %}
+  {% for _cle, _libelle in _champs_identifiants %}
+    {% if synthese[_cle] %}{% set _ns.au_moins_une_valeur = true %}{% endif %}
+  {% endfor %}
+  {% if _editable or _ns.au_moins_une_valeur %}
+  <div class="synthese-identifiants">
+    {% for _cle, _libelle in _champs_identifiants %}
+      {% set _val = synthese[_cle] %}
+      {# En lecture seule, les champs vides sont sautés. En édition, ils
+         restent, estompés (data-vide), pour ne pas masquer les valeurs
+         renseignées ; le double-clic les active malgré tout. #}
+      {% if _editable or _val %}
+      <span class="synthese-identifiant"{% if not _val %} data-vide{% endif %}>
+        <span class="synthese-identifiant-libelle">{{ _libelle }}</span>
+        {% call zone_editable(_cle, _url_champ, classes="synthese-identifiant-valeur") %}{{ affichage(_cle, _val) }}{% endcall %}
       </span>
-      <span style="font-size:11px;color:#9ca3af;">
-        {{ synthese.nb_items_total }} item{{ "s" if synthese.nb_items_total != 1 else "" }}
-        {%- if synthese.cartographie.nb_libres > 0 %}
+      {% endif %}
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  {# -----------------------------------------------------------
+     Collections : récapitulatif affiché dès qu'il y a une collection
+     rattachée (au moins la miroir, garantie par l'invariant 1).
+     ----------------------------------------------------------- #}
+  {% if not synthese.cartographie.vide %}
+  {% set carto = synthese.cartographie %}
+  <div class="synthese-bloc">
+    <h3 class="surtitre">
+      Collections ·
+      <span class="surtitre-precision">
+        {% if carto.nb_libres == 0 -%}
+          uniquement la miroir
+        {%- elif carto.nb_items_uniquement_miroir > 0 -%}
+          {{ carto.nb_items_uniquement_miroir }} item{{ "s" if carto.nb_items_uniquement_miroir != 1 else "" }} uniquement dans la miroir
+        {%- else -%}
+          tous les items sont classés dans au moins une libre
+        {%- endif %}
+        {% if carto.nb_items_dans_plusieurs_libres > 0 %}
           <span aria-hidden="true">·</span>
-          {{ synthese.cartographie.nb_libres }} libre{{ "s" if synthese.cartographie.nb_libres != 1 else "" }} rattachée{{ "s" if synthese.cartographie.nb_libres != 1 else "" }}
-        {% endif %}
-        {%- if synthese.distribution_temporelle.annee_min %}
-          <span aria-hidden="true">·</span>
-          {{ synthese.distribution_temporelle.annee_min }}{% if synthese.distribution_temporelle.annee_max != synthese.distribution_temporelle.annee_min %}–{{ synthese.distribution_temporelle.annee_max }}{% endif %}
+          {{ carto.nb_items_dans_plusieurs_libres }} dans plusieurs libres
         {% endif %}
       </span>
-    </summary>
-
-    <div style="padding:0 14px 14px;">
-
-      {# -----------------------------------------------------------
-         Période (dates) et personnes du fonds (responsable,
-         personnalité ; l'identité d'une publication vit sur l'item). Inline-editables
-         (`_url_champ`, défini par fonds_lecture.html ; l'éditeur et ses
-         suggestions sont rendus par le serveur). Toujours rendu en mode edition ; en
-         lecture seule on n'affiche que les champs renseignes pour
-         eviter une grille pleine de tirets.
-         ----------------------------------------------------------- #}
-      {% set _editable = not est_lecture_seule() %}
-      {# Liste declarative pour eviter la repetition. Un tuple par
-         champ : (cle, libelle, classes_supplementaires). #}
-      {% set _champs_identifiants = [
-        ('date_debut', 'Début', ''),
-        ('date_fin', 'Fin', ''),
-        ('responsable_archives', 'Responsable', ''),
-        ('personnalite_associee', 'Personnalité', ''),
-      ] %}
-      {% set _ns = namespace(au_moins_une_valeur=False) %}
-      {% for _cle, _libelle, _classes in _champs_identifiants %}
-        {% if synthese[_cle] %}{% set _ns.au_moins_une_valeur = true %}{% endif %}
-      {% endfor %}
-      {% if _editable or _ns.au_moins_une_valeur %}
-      <div style="padding-top:8px;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 18px;font-size:12px;">
-        {% for _cle, _libelle, _classes in _champs_identifiants %}
-          {% set _val = synthese[_cle] %}
-          {# En lecture seule : on saute les champs vides pour ne pas
-             empiler des placeholders inertes. En edition : on garde
-             les vides mais en gris pale (opacite 0.55) pour qu'ils
-             s'effacent visuellement et ne masquent pas les valeurs
-             reellement renseignees. Le double-clic les active malgre tout. #}
-          {% if _editable or _val %}
-          <span style="display:inline-flex;align-items:baseline;gap:4px;{% if not _val %}opacity:0.55;{% endif %}">
-            <span style="color:#9ca3af;">{{ _libelle }}</span>
-            {% call zone_editable(_cle, _url_champ, classes=_classes, styles="color:#374151;") %}{{ affichage(_cle, _val) }}{% endcall %}
-          </span>
-          {% endif %}
-        {% endfor %}
-      </div>
-      {% endif %}
-
-      {# -----------------------------------------------------------
-         Collections : recap toujours affiche tant qu'il y a au moins
-         une collection rattachee (= la miroir, garantie par l'invariant 1
-         sur les fonds creees via le service). Avant V0.9.6-fix on
-         masquait quand nb_libres==0, ce qui privait du recap sur les
-         fonds usuels (PF, HK, MAR…).
-         ----------------------------------------------------------- #}
-      {% if not synthese.cartographie.vide %}
-      {% set carto = synthese.cartographie %}
-      <div style="margin-bottom:14px;padding-top:10px;border-top:1px solid rgba(0,0,0,0.05);">
-        <h3 style="font-size:11px;font-weight:500;color:#9ca3af;letter-spacing:.04em;text-transform:uppercase;margin-bottom:8px;">
-          Collections ·
-          <span style="text-transform:none;letter-spacing:0;color:#6b7280;font-weight:400;">
-            {% if carto.nb_libres == 0 -%}
-              {# Fonds avec uniquement la miroir : pas de classement
-                 thematique encore — l'invitation implicite est
-                 « creer une libre si vous voulez segmenter ». #}
-              uniquement la miroir
-            {%- elif carto.nb_items_uniquement_miroir > 0 -%}
-              {{ carto.nb_items_uniquement_miroir }} item{{ "s" if carto.nb_items_uniquement_miroir != 1 else "" }} uniquement dans la miroir
-            {%- else -%}
-              tous les items sont classés dans au moins une libre
-            {%- endif %}
-            {% if carto.nb_items_dans_plusieurs_libres > 0 %}
-              <span aria-hidden="true">·</span>
-              {{ carto.nb_items_dans_plusieurs_libres }} dans plusieurs libres
-            {% endif %}
-          </span>
-        </h3>
-        {# Tableau compact : une ligne par collection avec sa taille
-           et son nb de partages. Le lien ouvre la collection. #}
-        <table style="width:100%;font-size:12px;border-collapse:collapse;">
-          <tbody>
-            {% for e in carto.entrees %}
-              {# Ratio arrondi à 1 chiffre pour éviter `19.16167...%`
-                 visible dans le HTML (sans impact visuel : la barre
-                 reste pixel-précise grâce au flex/width). #}
-              {% set _ratio = ((e.nb_items * 100 / synthese.nb_items_total) | round(1)) if synthese.nb_items_total else 0 %}
-              <tr style="border-bottom:1px solid rgba(0,0,0,0.04);">
-                <td style="padding:5px 6px 5px 0;width:38%;">
-                  <a href="/collection/{{ e.cote }}?fonds={{ fonds_cote }}"
-                     style="color:#374151;text-decoration:none;">
-                    <span style="font-family:ui-monospace,monospace;font-size:11px;color:#9ca3af;">{{ e.cote }}</span>
-                    <span style="margin-left:4px;">{{ e.titre | truncate(50) }}</span>
-                    {% if e.est_miroir %}
-                      <span style="margin-left:4px;font-size:10px;color:#9ca3af;font-style:italic;">(miroir)</span>
-                    {% endif %}
-                  </a>
-                  {% if e.doi_nakala %}
-                    {# DOI Nakala discret sous la cote — clic ouvre la
-                       collection Nakala dans un onglet. Sert a distinguer
-                       les collections publiees des collections internes.
-                       URL = forme web autoritative d'une COLLECTION Nakala
-                       (`nakala.fr/collection/{doi}`, = le champ `uri` que
-                       GET /collections renvoie ; cf. nakala-savoir-api §3).
-                       Sans `/collection/`, `nakala.fr/{doi}` route vers une
-                       donnee, pas une collection -> lien casse (S2). #}
-                    <div style="font-size:10px;color:#9ca3af;font-family:ui-monospace,monospace;margin-top:1px;margin-left:0;">
-                      <a href="https://nakala.fr/collection/{{ e.doi_nakala }}" target="_blank" rel="noopener"
-                         style="color:#9ca3af;text-decoration:underline dotted;text-underline-offset:2px;"
-                         title="Ouvrir la collection sur Nakala">{{ e.doi_nakala }}</a>
-                    </div>
-                  {% endif %}
-                </td>
-                <td style="padding:5px 6px;width:40%;">
-                  <div style="display:flex;align-items:center;gap:6px;">
-                    <div style="flex:1;height:6px;background:#f3f4f6;border-radius:3px;overflow:hidden;">
-                      <div style="height:100%;width:{{ _ratio }}%;background:{% if e.est_miroir %}#9ca3af{% else %}var(--state-info){% endif %};"></div>
-                    </div>
-                    <span style="font-variant-numeric:tabular-nums;color:#6b7280;min-width:38px;text-align:right;">
-                      {{ e.nb_items }}
-                    </span>
-                  </div>
-                </td>
-                <td style="padding:5px 0 5px 6px;width:22%;text-align:right;color:#9ca3af;font-size:11px;">
-                  {%- if e.nb_partages > 0 -%}
-                    {%- if e.est_miroir -%}
-                      {{ e.nb_partages }} dans une libre
-                    {%- else -%}
-                      {{ e.nb_partages }} partagé{{ "s" if e.nb_partages != 1 else "" }} avec une autre libre
-                    {%- endif -%}
-                  {%- else -%}
-                    {# Placeholder discret pour ne pas avoir une cellule
-                       vide qui rend la bordure du tableau orpheline. #}
-                    <span style="color:#d1d5db;">—</span>
-                  {%- endif -%}
-                </td>
-              </tr>
-            {% endfor %}
-          </tbody>
-        </table>
-      </div>
-      {% endif %}
-
-      {# -----------------------------------------------------------
-         1. Distribution temporelle — barres + comptes + labels.
-         Mêmes règles que synthese_collection.html.
-         ----------------------------------------------------------- #}
-      {% if not synthese.distribution_temporelle.vide %}
-      {% set dist = synthese.distribution_temporelle %}
-      {% set cmax = dist.count_max %}
-      {% set _nb_barres = dist.barres | length %}
-      {% set _pas_label = 1 if _nb_barres <= 12 else 2 %}
-      <div style="margin-bottom:14px;padding-top:10px;border-top:1px solid rgba(0,0,0,0.05);">
-        <h3 style="font-size:11px;font-weight:500;color:#9ca3af;letter-spacing:.04em;text-transform:uppercase;margin-bottom:8px;">
-          Période ·
-          <span style="text-transform:none;letter-spacing:0;color:#6b7280;font-weight:400;">
-            {{ dist.annee_min }}–{{ dist.annee_max }}
-            ({{ 'par an' if dist.pas == 'annee' else 'par décennie' }})
-          </span>
-        </h3>
-        <div style="display:flex;align-items:flex-end;gap:2px;height:48px;">
-          {% for b in dist.barres %}
-            {% set h = (b.count * 100 / cmax) if cmax else 0 %}
-            <div style="flex:1;min-width:3px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;"
-                 title="{{ b.annee_debut }}{% if b.annee_fin != b.annee_debut %}–{{ b.annee_fin }}{% endif %} · {{ b.count }} item{{ 's' if b.count != 1 else '' }}">
-              {% if b.count and h >= 25 %}
-                <span style="font-size:9px;color:#6b7280;line-height:1;margin-bottom:2px;">{{ b.count }}</span>
+    </h3>
+    {# Une ligne par collection : sa taille et ses partages. Le lien
+       ouvre la collection. #}
+    <table class="carto">
+      <tbody>
+        {% for e in carto.entrees %}
+          {# Ratio arrondi à un chiffre, pour ne pas écrire `19.16167…%`
+             dans le HTML ; la barre reste précise au pixel. #}
+          {% set _ratio = ((e.nb_items * 100 / synthese.nb_items_total) | round(1)) if synthese.nb_items_total else 0 %}
+          <tr>
+            <td class="carto-collection">
+              <a href="/collection/{{ e.cote }}?fonds={{ fonds_cote }}" class="carto-lien">
+                <span class="cote-discrete">{{ e.cote }}</span>
+                <span>{{ e.titre | truncate(50) }}</span>
+                {% if e.est_miroir %}
+                  <span class="mention-miroir">(miroir)</span>
+                {% endif %}
+              </a>
+              {% if e.doi_nakala %}
+                {# DOI Nakala discret sous la cote, vers la collection sur
+                   Nakala. URL = forme web d'une COLLECTION Nakala
+                   (`nakala.fr/collection/{doi}`, le champ `uri` de
+                   GET /collections ; cf. nakala-savoir-api §3). Sans
+                   `/collection/`, `nakala.fr/{doi}` mène à une donnée, pas
+                   à une collection (S2). #}
+                <div class="carto-doi">
+                  <a href="https://nakala.fr/collection/{{ e.doi_nakala }}" target="_blank" rel="noopener"
+                     class="lien-pointille"
+                     title="Ouvrir la collection sur Nakala">{{ e.doi_nakala }}</a>
+                </div>
               {% endif %}
-              <div style="width:100%;height:{{ h }}%;min-height:{% if b.count %}3px{% else %}0{% endif %};background:{% if b.count %}var(--state-info){% else %}#e5e7eb{% endif %};border-radius:1px 1px 0 0;"></div>
-            </div>
-          {% endfor %}
-        </div>
-        <div style="display:flex;gap:2px;margin-top:3px;">
-          {% for b in dist.barres %}
-            <span style="flex:1;text-align:center;font-size:10px;color:#9ca3af;font-variant-numeric:tabular-nums;">
-              {% if loop.index0 % _pas_label == 0 or loop.last %}
-                {%- if dist.pas == 'annee' -%}
-                  {{ b.annee_debut }}
+            </td>
+            <td class="carto-repartition">
+              <div class="carto-jauge">
+                <div class="jauge">
+                  <div class="jauge-remplissage"{% if e.est_miroir %} data-miroir{% endif %} style="width:{{ _ratio }}%"></div>
+                </div>
+                <span class="carto-compte">
+                  {{ e.nb_items }}
+                </span>
+              </div>
+            </td>
+            <td class="carto-partage">
+              {%- if e.nb_partages > 0 -%}
+                {%- if e.est_miroir -%}
+                  {{ e.nb_partages }} dans une libre
                 {%- else -%}
-                  {{ b.annee_debut }}s
+                  {{ e.nb_partages }} partagé{{ "s" if e.nb_partages != 1 else "" }} avec une autre libre
                 {%- endif -%}
-              {% endif %}
-            </span>
-          {% endfor %}
-        </div>
-      </div>
-      {% endif %}
+              {%- else -%}
+                {# Tiret discret plutôt qu'une cellule vide. #}
+                <span class="tiret-pale">—</span>
+              {%- endif -%}
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endif %}
 
-      {# -----------------------------------------------------------
-         Grid 3 colonnes : agrégats | vignettes | trous + activité
-         ----------------------------------------------------------- #}
-      <div class="grid grid-cols-1 lg:grid-cols-[1fr_220px_240px] gap-4">
+  {% if not synthese.distribution_temporelle.vide %}
+    {{ periode(synthese.distribution_temporelle) }}
+  {% endif %}
 
-        {# Col 1 : Agrégats (idem collection) #}
-        <div>
-          {% if synthese.agregats %}
-            {% for ag in synthese.agregats %}
-              {% if ag.est_uniforme %}
-                <div style="margin-bottom:6px;font-size:13px;line-height:1.5;">
-                  <span style="color:#374151;font-weight:500;">{{ ag.libelle }} :</span>
-                  <span style="color:#6b7280;margin-left:4px;">{{ ag.top[0].valeur }}
-                    <span style="color:#9ca3af;">({{ ag.top[0].count }})</span>
-                  </span>
-                </div>
-              {% else %}
-                <div style="margin-bottom:10px;font-size:13px;">
-                  <div style="color:#374151;font-weight:500;margin-bottom:3px;">
-                    {{ ag.libelle }}
-                    <span style="color:#9ca3af;font-weight:400;font-size:12px;">
-                      ({{ ag.nb_distinct }}{% if ag.nb_distinct > ag.top|length %} dont top {{ ag.top|length }}{% endif %})
-                    </span>
-                  </div>
-                  <div style="color:#6b7280;font-size:12px;line-height:1.6;">
-                    {% for tv in ag.top -%}
-                      {{ tv.valeur }} <span style="color:#9ca3af;">({{ tv.count }})</span>{% if not loop.last %} · {% endif %}
-                    {%- endfor %}
-                  </div>
-                </div>
-              {% endif %}
-            {% endfor %}
-          {% else %}
-            <p style="font-size:12px;color:#9ca3af;font-style:italic;">
-              Aucun champ qualitatif documenté.
-            </p>
-          {% endif %}
-        </div>
+  {{ colonnes(synthese) }}
 
-        {# Col 2 : Vignettes échantillonnées (12 sur tous les items du fonds) #}
-        <div>
-          <h3 style="font-size:11px;font-weight:500;color:#9ca3af;letter-spacing:.04em;text-transform:uppercase;margin-bottom:8px;">
-            Échantillon
-            {% if synthese.nb_items_total > synthese.vignettes|length %}
-              <span style="text-transform:none;letter-spacing:0;color:#6b7280;font-weight:400;font-size:11px;">
-                ({{ synthese.vignettes|length }} sur {{ synthese.nb_items_total }})
-              </span>
-            {% endif %}
-          </h3>
-          {% if synthese.vignettes %}
-            <div class="grid grid-cols-3 gap-1">
-              {% for v in synthese.vignettes %}
-                <a href="/item/{{ v.item_cote }}?fonds={{ v.fonds_cote }}"
-                   class="block rounded overflow-hidden hover:ring-2 hover:ring-blue-300"
-                   style="aspect-ratio:1;background:#f3f4f6;text-decoration:none;"
-                   title="{{ v.item_cote }} — {{ v.item_titre }}">
-                  {% if v.vignette_url %}
-                    <img src="{{ v.vignette_url }}" loading="lazy" alt="{{ v.item_cote }}"
-                         style="width:100%;height:100%;object-fit:cover;">
-                  {% else %}
-                    {{ vignette_placeholder(v.extension, taille='carre') }}
-                  {% endif %}
-                </a>
-              {% endfor %}
-            </div>
-          {% else %}
-            <p style="font-size:12px;color:#9ca3af;font-style:italic;margin:0;">
-              Aucune vignette disponible.
-            </p>
-          {% endif %}
-        </div>
-
-        {# Col 3 : Trous + activité (idem collection) #}
-        <div>
-          {% if synthese.trous %}
-            <div style="margin-bottom:14px;">
-              <h3 style="font-size:11px;font-weight:500;color:#9ca3af;letter-spacing:.04em;text-transform:uppercase;margin-bottom:8px;">
-                À finir
-              </h3>
-              <ul style="list-style:none;margin:0;padding:0;font-size:12px;line-height:1.7;">
-                {% for t in synthese.trous %}
-                  <li style="color:{% if t.code == 'a_corriger' %}#b91c1c{% else %}#6b7280{% endif %};">
-                    <span aria-hidden="true">{% if t.code == 'a_corriger' %}⚠{% else %}·{% endif %}</span>
-                    {% if t.filtre_url %}
-                      <a href="{{ t.filtre_url }}" style="color:inherit;text-decoration:underline dotted;text-underline-offset:2px;">{{ t.libelle }}</a>
-                    {% else %}
-                      {{ t.libelle }}
-                    {% endif %}
-                  </li>
-                {% endfor %}
-              </ul>
-            </div>
-          {% endif %}
-
-          {% if synthese.items_recents %}
-            <div>
-              <h3 style="font-size:11px;font-weight:500;color:#9ca3af;letter-spacing:.04em;text-transform:uppercase;margin-bottom:8px;">
-                Activité récente
-              </h3>
-              <ul style="list-style:none;margin:0;padding:0;font-size:12px;line-height:1.5;">
-                {% for r in synthese.items_recents %}
-                  <li style="margin-bottom:6px;">
-                    <a href="/item/{{ r.cote }}?fonds={{ r.fonds_cote }}"
-                       style="color:#374151;text-decoration:none;">
-                      <span style="font-family:ui-monospace,monospace;font-size:11px;color:#9ca3af;">{{ r.cote }}</span>
-                      <span style="margin-left:4px;">{{ r.titre | truncate(40) }}</span>
-                    </a>
-                    <div style="color:#9ca3af;font-size:11px;margin-top:1px;">
-                      {{ r.modifie_le | temps_relatif }}{% if r.modifie_par %} · {{ r.modifie_par }}{% endif %}
-                    </div>
-                  </li>
-                {% endfor %}
-              </ul>
-            </div>
-          {% endif %}
-        </div>
-
-      </div>
-    </div>
-  </details>
-</section>
+{% endcall %}
 {% endif %}

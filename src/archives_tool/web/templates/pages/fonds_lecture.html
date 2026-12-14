@@ -24,35 +24,31 @@
 {# Flash après un rapatriement Nakala (redirigé ici par /nakala/rapatrier). #}
 {% set nakala_crees = request.query_params.get('nakala_crees') %}
 {% if nakala_crees %}
-<div role="status" style="background:#ecfdf5;border:1px solid #a7f3d0;border-radius:6px;
-     padding:10px 14px;margin-bottom:16px;font-size:13px;color:#065f46;">
+<div role="status" class="message message-succes">
   ✓ Rapatriement Nakala : {{ nakala_crees }} item(s) créé(s),
   {{ request.query_params.get('nakala_fichiers', 0) }} fichier(s)
   {% set nerr = request.query_params.get('nakala_erreurs') %}
-  {% if nerr and nerr|int > 0 %}<span style="color:#991b1b;">· {{ nerr }} erreur(s)</span>{% endif %}.
+  {% if nerr and nerr|int > 0 %}<span class="message-alerte">· {{ nerr }} erreur(s)</span>{% endif %}.
 </div>
 {% endif %}
 
 {# Flash après un push/publication de collection (redirigé ici par /nakala/{pousser,publier}-collection). #}
 {% set nakala_pousse_items = request.query_params.get('nakala_pousse_items') %}
 {% if nakala_pousse_items %}
-<div role="status" style="background:#ecfdf5;border:1px solid #a7f3d0;border-radius:6px;
-     padding:10px 14px;margin-bottom:16px;font-size:13px;color:#065f46;">
+<div role="status" class="message message-succes">
   ✓ Push Nakala : {{ nakala_pousse_items }} item(s) poussé(s).
 </div>
 {% endif %}
 {% set nakala_publie_items = request.query_params.get('nakala_publie_items') %}
 {% if nakala_publie_items %}
-<div role="status" style="background:#ecfdf5;border:1px solid #a7f3d0;border-radius:6px;
-     padding:10px 14px;margin-bottom:16px;font-size:13px;color:#065f46;">
+<div role="status" class="message message-succes">
   ✓ Publication Nakala : {{ nakala_publie_items }} item(s) publié(s).
 </div>
 {% endif %}
 {# Erreur Nakala (redirigée par les routes push/publication). #}
 {% set nakala_erreur = request.query_params.get('nakala_erreur') %}
 {% if nakala_erreur %}
-<div role="alert" style="background:#fef2f2;border:1px solid #fecaca;border-radius:6px;
-     padding:10px 14px;margin-bottom:16px;font-size:13px;color:#991b1b;">
+<div role="alert" class="message message-erreur">
   ⚠ {{ nakala_erreur }}
 </div>
 {% endif %}
@@ -64,7 +60,7 @@
   </p>
   <div class="flex items-start justify-between mt-2 gap-4">
     <div>
-      <h1 class="text-2xl font-medium">
+      <h1 class="titre-page">
         {% call zone_editable("titre", _url_champ) %}{{ affichage("titre", detail.fonds.titre, q_surligne) }}{% endcall %}
       </h1>
       <p class="text-sm text-gray-500 font-mono">{{ detail.fonds.cote }}</p>
@@ -76,19 +72,18 @@
       {% if detail.doi_nakala_miroir %}
         {# Aperçus read-only (GET) ; les écritures éventuelles sont bloquées en lecture seule. #}
         <a href="/nakala/rafraichir?doi={{ detail.doi_nakala_miroir }}"
-           class="inline-flex items-center px-3 py-1 text-sm border border-gray-300 rounded hover:bg-gray-50"
+           class="bouton"
            title="Re-tirer la collection Nakala et comparer aux items liés">
           Rafraîchir depuis Nakala
         </a>
         {% if detail.miroir_resume %}
           <a href="/nakala/pousser-collection?cote={{ detail.miroir_resume.cote | urlencode }}&fonds={{ detail.fonds.cote | urlencode }}"
-             class="inline-flex items-center px-3 py-1 text-sm border border-gray-300 rounded hover:bg-gray-50"
+             class="bouton"
              title="Pousser les métadonnées locales vers Nakala (entité + items)">
             Pousser vers Nakala
           </a>
           <a href="/nakala/publier-collection?cote={{ detail.miroir_resume.cote | urlencode }}&fonds={{ detail.fonds.cote | urlencode }}"
-             class="inline-flex items-center px-3 py-1 text-sm border rounded hover:bg-red-50"
-             style="color:#991b1b;border-color:#fecaca;"
+             class="bouton bouton-danger"
              title="Publier définitivement les items sur Nakala (irréversible)">
             Publier la collection
           </a>
@@ -101,15 +96,13 @@
            / Publier ci-dessus). Masqué en lecture seule — le POST serait
            bloqué 423 mais le bouton serait trompeur. #}
         <a href="/nakala/deposer-collection?cote={{ detail.miroir_resume.cote | urlencode }}&fonds={{ detail.fonds.cote | urlencode }}"
-           class="inline-flex items-center px-3 py-1 text-sm border rounded hover:bg-emerald-50"
-           style="color:#065f46;border-color:#a7f3d0;"
+           class="bouton bouton-succes"
            title="Créer la collection Nakala + réserver les DOI des items (statut pending, réversible). Tâche de fond.">
           Déposer sur Nakala
         </a>
       {% endif %}
       {% if not est_lecture_seule() %}
-        <a href="/fonds/{{ detail.fonds.cote }}/modifier"
-           class="inline-flex items-center px-3 py-1 text-sm border border-gray-300 rounded hover:bg-gray-50">
+        <a href="/fonds/{{ detail.fonds.cote }}/modifier" class="bouton">
           Modifier le fonds
         </a>
       {% endif %}
@@ -143,9 +136,8 @@
    montre la repartition des etats. Auto-masque sur fonds sans items
    (avancement_jalons rend lui-meme un message « aucun item planifie »). #}
 {% if not detail.avancement_jalons.vide %}
-<section class="mb-6" style="background:#fafafa;border:1px solid rgba(0,0,0,0.06);
-                              border-radius:8px;padding:16px 18px;">
-  <h2 class="text-sm font-medium mb-3" style="color:#1f1f1f;">
+<section class="encart mb-6">
+  <h2 class="encart-titre">
     Avancement par jalons
     <span class="text-xs text-gray-500 font-normal">
       · vue cumulative du chantier
@@ -206,8 +198,7 @@
              Mêmes champs que l'ajout (nom, rôles, période, notes).
              Erreurs Pydantic ré-affichées sous le form. Pattern
              identique à l'édition d'une valeur vocab. #}
-          <li class="py-2 border-b border-gray-100"
-              style="background:#f0f9ff;border-left:3px solid #93c5fd;padding-left:12px;">
+          <li class="collaborateur-edition py-2 border-b border-gray-100">
             <form method="post"
                   action="/fonds/{{ detail.fonds.cote }}/collaborateurs/{{ c.id }}"
                   class="space-y-2 text-sm">
@@ -267,8 +258,7 @@
           <div class="flex items-baseline gap-2 flex-wrap">
             <span class="font-medium">{{ c.nom }}</span>
             {% for r in c.roles %}
-              <span class="inline-flex items-center rounded text-xs"
-                    style="padding:2px 8px;background:#f3f4f6;color:#374151;">
+              <span class="pastille-role">
                 {{ r | libelle_role }}
               </span>
             {% endfor %}

@@ -103,6 +103,16 @@
   --violet-fond: #ede9fe;
   --violet-texte: #5b21b6;
 
+  /* Avancement : segments par état (tons désaturés) et jalons du chantier. */
+  --seg-brouillon: #d3d1c7;
+  --seg-a-verifier: #fac775;
+  --seg-verifie: #b5d4f4;
+  --seg-valide: #97c459;
+  --seg-a-corriger: #f0997b;
+  --jalon-numerises: #60a5fa;
+  --jalon-verifies: #3b82f6;
+  --jalon-valides: var(--bleu-700);
+
   /* Visionneuses : fonds sombres, hors palette. */
   --visionneuse-image: #1a1a1a;
   --visionneuse-pdf: #525659;
@@ -1826,6 +1836,718 @@ aside.panneau-fichiers[data-pinned="true"] .panneau-fichiers-label-vertical {
 
 .visionneuse-pdf-textlayer ::selection {
   background: rgba(0, 100, 255, 0.35);
+}
+
+/* --- Messages (bandeau de retour d'action) --- */
+
+.message {
+  margin-bottom: var(--espace-16);
+  padding: var(--espace-12) var(--espace-16);
+  font-size: var(--texte-courant);
+  border: 1px solid;
+  border-radius: var(--arrondi-grand);
+}
+
+.message-succes {
+  color: var(--succes-texte);
+  background: var(--succes-fond);
+  border-color: var(--succes-bord);
+}
+
+.message-erreur {
+  color: var(--erreur-texte);
+  background: var(--erreur-fond);
+  border-color: var(--erreur-bord);
+}
+
+.message-avert {
+  color: var(--avert-texte);
+  background: var(--avert-fond);
+  border-color: var(--avert-bord);
+}
+
+.message-info {
+  color: var(--info-texte);
+  background: var(--info-fond);
+  border-color: var(--info-bord);
+}
+
+/* Mention d'erreur à l'intérieur d'un autre message. */
+.message-alerte {
+  color: var(--erreur-texte);
+}
+
+/* --- Boutons à ton (actions Nakala) --- */
+
+.bouton-danger {
+  color: var(--erreur-texte);
+  border-color: var(--erreur-bord);
+}
+
+.bouton-danger:not([aria-disabled="true"]):hover {
+  background: var(--erreur-fond);
+}
+
+.bouton-succes {
+  color: var(--succes-texte);
+  border-color: var(--succes-bord);
+}
+
+.bouton-succes:not([aria-disabled="true"]):hover {
+  background: var(--succes-fond);
+}
+
+/* --- Encart : bloc à fond gris clair --- */
+
+.encart {
+  padding: var(--espace-16);
+  background: var(--gris-50);
+  border: 1px solid var(--trait-leger);
+  border-radius: var(--arrondi-grand);
+}
+
+.encart-titre {
+  margin-bottom: var(--espace-12);
+  font-size: var(--texte-lecture);
+  font-weight: 500;
+  color: var(--gris-900);
+}
+
+/* --- Pastilles --- */
+
+.pastille-role {
+  display: inline-flex;
+  align-items: center;
+  padding: var(--espace-2) var(--espace-8);
+  font-size: var(--texte-secondaire);
+  color: var(--gris-700);
+  background: var(--gris-100);
+  border-radius: var(--arrondi);
+}
+
+/* Badge d'état : fond gris neutre, la couleur est portée par le point. */
+.badge-etat {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--espace-6);
+  padding: var(--espace-2) var(--espace-12);
+  font-size: var(--texte-secondaire);
+  line-height: 16px;
+  color: var(--gris-900);
+  background: var(--gris-100);
+  border-radius: var(--arrondi);
+}
+
+.badge-etat-point {
+  flex: 0 0 6px;
+  width: 6px;
+  height: 6px;
+  background: var(--state-neutral);
+  border-radius: 50%;
+}
+
+.badge-etat-point[data-etat="a_verifier"] { background: var(--state-warn); }
+.badge-etat-point[data-etat="verifie"] { background: var(--state-info); }
+.badge-etat-point[data-etat="valide"],
+.badge-etat-point[data-etat="actif"] { background: var(--state-ok); }
+.badge-etat-point[data-etat="a_corriger"],
+.badge-etat-point[data-etat="corbeille"] { background: var(--state-err); }
+
+/* --- Cellule d'état (tableau d'items) --- */
+
+.cellule-etat {
+  padding: var(--espace-12);
+  vertical-align: top;
+  white-space: nowrap;
+}
+
+.cellule-etat-edition {
+  padding: var(--espace-8) var(--espace-12);
+}
+
+.cellule-etat-note {
+  font-size: var(--texte-mini);
+  line-height: 1;
+  color: var(--state-warn);
+}
+
+.cellule-etat-geste {
+  padding: 0 var(--espace-4);
+  font-size: var(--texte-mini);
+  line-height: 1;
+  color: var(--gris-400);
+  cursor: pointer;
+  background: transparent;
+  border: 0;
+}
+
+.cellule-etat-geste-annuler {
+  font-size: var(--texte-courant);
+}
+
+.cellule-etat-choix {
+  padding: var(--espace-2) var(--espace-4);
+  font-size: var(--texte-courant);
+  background: var(--blanc);
+  border: 1px solid var(--gris-300);
+  border-radius: var(--arrondi);
+}
+
+/* --- Modifié par / depuis --- */
+
+.modifie-par {
+  font-size: var(--texte-courant);
+  color: var(--gris-900);
+}
+
+.modifie-separateur {
+  font-size: var(--texte-secondaire);
+  color: var(--gris-400);
+}
+
+.modifie-depuis {
+  font-size: var(--texte-secondaire);
+  color: var(--gris-500);
+}
+
+.phase-chantier {
+  font-size: var(--texte-secondaire);
+  color: var(--gris-400);
+}
+
+/* --- Avancement : barre empilée par état et jalons ---
+   La largeur d'un segment est calculée (style="width:…%"). */
+
+.avancement-barre {
+  display: flex;
+  gap: 1px;
+  height: 8px;
+  overflow: hidden;
+  background: var(--gris-100);
+  border-radius: var(--arrondi);
+}
+
+.avancement-barre-compacte {
+  height: 6px;
+}
+
+.avancement-segment,
+.avancement-pastille {
+  background: var(--seg-brouillon);
+}
+
+.avancement-segment {
+  height: 100%;
+}
+
+[data-etat="a_verifier"]:is(.avancement-segment, .avancement-pastille) { background: var(--seg-a-verifier); }
+[data-etat="verifie"]:is(.avancement-segment, .avancement-pastille) { background: var(--seg-verifie); }
+[data-etat="valide"]:is(.avancement-segment, .avancement-pastille) { background: var(--seg-valide); }
+[data-etat="a_corriger"]:is(.avancement-segment, .avancement-pastille) { background: var(--seg-a-corriger); }
+
+.avancement-legende {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--espace-4) var(--espace-16);
+}
+
+.avancement-cle {
+  display: flex;
+  align-items: center;
+  gap: var(--espace-6);
+  font-size: var(--texte-secondaire);
+}
+
+.avancement-pastille {
+  flex: 0 0 8px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+.jalon-barre {
+  height: 8px;
+  overflow: hidden;
+  background: var(--gris-100);
+  border-radius: var(--arrondi);
+}
+
+.jalon-remplissage {
+  height: 100%;
+  background: var(--gris-400);
+  transition: width 0.3s;
+}
+
+.jalon-remplissage[data-jalon="numerises"] { background: var(--jalon-numerises); }
+.jalon-remplissage[data-jalon="verifies"] { background: var(--jalon-verifies); }
+.jalon-remplissage[data-jalon="valides"] { background: var(--jalon-valides); }
+
+/* --- Tableau (collections, items) ---
+   Cadre arrondi, en-tête gris clair, colonnes triables en HTMX. */
+
+.tableau-cadre {
+  overflow: hidden;
+  background: var(--blanc);
+  border: 1px solid var(--trait);
+  border-radius: var(--arrondi-grand);
+}
+
+.tableau {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+.tableau thead tr {
+  background: var(--gris-50);
+}
+
+.tableau th {
+  padding: var(--espace-12) var(--espace-16);
+  font-size: var(--texte-secondaire);
+  font-weight: 500;
+  color: var(--gris-500);
+  text-align: left;
+  white-space: nowrap;
+  border-bottom: 1px solid var(--trait);
+}
+
+.tableau th.colonne-triee {
+  color: var(--gris-900);
+}
+
+/* Colonne triable : le lien prend toute la cellule. */
+.tableau th:has(> .tri-colonne) {
+  padding: 0;
+}
+
+.tableau th > .tri-colonne {
+  justify-content: flex-start;
+  padding: var(--espace-12) var(--espace-16);
+}
+
+.tableau th.cellule-nombre > .tri-colonne {
+  justify-content: flex-end;
+}
+
+.tableau th.cellule-centre > .tri-colonne {
+  justify-content: center;
+}
+
+.tri-fleche {
+  transition: transform 150ms;
+}
+
+[aria-sort="ascending"] .tri-fleche {
+  transform: rotate(180deg);
+}
+
+.tableau tbody tr:hover {
+  background: rgb(249 250 251 / 0.6);
+}
+
+.tableau td {
+  padding: var(--espace-16);
+  font-size: var(--texte-courant);
+  color: var(--gris-900);
+  vertical-align: top;
+}
+
+.tableau .cellule-nombre {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.tableau .cellule-centre {
+  text-align: center;
+}
+
+.tableau .cellule-modifie {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.tableau .cellule-avancement {
+  min-width: 180px;
+}
+
+.tableau-vide {
+  padding: var(--espace-32) var(--espace-16);
+  font-style: italic;
+  color: var(--gris-400);
+  text-align: center;
+}
+
+/* Cote d'une entité, en chasse fixe. */
+.cote {
+  font-family: var(--police-mono);
+  font-size: var(--texte-courant);
+  color: var(--gris-900);
+}
+
+/* Cote en petit, devant un titre (listes de la synthèse). */
+.cote-discrete {
+  margin-right: var(--espace-4);
+  font-family: var(--police-mono);
+  font-size: var(--texte-mini);
+  color: var(--gris-400);
+}
+
+.tableau-titre {
+  line-height: var(--interligne);
+}
+
+.tableau-sous-ligne {
+  margin-top: var(--espace-2);
+  font-size: var(--texte-secondaire);
+  color: var(--gris-400);
+}
+
+.separateur {
+  margin: 0 var(--espace-6);
+}
+
+/* --- Synthèse (fonds, collection) --- */
+
+.synthese {
+  background: var(--blanc);
+  border: 1px solid var(--trait);
+  border-radius: var(--arrondi-grand);
+}
+
+.synthese-entete {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--espace-12) var(--espace-16);
+  list-style: none;
+  cursor: pointer;
+}
+
+.synthese-titre {
+  font-size: var(--texte-courant);
+  font-weight: 500;
+  color: var(--gris-700);
+}
+
+.synthese-resume {
+  font-size: var(--texte-mini);
+  color: var(--gris-400);
+}
+
+.synthese-corps {
+  padding: 0 var(--espace-16) var(--espace-16);
+}
+
+.synthese .surtitre {
+  margin-bottom: var(--espace-8);
+}
+
+/* Précision en bas de casse dans un surtitre. */
+.surtitre-precision {
+  font-weight: 400;
+  color: var(--gris-500);
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.synthese-identifiants {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--espace-4) var(--espace-16);
+  padding-top: var(--espace-8);
+  font-size: var(--texte-secondaire);
+}
+
+.synthese-identifiant {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--espace-4);
+}
+
+.synthese-identifiant[data-vide] {
+  opacity: 0.55;
+}
+
+.synthese-identifiant-libelle {
+  color: var(--gris-400);
+}
+
+.synthese-identifiant-valeur {
+  color: var(--gris-700);
+}
+
+.synthese-doi {
+  font-family: var(--police-mono);
+  font-size: var(--texte-mini);
+  color: var(--state-info);
+}
+
+.synthese-bloc {
+  margin-bottom: var(--espace-16);
+  padding-top: var(--espace-12);
+  border-top: 1px solid var(--trait-leger);
+}
+
+.synthese-vide {
+  font-size: var(--texte-secondaire);
+  font-style: italic;
+  color: var(--gris-400);
+}
+
+/* Cartographie des collections du fonds. */
+.carto {
+  width: 100%;
+  font-size: var(--texte-secondaire);
+  border-collapse: collapse;
+}
+
+.carto tr {
+  border-bottom: 1px solid var(--trait-leger);
+}
+
+.carto td {
+  padding: var(--espace-6);
+}
+
+.carto-collection {
+  width: 38%;
+}
+
+.carto td.carto-collection {
+  padding-left: 0;
+}
+
+.carto-repartition {
+  width: 40%;
+}
+
+.carto-partage {
+  width: 22%;
+  font-size: var(--texte-mini);
+  color: var(--gris-400);
+  text-align: right;
+}
+
+.carto td.carto-partage {
+  padding-right: 0;
+}
+
+.carto-lien {
+  color: var(--gris-700);
+}
+
+.mention-miroir {
+  margin-left: var(--espace-4);
+  font-size: var(--texte-mini);
+  font-style: italic;
+  color: var(--gris-400);
+}
+
+.carto-doi {
+  margin-top: var(--espace-2);
+  font-family: var(--police-mono);
+  font-size: var(--texte-mini);
+  color: var(--gris-400);
+}
+
+.lien-pointille {
+  color: inherit;
+  text-decoration: underline dotted;
+  text-underline-offset: 2px;
+}
+
+.carto-jauge {
+  display: flex;
+  align-items: center;
+  gap: var(--espace-6);
+}
+
+/* Jauge horizontale ; la largeur du remplissage est calculée. */
+.jauge {
+  flex: 1;
+  height: 6px;
+  overflow: hidden;
+  background: var(--gris-100);
+  border-radius: var(--arrondi);
+}
+
+.jauge-remplissage {
+  height: 100%;
+  background: var(--state-info);
+}
+
+.jauge-remplissage[data-miroir] {
+  background: var(--gris-400);
+}
+
+.carto-compte {
+  min-width: 38px;
+  font-variant-numeric: tabular-nums;
+  color: var(--gris-500);
+  text-align: right;
+}
+
+.tiret-pale {
+  color: var(--gris-300);
+}
+
+/* Histogramme de la période ; la hauteur d'une barre est calculée. */
+.histogramme {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--espace-2);
+  height: 48px;
+}
+
+.histogramme-colonne {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  min-width: 3px;
+  height: 100%;
+}
+
+.histogramme-compte {
+  margin-bottom: var(--espace-2);
+  font-size: var(--texte-mini);
+  line-height: 1;
+  color: var(--gris-500);
+}
+
+.histogramme-barre {
+  width: 100%;
+  min-height: 3px;
+  background: var(--state-info);
+  border-radius: var(--arrondi) var(--arrondi) 0 0;
+}
+
+.histogramme-barre[data-vide] {
+  min-height: 0;
+  background: var(--gris-200);
+}
+
+.histogramme-etiquettes {
+  display: flex;
+  gap: var(--espace-2);
+  margin-top: var(--espace-4);
+}
+
+.histogramme-etiquettes span {
+  flex: 1;
+  font-size: var(--texte-mini);
+  font-variant-numeric: tabular-nums;
+  color: var(--gris-400);
+  text-align: center;
+}
+
+/* Agrégats : valeur unique, ou valeurs les plus fréquentes. */
+.agregat {
+  margin-bottom: var(--espace-6);
+  font-size: var(--texte-courant);
+  line-height: var(--interligne);
+}
+
+.agregat-multiple {
+  margin-bottom: var(--espace-12);
+  font-size: var(--texte-courant);
+}
+
+.agregat-libelle {
+  font-weight: 500;
+  color: var(--gris-700);
+}
+
+.agregat-multiple .agregat-libelle {
+  margin-bottom: var(--espace-4);
+}
+
+.agregat-valeur {
+  margin-left: var(--espace-4);
+  color: var(--gris-500);
+}
+
+.agregat-compte {
+  color: var(--gris-400);
+}
+
+.agregat-nombre {
+  font-size: var(--texte-secondaire);
+  font-weight: 400;
+  color: var(--gris-400);
+}
+
+.agregat-liste {
+  font-size: var(--texte-secondaire);
+  line-height: var(--interligne-lecture);
+  color: var(--gris-500);
+}
+
+/* Échantillon de vignettes. */
+.echantillon-vignette {
+  display: block;
+  aspect-ratio: 1;
+  overflow: hidden;
+  background: var(--gris-100);
+  border-radius: var(--arrondi);
+}
+
+.echantillon-vignette:hover {
+  box-shadow: 0 0 0 2px var(--bleu-300);
+}
+
+.echantillon-image {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* Listes « À finir » et « Activité récente ». */
+.synthese-liste {
+  font-size: var(--texte-secondaire);
+  line-height: var(--interligne);
+}
+
+.synthese-liste-trous {
+  line-height: var(--interligne-lecture);
+}
+
+.trou {
+  color: var(--gris-500);
+}
+
+.trou[data-code="a_corriger"] {
+  color: var(--erreur-texte);
+}
+
+.synthese-bloc-liste {
+  margin-bottom: var(--espace-16);
+}
+
+.activite-entree {
+  margin-bottom: var(--espace-6);
+}
+
+.activite-lien {
+  color: var(--gris-700);
+}
+
+.activite-date {
+  margin-top: var(--espace-2);
+  font-size: var(--texte-mini);
+  color: var(--gris-400);
+}
+
+/* --- Collaborateurs du fonds --- */
+
+.collaborateur-edition {
+  padding-left: var(--espace-12);
+  background: var(--info-fond);
+  border-left: 3px solid var(--info-bord);
 }
 
 /* ========================================================================

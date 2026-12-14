@@ -10,7 +10,7 @@
    Deux macros :
      zone_lecture(url_editer, contenu, balise='div')
        La zone cliquable seule (cartouche item : une ligne par champ).
-     zone_editable(field, url_champ, classes='', styles='')   (block)
+     zone_editable(field, url_champ, classes='')   (block)
        L'enveloppe complète pour les bandeaux et synthèses de collection
        et de fonds. `url_champ` vient de `url_champ(entite, cote, fonds)` ;
        en lecture seule (ou sans `url_champ`), la valeur s'affiche sans
@@ -25,10 +25,9 @@
 {%- endmacro %}
 
 
-{%- macro zone_editable(field, url_champ, classes='', styles='') -%}
+{%- macro zone_editable(field, url_champ, classes='') -%}
 <span data-edit-field="{{ field }}"
-      {%- if classes %} class="{{ classes }}"{% endif %}
-      {%- if styles %} style="{{ styles }}"{% endif %}>
+      {%- if classes %} class="{{ classes }}"{% endif %}>
   <span data-value>
     {%- if url_champ and not est_lecture_seule() -%}
       {{ zone_lecture(url_champ(field, '/editer'), caller(), 'span') }}

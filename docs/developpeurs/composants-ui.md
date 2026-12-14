@@ -9,9 +9,11 @@ l'existant.
 
 ## Conventions de design
 
-- **Tailwind compilé** via la CLI npm (`npm run build:css`),
-  jamais via CDN. `output.css` est versionné : le reconstruire et le
-  committer après tout changement de classes dans les gabarits.
+- **Feuille de style** : en cours de passage de Tailwind à une feuille
+  écrite à la main (REF-5, voir [Feuille de style](#feuille-de-style)).
+  Tant que le lot 1 n'est pas livré, `output.css` est versionné : le
+  reconstruire (`npm run build:css`) et le committer après tout
+  changement de classes dans les gabarits.
 - **HTMX** pour les interactions dynamiques (tri, filtres,
   drag-drop, swap partiel).
 - **Pas de framework JS** au-delà : Sortable.js pour le drag-drop,
@@ -23,6 +25,67 @@ l'existant.
 - **Densités** : *aérée* (16 px de padding vertical) pour le
   dashboard et les bandeaux ; *dense* (12 px) pour les tableaux
   et cartouches.
+
+## Feuille de style
+
+Note de cadrage de REF-5 (2026-12-14), écrite avant le code.
+
+**Constat** (mesure du 2026-12-14). Les gabarits utilisent environ 200
+classes Tailwind (3 000 occurrences : `items-center`, `text-sm`,
+`text-gray-500`, `flex`… et une trentaine de variantes `hover:`, `focus:`,
+`md:`, `lg:`). Ils portent surtout **1 489 attributs `style=`** dans 79
+gabarits sur 90, dont 122 seulement contiennent du Jinja (valeur calculée
+ou conditionnelle) ; les autres répètent 546 déclarations différentes
+(trois tailles de texte voisines, 11, 12 et 13 px ; cinq gris codés en
+dur…). Seuls `base.html`, `package.json`, `tailwind.config.js`, le README
+et CLAUDE.md dépendent de l'étape de build ; aucun test.
+
+**Décisions** (avec Hugo, 2026-12-14) :
+
+1. **Sortir d'abord, convertir ensuite.** Le premier lot remplace
+   `output.css` par une feuille écrite à la main, `static/css/collec.css`,
+   qui reproduit les classes utilisées, avec des variables CSS, sans rien
+   changer au rendu. Tailwind, `tailwind.config.js` et l'étape de build
+   Node partent avec lui. Les styles en ligne se convertissent ensuite,
+   page par page, en classes nommées ; les classes utilitaires héritées de
+   Tailwind disparaissent au fil de cette conversion.
+2. **Harmoniser.** Pendant la conversion, les valeurs voisines se ramènent
+   à une petite échelle : quelques tailles de texte, quelques gris nommés,
+   des arrondis et des espacements en peu de crans. De petits écarts
+   visuels sont acceptés : c'est ce qui rend la feuille courte. L'échelle
+   se fixe à partir des fréquences mesurées et se présente avant d'être
+   appliquée.
+
+**Une seule feuille**, servie telle quelle (pas d'`@import`, pas de build),
+en sections dans cet ordre : variables, remise à zéro, base, utilitaires
+hérités (appelés à disparaître), composants, pages.
+
+**Règles** :
+
+- Pas de `style=` dans un gabarit, sauf pour une valeur calculée (largeur
+  d'une barre, position). Un test compte les attributs `style=` et échoue
+  si le compte remonte ; chaque lot de conversion abaisse le plafond.
+- Une couleur, une taille, un espacement passent par une variable de
+  `:root`, jamais par une valeur en dur dans une règle de composant.
+- Une classe nomme un composant ou un rôle (`.cartouche`, `.etiquette`),
+  pas une apparence.
+
+**Vérification du lot 1.** Le rendu doit être identique, et la preuve ne
+repose pas sur l'œil : sur la base de démo, les styles calculés de chaque
+élément de chaque page servie sont comparés avant et après, à deux
+largeurs d'écran (pour les variantes `md:` et `lg:`), puis avec les états
+`:hover` et `:focus` forcés sur les éléments qui en portent.
+
+**Ordre des lots suivants** : les pages de lecture d'abord (item, fonds,
+collection, synthèses, recherche), parce qu'elles servent l'usage
+« consulter » et seront celles du site (SITE-1) ; puis la fiche et les
+pages de modification ; puis les pages d'administration (Nakala, import,
+vocabulaires, contrôle).
+
+**Question ouverte** : une valeur calculée en `style=` exige encore
+`style-src 'unsafe-inline'` sous CSP. La lever demandera de poser ces
+valeurs autrement (crans de classes, `<meter>`, ou JavaScript) ; à
+trancher en fin de chantier, quand il ne restera qu'elles.
 
 ## Composants par catégorie
 

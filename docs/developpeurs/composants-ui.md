@@ -128,6 +128,18 @@ nouveaux : `.surtitre`, `.bouton` (et `.bouton-icone`,
 groupe de classes par composant. `.btn`, plus ancien, rejoindra `.bouton`
 quand ses pages seront converties.
 
+Lot 3 (2026-12-14) : les autres pages de lecture — fonds, collection et
+leurs synthèses (factorisées dans `_synthese.html` : macros `cadre`,
+`periode`, `colonnes`), tableaux des collections et des items (`.tableau`,
+variante `.tableau-dense`), pagination, tiroir de filtres, modale des
+colonnes, recherche, tableau de bord et liste des fonds.
+`panneau_colonnes.js` reconstruit ses lignes avec les classes des
+gabarits au lieu de recopier leurs styles. Composants nouveaux :
+`.message`, `.encart`, `.tableau`, `.pagination`, `.tiroir`,
+`.pastille-filtre`, `.type-entite`, `.etat-vide`, `.bouton-danger`,
+`.bouton-succes`. Une variante d'un composant porte une classe ou un
+attribut `data-*` (`data-etat`, `data-type`), jamais une couleur en ligne.
+
 **Question ouverte** : une valeur calculée en `style=` exige encore
 `style-src 'unsafe-inline'` sous CSP. La lever demandera de poser ces
 valeurs autrement (crans de classes, `<meter>`, ou JavaScript) ; à

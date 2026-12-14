@@ -9,12 +9,13 @@ statut: à venir
 gabarits (mesure du 2026-12-10) ; `output.css` 29 Ko ; les variables CSS existent déjà
 dans `input.css` (lot B-hyg-1).
 
-**Arrêté sur** — lot 2 fait (`8a3576f`, 14 décembre) : échelle harmonisée validée
-et posée dans `collec.css` ; page de lecture d'un item (`/lire/…`) et ses composants
-(en-tête, cartouche, vignettes, visionneuses) convertis ; cliquet des `style=` à
-1 377. Lot 1 (`4ed245f`) : `collec.css` remplace Tailwind. Suite : les autres pages
-de lecture (fonds, collection, synthèses, recherche), puis la fiche item ; les
-styles écrits en JavaScript (visionneuse image, annotations) restent à reprendre.
+**Arrêté sur** — lot 3 fait (`ac564a1`, `cea8346`, `e45f8d4`, 14 décembre) : pages
+de lecture converties — fonds, collection et synthèses, tableaux, filtres, colonnes,
+recherche, tableau de bord, liste des fonds ; cliquet des `style=` à 1 037. Lot 2
+(`8a3576f`) : échelle harmonisée et page de lecture d'un item. Lot 1 (`4ed245f`) :
+`collec.css` remplace Tailwind. Suite : la fiche item et les pages d'édition, puis
+l'administration ; les styles écrits en JavaScript (visionneuse image, annotations) ;
+`.btn` à fondre dans `.bouton`.
 
 ## Reste
 

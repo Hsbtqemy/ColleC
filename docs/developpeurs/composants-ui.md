@@ -9,19 +9,19 @@ l'existant.
 
 ## Conventions de design
 
-- **Feuille de style** : en cours de passage de Tailwind à une feuille
-  écrite à la main (REF-5, voir [Feuille de style](#feuille-de-style)).
-  Tant que le lot 1 n'est pas livré, `output.css` est versionné : le
-  reconstruire (`npm run build:css`) et le committer après tout
-  changement de classes dans les gabarits.
+- **Feuille de style** : une seule, écrite à la main,
+  `static/css/collec.css`, servie telle quelle (pas de build). Voir
+  [Feuille de style](#feuille-de-style) (REF-5).
 - **HTMX** pour les interactions dynamiques (tri, filtres,
   drag-drop, swap partiel).
 - **Pas de framework JS** au-delà : Sortable.js pour le drag-drop,
   OpenSeadragon pour la visionneuse riche (V2+, V0.9.0 utilise
   un `<img>` direct).
-- **Tokens** : `border-tertiary`, `border-secondary`,
-  `border-primary` pour les opacités du noir ; `state-info`,
-  `state-warn`, `state-ok`, `state-err` pour les sémantiques.
+- **Variables** (`:root` de `collec.css`) : `--bordure-tertiaire`,
+  `--bordure-secondaire` pour les opacités du noir ; `--state-info`,
+  `--state-warn`, `--state-ok`, `--state-err`, `--state-neutral` pour les
+  sémantiques ; `--gris-50` à `--gris-900` et quelques bleus, rouges,
+  verts pour la palette.
 - **Densités** : *aérée* (16 px de padding vertical) pour le
   dashboard et les bandeaux ; *dense* (12 px) pour les tableaux
   et cartouches.
@@ -57,8 +57,13 @@ et CLAUDE.md dépendent de l'étape de build ; aucun test.
    appliquée.
 
 **Une seule feuille**, servie telle quelle (pas d'`@import`, pas de build),
-en sections dans cet ordre : variables, remise à zéro, base, utilitaires
-hérités (appelés à disparaître), composants, pages.
+en sections dans cet ordre : variables, remise à zéro, base, composants,
+utilitaires hérités (appelés à disparaître), composants applicatifs,
+états (survol, focus), points de rupture. L'ordre est celui de la
+feuille Tailwind d'origine et il compte : à spécificité égale, la
+dernière règle l'emporte (un utilitaire sur un `.btn`, `.tri-colonne`
+sur un utilitaire de couleur, un état sur tout le reste). Les sections
+de pages s'ajouteront au fil de la conversion.
 
 **Règles** :
 
@@ -75,6 +80,16 @@ repose pas sur l'œil : sur la base de démo, les styles calculés de chaque
 élément de chaque page servie sont comparés avant et après, à deux
 largeurs d'écran (pour les variantes `md:` et `lg:`), puis avec les états
 `:hover` et `:focus` forcés sur les éléments qui en portent.
+
+Fait le 2026-12-14. La démo a été parcourue sur 85 pages ; une page
+synthétique porte en plus un élément pour chacune des 252 classes de
+l'ancienne feuille (fragments HTMX, messages d'erreur, éditeur en ligne :
+ce que le parcours n'atteint pas). Un seul écart sur une classe employée,
+voulu : `hover:ring-2` n'a plus les deux ombres de largeur nulle que
+Tailwind ajoutait autour de l'anneau, sans effet à l'écran. Les autres
+classes de l'ancienne feuille (`truncate`, `table`, `h-4`, `container`…)
+n'étaient employées nulle part : Tailwind les avait produites en lisant le
+texte des gabarits, elles ne sont pas reprises.
 
 **Ordre des lots suivants** : les pages de lecture d'abord (item, fonds,
 collection, synthèses, recherche), parce qu'elles servent l'usage

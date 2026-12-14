@@ -1,18 +1,12 @@
 # Interface web
 
-Squelette FastAPI + Jinja2 + Tailwind compilé. Lecture seule en V0.5
+Squelette FastAPI + Jinja2 + HTMX, une feuille de style écrite à la main
+(`static/css/collec.css`, servie telle quelle, sans build). Lecture seule en V0.5
 (tableau de bord et service des dérivés). L'édition arrive en V0.7.
 
 ## Lancement en dev
 
-Deux processus à lancer en parallèle :
-
 ```bash
-# 1. compiler le CSS Tailwind en mode watch
-npm install              # une fois pour installer tailwindcss
-npm run watch:css        # recompile à chaque modification de template
-
-# 2. lancer le serveur FastAPI
 uv run uvicorn archives_tool.api.main:app --reload --port 8000
 ```
 
@@ -44,8 +38,7 @@ src/archives_tool/
     ├── templates/       # Jinja2 (base, components, dashboard)
     └── static/
         ├── css/
-        │   ├── input.css      # source Tailwind
-        │   └── output.css     # compilé (versionné)
+        │   └── collec.css     # feuille unique, écrite à la main
         └── js/
 ```
 

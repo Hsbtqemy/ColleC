@@ -88,7 +88,7 @@ Pour le détail de chaque couche : [Modèle](modele.md),
 | Base de données      | SQLite (mode WAL pour concurrence en lecture)                          |
 | Gestion dépendances  | uv                                                                     |
 | Validation           | Pydantic v2                                                            |
-| Web                  | FastAPI + Jinja2 + HTMX + Tailwind compilé                             |
+| Web                  | FastAPI + Jinja2 + HTMX + CSS écrit à la main (`collec.css`)           |
 | Visionneuse          | OpenSeadragon (V2+ ; V0.9.0 utilise un `<img>` direct)                 |
 | CLI                  | Typer + Rich pour le rendu                                             |
 | Documentation        | MkDocs Material + Mermaid                                              |

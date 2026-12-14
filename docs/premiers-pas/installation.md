@@ -10,7 +10,7 @@ l'environnement virtuel et les dépendances.
 | --------- | ------- | ----------------------------------------------------------------------- |
 | Python    | 3.11+   | Type hints modernes, `match`, syntaxe `int \| None`.                    |
 | uv        | récent  | Installation des dépendances et lancement des commandes.                |
-| Node.js   | 20+     | Compilation Tailwind CSS (uniquement si vous lancez l'interface web).   |
+| Node.js   | 20+     | Facultatif : mise à jour des bibliothèques JavaScript (`npm run vendor`). |
 | Git       | -       | Clonage du dépôt.                                                       |
 
 ### Installer uv
@@ -106,9 +106,8 @@ Vous devez voir 5 fonds (HK, FA, etc.) listés.
 
 ## Lancer l'interface web (facultatif)
 
-L'interface web est prête à l'emploi : le CSS compilé et les
-bibliothèques JavaScript sont dans le dépôt. npm ne sert qu'à modifier
-les styles (`npm install` puis `npm run build:css`).
+L'interface web est prête à l'emploi : la feuille de style et les
+bibliothèques JavaScript sont dans le dépôt, sans étape de build.
 
 Lancer le serveur en pointant la base demo :
 
@@ -126,9 +125,6 @@ Lancer le serveur en pointant la base demo :
     ```
 
 Ouvrir <http://localhost:8000>.
-
-En développement, lancer `npm run watch:css` dans un autre
-terminal pour recompiler le CSS à chaque modification.
 
 ## Et ensuite ?
 

@@ -35,7 +35,6 @@ Pour explorer l'interface avec une base de démonstration :
 
 ```bash
 uv run archives-tool demo init           # crée data/demo.db + data/demo_config.yaml
-npm install && npm run watch:css         # seulement pour modifier les styles (output.css est versionné)
 ```
 
 Puis lancer le serveur — la commande dépend du shell :

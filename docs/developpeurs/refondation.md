@@ -96,12 +96,12 @@ Chaque choix de cette note se juge sur trois axes :
 | **PyMuPDF** (51 Mo, licence **AGPL**) — sert aux seuls dérivés de PDF | **pypdfium2** (rendu) + **pdfplumber** (mots et boîtes) | La clause réseau de l'AGPL gêne dès qu'on héberge. Choix déjà fait et documenté par BéDéditeur (`docs/import-pdf-et-ocr.md`). Le plan OCR « text-first » s'appuyait sur PyMuPDF : il passe sur cette pile. |
 | **pandas + numpy** (69 Mo) — utilisés dans un seul fichier (`importers/lecteur_tableur.py`) | **openpyxl** + module **`csv`** standard | ~70 Mo pour lire des tableurs en texte. |
 | **htmx 1.9.10** | **htmx 4** | Voir § 5 et l'essai (branche `essai/htmx4`). |
-| **Tailwind** (étape de build Node) | **CSS simple** avec variables CSS | Voir § 5. |
+| **Tailwind** (étape de build Node) | **CSS simple** avec variables CSS | Voir § 5. Fait (REF-5, lot 1) : `static/css/collec.css`, écrite à la main, sans build, rendu identique ; la conversion des styles en ligne suit, page par page. |
 | **`inline_edit.js`** (315 lignes qui réimplémentent HTMX) | Éditeur rendu serveur + îlot clavier | Fait (REF-3) pour l'item, la collection et le fonds : 231 → 57 lignes de code JS, ouverture au clavier comprise. |
 | **Login maison** prévu pour la V1.0 (cookie HMAC + sélection d'un nom) | **Point d'injection** compatible avec un proxy d'authentification | Voir § 7. N'était pas encore construit. |
 | **29 migrations** Alembic | **Une migration de départ** unique | Aucune donnée réelle à préserver : la base Por Favor se re-rapatrie depuis Nakala. |
 | **`CLAUDE.md`** de 168 Ko | Guide de travail court ; historique → `docs/annexes/changelog.md` et notes de décision ; état des chantiers → `pilotage/` | Économie de contexte, lisibilité. |
-| `vendor/` et `output.css` **exclus de git** | **Versionnés** | Une copie fraîche du dépôt doit tourner sans Node. Constaté pendant l'essai : changer de branche laissait htmx 4 dans `vendor/` sous des gabarits écrits pour la 1.9. |
+| `vendor/` et `output.css` **exclus de git** | **Versionnés** | Une copie fraîche du dépôt doit tourner sans Node. (`output.css` a disparu avec REF-5 : la feuille n'est plus générée.) Constaté pendant l'essai : changer de branche laissait htmx 4 dans `vendor/` sous des gabarits écrits pour la 1.9. |
 
 ### Retirer
 

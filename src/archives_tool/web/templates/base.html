@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>{% block title %}archives-tool{% endblock %}</title>
-  <link rel="stylesheet" href="{{ url_for('static', path='css/output.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', path='css/collec.css') }}">
 </head>
 {#- hx-headers:inherited pose l'en-tête anti-CSRF sur toute requête HTMX de la
     page (api/middleware.py, EN_TETE_REQUETE) ; htmx 4 n'hérite d'un attribut
@@ -13,7 +13,7 @@
       hx-headers:inherited='{"X-ColleC-Requete": "1"}'
       {%- if est_lecture_seule() %} data-lecture-seule{% endif %}>
   {# Lien d'évitement : 1er élément focusable de la page. Masqué jusqu'au
-     focus clavier (cf. .skip-link dans input.css), il amène directement
+     focus clavier (cf. .skip-link dans collec.css), il amène directement
      au contenu principal sans retraverser le header à chaque page. #}
   <a href="#contenu" class="skip-link">Aller au contenu</a>
   {% if est_lecture_seule() %}

@@ -5,10 +5,11 @@ statut: interrompu
 
 # REF-4 — migration de départ, élagage, découpage
 
-**Arrêté sur** — lot 1, schéma (`30acd23`, 11 décembre) : une seule migration de
-départ, `Collection.parent_id` et ses règles, colonnes de périodique retirées de la
-collection et du fonds, base d'avant refusée avec un message. Suite 2221, e2e 30.
-Restent l'élagage (une décision par candidat) et le découpage.
+**Arrêté sur** — lot 2, élagage (`f091b52`, 14 décembre) : décisions écrites
+dans `refondation.md` § 4 ; tout est gardé sauf `profil_import` et
+`fichier.dzi_chemin` (migration de départ amendée, bases recréées) ; test des
+gabarits atteignables ; fichiers périmés de la racine retirés. Suite 2222, e2e 30.
+Reste le découpage. Lot 1, schéma : `30acd23`.
 
 ## Reste
 
@@ -27,14 +28,14 @@ Restent l'élagage (une décision par candidat) et le découpage.
   un message qui dit quoi faire (test)
 
 ### Élagage
-- [ ] Le renommage transactionnel est gardé ou retiré, décision écrite avec son usage
+- [x] Le renommage transactionnel est gardé ou retiré, décision écrite avec son usage
   réel
-- [ ] Les dérivés locaux sont gardés ou retirés, décision écrite
-- [ ] Le générateur de base de démo est gardé ou retiré, décision écrite
-- [ ] Les profils d'import YAML sont gardés ou retirés face à l'assistant web,
+- [x] Les dérivés locaux sont gardés ou retirés, décision écrite
+- [x] Le générateur de base de démo est gardé ou retiré, décision écrite
+- [x] Les profils d'import YAML sont gardés ou retirés face à l'assistant web,
   décision écrite
-- [ ] Les contrôles QA sont gardés, réduits ou retirés, décision écrite
-- [ ] Aucun gabarit n'est sans route qui le rend (test)
+- [x] Les contrôles QA sont gardés, réduits ou retirés, décision écrite
+- [x] Aucun gabarit n'est sans route qui le rend (test)
 
 ### Découpage
 - [ ] La CLI est un paquet, un module par sous-commande ; aucun module ne dépasse
@@ -44,10 +45,13 @@ Restent l'élagage (une décision par candidat) et le découpage.
 
 ## Contexte
 
-Critère d'élagage : une fonction que ni la finalité (1) ni la (2) n'appellent, et qui
-n'a pas servi sur une donnée réelle, sort du code (elle reste dans git, au tag
-`avant-refondation`). Chaque candidat se discute avec son usage réel ; aucune décision
-n'est prise d'avance. La veille du journal surveille `cli.py` jusque-là.
+Critère d'élagage, corrigé avec Hugo le 11 décembre : sort du code ce qu'aucun usage
+visé n'appelle, ce qui fait doublon, et le code qu'aucun chemin n'atteint (il reste
+dans git, au tag `avant-refondation`). L'usage passé ne départage rien : ColleC n'a
+pas encore servi en vrai. Décisions par candidat : `refondation.md` § 4. Le
+renommage est gardé parce qu'on doit pouvoir choisir de renommer ou non ; pour la
+même raison, la voie YAML (`profil init/analyser`, `importer`) reste à côté de
+l'assistant web. La veille du journal surveille `cli.py` jusqu'au découpage.
 
 Lot 1 (11 décembre). Décisions prises avec Hugo, écrites dans
 `structure-projet.md` § 3 et § 7 : colonnes de périodique du fonds retirées ;

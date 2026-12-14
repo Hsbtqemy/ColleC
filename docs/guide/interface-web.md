@@ -161,9 +161,7 @@ priorité :
 
 1. **IIIF Nakala** (`Fichier.iiif_url_nakala`) — pour les items déposés
    ou importés depuis Nakala. Tile source `iiif`.
-2. **DZI local** (`Fichier.dzi_chemin`) — réservé V2+, jamais rempli
-   en V0.6.
-3. **Aperçu local** (`Fichier.apercu_chemin`) — JPEG 1200 px sous
+2. **Aperçu local** (`Fichier.apercu_chemin`) — JPEG 1200 px sous
    `/derives/`. Tile source `image`.
 
 Le serveur embarque la résolution de tous les fichiers d'un item dans
@@ -411,7 +409,8 @@ HTMX qu'au niveau serveur (header `HX-Request`).
 - Script de résolution Nakala (interrogation API pour remplir
   `iiif_url_nakala`) : V0.7. En V0.6, le champ est rempli à la main
   ou laissé null.
-- DZI local : V2+, le champ existe en base mais aucune génération
-  associée.
+- Tuiles locales (DZI) pour zoomer dans un très grand scan non déposé :
+  pas faites ; la colonne réservée a été retirée à REF-4 et reviendra
+  avec une migration si le besoin se présente.
 - Boutons « Rechercher » et « Importer » du dashboard restent
   placeholders.

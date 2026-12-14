@@ -145,10 +145,7 @@ l'être à nouveau (les opérations originales ont
 
 ## Spécificités
 
-- Le template est obligatoire en argument CLI ; la lecture depuis
-  le profil de la collection (`template_nommage_canonique`) est
-  prévue mais l'importer n'alimente pas encore
-  `Collection.profil_import_id`.
+- Le template est obligatoire en argument CLI.
 
 Limitations transverses (perf, formats) :
 [Limites connues](../../annexes/limites.md).

@@ -2,12 +2,11 @@
 
 Priorité (du plus précis au plus dégradé) :
 1. IIIF Nakala (`Fichier.iiif_url_nakala`) — info.json distant ;
-2. DZI local (`Fichier.dzi_chemin`) — réservé V2+, jamais rempli en V0.6 ;
-3. Aperçu local (`Fichier.apercu_chemin`) — JPEG 1200 px sous /derives/.
+2. Aperçu local (`Fichier.apercu_chemin`) — JPEG 1200 px sous /derives/.
 
-Le frontend reçoit `{ "type": "iiif"|"dzi"|"image", "url": "<url>" }`.
+Le frontend reçoit `{ "type": "iiif"|"image", "url": "<url>" }`.
 La visionneuse JS adapte au format attendu par OpenSeadragon (string
-pour iiif/dzi, objet `{type, url}` pour image plate).
+pour iiif, objet `{type, url}` pour image plate).
 """
 
 from __future__ import annotations
@@ -55,11 +54,6 @@ def resoudre_source_image(
 
     if fichier.iiif_url_nakala:
         sources.append({"type": "iiif", "url": fichier.iiif_url_nakala})
-
-    if fichier.dzi_chemin:
-        sources.append(
-            {"type": "dzi", "url": _url_locale(racine_derives, fichier.dzi_chemin)}
-        )
 
     if fichier.apercu_chemin:
         sources.append(

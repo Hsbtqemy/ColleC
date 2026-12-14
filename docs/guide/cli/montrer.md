@@ -83,8 +83,8 @@ uv run archives-tool montrer fichier 42 --format json
 ```
 
 Détail : contexte item + fonds, source originale (racine + chemin
-relatif local *ou* URL Nakala IIIF), dérivés (aperçu, vignette,
-DZI) avec ✓/✗ selon présence, métadonnées techniques (format,
+relatif local *ou* URL Nakala IIIF), dérivés (aperçu, vignette)
+avec ✓/✗ selon présence, métadonnées techniques (format,
 taille, dimensions, SHA-256, état), opérations récentes (depuis
 le journal `OperationFichier`), traçabilité.
 

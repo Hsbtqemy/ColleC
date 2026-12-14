@@ -5,9 +5,9 @@
 // - états sémantiques (state-*) — points de badges, liens
 // - segments d'avancement (seg-*) — versions désaturées pour les barres
 //
-// Les composants du bundle handoff Claude Design hard-codent leurs couleurs
-// inline ; ces tokens existent pour les usages annexes (liens, futurs
-// composants). Cf. handoff/docs/composants_ui.md.
+// Les composants hard-codent encore leurs couleurs inline ; ces tokens
+// existent pour les usages annexes (liens, futurs composants).
+// Cf. docs/developpeurs/composants-ui.md.
 module.exports = {
   content: [
     "./src/archives_tool/web/templates/**/*.html",

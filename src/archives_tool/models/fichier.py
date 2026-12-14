@@ -66,12 +66,10 @@ class Fichier(Base):
     nom_fichier: Mapped[str] = mapped_column(String(500), nullable=False)
 
     # Sources d'images résolues à l'affichage. Aperçu/vignette
-    # remplis par derivatives ; dzi_chemin réservé pour les tuiles
-    # locales (V2+) ; iiif_url_nakala renseigné lors d'un dépôt ou
-    # d'un import depuis Nakala (V0.7+).
+    # remplis par derivatives ; iiif_url_nakala renseigné lors d'un
+    # dépôt ou d'un import depuis Nakala.
     apercu_chemin: Mapped[str | None] = mapped_column(Text)
     vignette_chemin: Mapped[str | None] = mapped_column(Text)
-    dzi_chemin: Mapped[str | None] = mapped_column(Text)
     iiif_url_nakala: Mapped[str | None] = mapped_column(Text)
 
     hash_sha256: Mapped[str | None] = mapped_column(String(64))
@@ -143,8 +141,8 @@ class Fichier(Base):
         UniqueConstraint("racine", "chemin_relatif", name="uq_fichier_chemin"),
         UniqueConstraint("item_id", "ordre", name="uq_fichier_item_ordre"),
         # Au moins une source originale doit exister. apercu_chemin
-        # et dzi_chemin sont des dérivés régénérables, ils ne comptent
-        # pas comme source primaire.
+        # et vignette_chemin sont des dérivés régénérables, ils ne
+        # comptent pas comme source primaire.
         CheckConstraint(
             "chemin_relatif IS NOT NULL OR iiif_url_nakala IS NOT NULL",
             name="ck_fichier_source_au_moins_une",

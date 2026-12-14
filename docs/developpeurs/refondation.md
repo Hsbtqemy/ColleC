@@ -105,13 +105,26 @@ Chaque choix de cette note se juge sur trois axes :
 
 ### Retirer
 
-On n'a pas encore fait l'inventaire de ce qui n'a jamais servi. **Critère** :
-une fonction que ni la finalité (1) ni la (2) n'appellent, et qui n'a pas
-servi sur une donnée réelle, sort du code (elle reste dans git et derrière le
-tag). Candidats à examiner dans le chantier dédié, **sans décision prise** :
-le renommage transactionnel de fichiers, les dérivés locaux, le générateur
-de base de démo, les profils d'import YAML face à l'assistant web, les
-contrôles QA, les gabarits morts. Chacun se discute avec son usage réel.
+**Critère** (corrigé le 2026-12-11) : sort du code ce qu'aucun usage visé
+n'appelle, ce qui fait doublon, et le code qu'aucun chemin n'atteint. Ce qui
+sort reste dans git, derrière le tag. L'usage passé ne départage rien :
+ColleC n'a pas encore servi en vrai, toute trace vide en base le reflète.
+
+Inventaire fait à REF-4 (2026-12-11) :
+
+| Candidat | Usage visé | Décision |
+|---|---|---|
+| Renommage transactionnel (`renommer`) | Créer puis déposer : des scans nommés par le scanner, à renommer d'après la cote avant le dépôt. Rien pour un fonds rapatrié (ses fichiers sont sur Nakala). | **Gardé.** Le renommage est un choix : on l'applique ou non, avec le gabarit de nom qu'on veut. Son accès depuis l'interface relève du parcours de création. |
+| Dérivés locaux (`deriver`) | Créer puis déposer : sans aperçu local, la visionneuse n'affiche rien pour un scan pas encore sur Nakala (`sources_image`). | **Gardés.** La colonne `fichier.dzi_chemin` (tuiles locales), que rien ne remplissait, est **retirée** ; elle reviendra avec une migration si le besoin se présente. |
+| Générateur de base de démo (`demo init`) | Aucun usage de l'outil ; c'est le socle des tests (36 fichiers, e2e) et de la doc de premiers pas. | **Gardé.** |
+| Profils d'import YAML face à l'assistant web | Deux façons d'importer, au choix : l'assistant web, ou un profil YAML versionnable et rejouable (`importer`), que `profil init` / `profil analyser` amorcent. Le schéma `Profil` est le contrat commun ; les tests du moteur d'import reposent sur les fixtures YAML. | **Gardés tous les deux.** La table `profil_import` et `collection.profil_import_id`, qu'aucun code ne lisait ni n'écrivait, sont **retirées**. |
+| Contrôles QA (`controler`, page `/controler`) | Créer puis déposer, corriger avant de repousser : cote invalide, date mal formée, fichier manquant. Lecture seule. | **Gardés.** ORG-1 y ajoutera l'arbre des collections. |
+| Gabarits morts | — | **Aucun** : les 90 sont atteints depuis une route. `tests/test_gabarits_atteignables.py` le garde vrai. |
+
+Retirés aussi, à la racine du dépôt : `audit_routers_non_mountes.md` (périmé :
+tous les routeurs sont montés), `audit_ui_v0_9_0.md`, `TEST_USAGE_V0.9.1.md` (ses
+frictions F1–F4 sont traitées) et `handoff/` (le bundle de composants, devenu
+`docs/developpeurs/composants-ui.md`).
 
 ### Découper
 

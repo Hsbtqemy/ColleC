@@ -584,7 +584,6 @@ def rendu_text_fichier_detail(
     derives = [
         ("Aperçu", fichier.apercu_chemin),
         ("Vignette", fichier.vignette_chemin),
-        ("DZI", fichier.dzi_chemin),
     ]
     for label, val in derives:
         symbole = "[succes]✓[/succes]" if val else "[dim]✗[/dim]"
@@ -666,7 +665,6 @@ def rendu_json_fichier_detail(fichier: Fichier) -> str:
                 "derives": {
                     "apercu_chemin": fichier.apercu_chemin,
                     "vignette_chemin": fichier.vignette_chemin,
-                    "dzi_chemin": fichier.dzi_chemin,
                     "derive_genere": fichier.derive_genere,
                 },
                 "technique": {

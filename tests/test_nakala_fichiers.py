@@ -3227,7 +3227,7 @@ def test_pousser_invalide_derives_locaux_apres_changement_binaire(
     tmp_path: Path,
 ) -> None:
     """Trou X — apres un push qui change le binaire local (categorie
-    `modifie`), les derives locaux (vignette, apercu, DZI) generes
+    `modifie`), les derives locaux (vignette, apercu) generes
     depuis l'ancien binaire sont obsoletes. Pattern aligne sur
     `renamer/execution._invalider_derives` (deja teste pour rename).
     """
@@ -3256,7 +3256,6 @@ def test_pousser_invalide_derives_locaux_apres_changement_binaire(
         fichiers[0].derive_genere = True
         fichiers[0].apercu_chemin = "/cache/apercu/x.jpg"
         fichiers[0].vignette_chemin = "/cache/vignette/x.jpg"
-        fichiers[0].dzi_chemin = "/cache/dzi/x.dzi"
         s.commit()
 
         pousser_fichiers_item(
@@ -3273,7 +3272,6 @@ def test_pousser_invalide_derives_locaux_apres_changement_binaire(
         assert f.derive_genere is False
         assert f.apercu_chemin is None
         assert f.vignette_chemin is None
-        assert f.dzi_chemin is None
 
 
 def test_pousser_inchange_n_invalide_pas_derives(

@@ -2666,7 +2666,7 @@ CHAMPS_ITEM_EDITABLES_INLINE: frozenset[str] = frozenset(
 #: - `fonds_id` : immuable pour les miroirs ; pour les libres, demande
 #:   une UI dédiée (impact sur la junction `ItemCollection`)
 #: - `version` : verrou optimiste, purement technique
-#: - `profil_import_id`, `personnalite_associee`, `responsable_archives` :
+#: - `personnalite_associee`, `responsable_archives` :
 #:   rarement édités ; restent sur la page Modifier
 #:
 #: Un champ n'entre ici que si `FormulaireCollection` le porte : la route

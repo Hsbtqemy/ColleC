@@ -16,7 +16,7 @@ src/archives_tool/api/services/
 ├── collaborateurs_fonds.py
 ├── dashboard.py           # Composeurs pour pages web/CLI
 ├── preferences.py         # PreferencesAffichage
-├── sources_image.py       # Résolution IIIF Nakala / DZI / aperçu
+├── sources_image.py       # Résolution IIIF Nakala / aperçu local
 ├── tri.py                 # Listage[T] générique (tri + pagination)
 └── ...
 ```

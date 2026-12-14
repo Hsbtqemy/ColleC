@@ -52,19 +52,6 @@ def test_aucune_source() -> None:
     assert src.vignette_url is None
 
 
-def test_dzi_priorite_intermediaire() -> None:
-    fichier = _f(
-        dzi_chemin="dzi/x.dzi",
-        apercu_chemin="apercu/x.jpg",
-    )
-    src = resoudre_source_image(fichier)
-    assert src.primary == {"type": "dzi", "url": "/derives/miniatures/dzi/x.dzi"}
-    assert src.fallback == {
-        "type": "image",
-        "url": "/derives/miniatures/apercu/x.jpg",
-    }
-
-
 def test_vignette_fallback_nakala_si_pas_de_locale() -> None:
     """#1 V0.9.2-import : pour un Fichier Nakala-only sans vignette
     locale dérivée, on fallback sur la thumb IIIF Nakala (`!200,200`).

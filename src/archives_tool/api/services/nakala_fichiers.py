@@ -1357,7 +1357,7 @@ def pousser_fichiers_item(
     #   (canonique) et `metadonnees["sha1"]` (miroir) divergent. Sync
     #   defensif si la cle existe (sinon on ne l'invente pas).
     # - **Trou X** (passe 12) : `derive_genere` + `apercu_chemin` +
-    #   `vignette_chemin` + `dzi_chemin` sont les derives LOCAUX du
+    #   `vignette_chemin` sont les derives LOCAUX du
     #   binaire. Le binaire a change (categorie `modifie`), donc les
     #   derives generes precedemment correspondent a l'ancien
     #   contenu → vignette desynchro affichee dans l'UI. Pattern de
@@ -1408,8 +1408,6 @@ def pousser_fichiers_item(
                 fichier.apercu_chemin = None
             if fichier.vignette_chemin is not None:
                 fichier.vignette_chemin = None
-            if fichier.dzi_chemin is not None:
-                fichier.dzi_chemin = None
             fichier.modifie_le = maintenant
             fichier.version = (fichier.version or 1) + 1
 

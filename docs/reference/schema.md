@@ -28,7 +28,7 @@ la traçabilité et les intégrations externes.
    (racine logique + chemin relatif)
 
 ┌─────────────────┐   ┌──────────────────┐   ┌──────────────────┐
-│ ProfilImport    │   │ ChampPersonnalise│   │ ValeurControlee  │
+│   Vocabulaire   │   │ ChampPersonnalise│   │ ValeurControlee  │
 └─────────────────┘   └──────────────────┘   └──────────────────┘
 
 ┌──────────────────┐    ┌──────────────────┐    ┌──────────────────┐
@@ -244,7 +244,6 @@ un thème, un export Nakala. Distingué du fonds par
 | `description` / `description_publique` / `description_interne` | TEXT | | |
 | `personnalite_associee` / `responsable_archives` | VARCHAR(255) | | |
 | `doi_nakala` | TEXT | UNIQUE | DOI de la collection sur Nakala. |
-| `profil_import_id` | INTEGER | FK → `profil_import.id` | |
 | `cree_le` / `cree_par` / `modifie_le` / `modifie_par` / `version` | TracabiliteMixin | | |
 
 **Index :**
@@ -355,7 +354,6 @@ Un scan ou document rattaché à un item.
 | `nom_fichier` | TEXT | NOT NULL | Pour recherche rapide |
 | `apercu_chemin` | TEXT | | Chemin relatif sous la racine `miniatures` du JPEG aperçu (1200 px). Rempli par `derivatives`. |
 | `vignette_chemin` | TEXT | | Chemin relatif sous la racine `miniatures` du JPEG vignette (300 px). Rempli par `derivatives`. |
-| `dzi_chemin` | TEXT | | Réservé V2+ : chemin du DZI local (tuiles). Jamais rempli en V0.6. |
 | `iiif_url_nakala` | TEXT | | URL info.json IIIF du fichier déposé sur Nakala. Source primaire pour la visionneuse quand renseigné. |
 | `hash_sha256` | TEXT | | Calculé à l'import, vérifié périodiquement |
 | `taille_octets` | INTEGER | | |
@@ -380,25 +378,6 @@ Un scan ou document rattaché à un item.
   un fichier doit avoir au moins une source (locale ou IIIF).
 
 **Index :** `item_id`, `hash_sha256`, `nom_fichier`, `etat`.
-
----
-
-### `profil_import`
-
-Décrit comment importer les métadonnées et fichiers d'une collection.
-
-| Colonne | Type | Contraintes |
-|---|---|---|
-| `id` | INTEGER | PK |
-| `nom` | TEXT | UNIQUE, NOT NULL |
-| `description` | TEXT | |
-| `chemin_yaml` | TEXT | NOT NULL — chemin relatif vers `profiles/xxx.yaml` |
-| `contenu` | JSON | Copie du YAML parsé, snapshot |
-| `cree_le` | DATETIME | NOT NULL |
-| `modifie_le` | DATETIME | |
-
-Le YAML source reste dans `profiles/` (versionné Git). La base stocke
-un snapshot pour retracer ce qui a été appliqué lors d'un import.
 
 ---
 

@@ -39,7 +39,7 @@ from .journal import (
     OperationPushNakala,
 )
 from .preferences import PreferencesAffichage
-from .profil import ChampPersonnalise, ProfilImport, ValeurControlee, Vocabulaire
+from .profil import ChampPersonnalise, ValeurControlee, Vocabulaire
 from .session_import import ETAPES_IMPORT, SessionImport
 from .utilisateur import Utilisateur
 
@@ -57,7 +57,6 @@ __all__ = [
     "ItemEtiquette",
     "Fichier",
     "normaliser_transcription",
-    "ProfilImport",
     "ChampPersonnalise",
     "Vocabulaire",
     "ValeurControlee",

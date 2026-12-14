@@ -48,7 +48,7 @@ if TYPE_CHECKING:
     from .collaborateur import CollaborateurCollection
     from .fonds import Fonds
     from .item import Item
-    from .profil import ChampPersonnalise, ProfilImport
+    from .profil import ChampPersonnalise
 
 
 class Collection(Base, TracabiliteMixin):
@@ -100,8 +100,6 @@ class Collection(Base, TracabiliteMixin):
     personnalite_associee: Mapped[str | None] = mapped_column(String(255))
     responsable_archives: Mapped[str | None] = mapped_column(String(255))
 
-    profil_import_id: Mapped[int | None] = mapped_column(ForeignKey("profil_import.id"))
-
     fonds: Mapped[Fonds | None] = relationship(back_populates="collections")
     parent: Mapped[Collection | None] = relationship(
         remote_side="Collection.id", back_populates="enfants"
@@ -115,7 +113,6 @@ class Collection(Base, TracabiliteMixin):
         secondary="item_collection",
         back_populates="collections",
     )
-    profil_import: Mapped[ProfilImport | None] = relationship()
     champs_personnalises: Mapped[list[ChampPersonnalise]] = relationship(
         back_populates="collection", cascade="all, delete-orphan"
     )

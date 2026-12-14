@@ -4,7 +4,7 @@
 //     telecharger: "...", nom: "..." }
 //
 // Format passé à OpenSeadragon :
-// - type 'iiif' / 'dzi' : tileSources = url (string).
+// - type 'iiif'  : tileSources = url (string).
 // - type 'image'        : tileSources = { type: 'image', url }.
 //
 // Instanciée au chargement, puis après chaque échange HTMX (la liseuse
@@ -23,7 +23,7 @@
     if (source.type === "image") {
       return { type: "image", url: source.url };
     }
-    // iiif / dzi : OSD accepte la chaîne directement.
+    // iiif : OSD accepte la chaîne directement.
     return source.url;
   }
 

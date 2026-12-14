@@ -8,7 +8,7 @@ lignes / 173 cotes / 28 colonnes).
 ## Constat — pourquoi une refonte
 
 V0.9.1 a livré l'assistant d'import et 4 frictions correctives
-(F1-F4 dans [`TEST_USAGE_V0.9.1.md`](../../TEST_USAGE_V0.9.1.md)).
+(F1-F4 dans `TEST_USAGE_V0.9.1.md`, lisible au tag `avant-refondation`).
 Test sur PF montre que **ces correctifs ne suffisent pas pour un
 catalogueur non-expert**. Les frictions résiduelles :
 

@@ -1,22 +1,18 @@
-"""Profils d'import, champs personnalisés, vocabulaires contrôlés."""
+"""Champs personnalisés et vocabulaires contrôlés."""
 
 from __future__ import annotations
 
-from datetime import datetime
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
 from sqlalchemy import (
-    JSON,
     Boolean,
     Column,
-    DateTime,
     ForeignKey,
     Integer,
     String,
     Table,
     Text,
     UniqueConstraint,
-    func,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -48,20 +44,6 @@ vocabulaire_fonds = Table(
         primary_key=True,
     ),
 )
-
-
-class ProfilImport(Base):
-    __tablename__ = "profil_import"
-
-    id: Mapped[int] = mapped_column(primary_key=True)
-    nom: Mapped[str] = mapped_column(String(120), nullable=False, unique=True)
-    description: Mapped[str | None] = mapped_column(Text)
-    chemin_yaml: Mapped[str] = mapped_column(Text, nullable=False)
-    contenu: Mapped[dict[str, Any] | None] = mapped_column(JSON)
-    cree_le: Mapped[datetime] = mapped_column(
-        DateTime, nullable=False, server_default=func.now()
-    )
-    modifie_le: Mapped[datetime | None] = mapped_column(DateTime)
 
 
 class Vocabulaire(Base):

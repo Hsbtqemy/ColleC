@@ -12,7 +12,10 @@ Nouveau par rapport à la dernière migration d'avant :
 - retirées de `collection` : `titre_secondaire`, `editeur`,
   `lieu_edition`, `periodicite`, `issn`, `date_debut`, `date_fin`,
   `notes_internes`, `metadonnees`, `doi_collection_nakala_parent` ;
-- retirées de `fonds` : `editeur`, `lieu_edition`, `periodicite`, `issn`.
+- retirées de `fonds` : `editeur`, `lieu_edition`, `periodicite`, `issn` ;
+- retirés à l'élagage de REF-4 : la table `profil_import` et
+  `collection.profil_import_id` (aucun code ne les lisait), et
+  `fichier.dzi_chemin` (rien ne la remplissait).
 
 **Figée** : ni les modèles ni le SQL FTS de `archives_tool.db` ne sont
 importés ici, pour qu'un changement futur ne réécrive pas le passé. Un
@@ -258,23 +261,6 @@ def _creer_tables() -> None:
         batch_op.create_index("ix_op_push_nakala_doi", ["doi"], unique=False)
 
     op.create_table(
-        "profil_import",
-        sa.Column("id", sa.Integer(), nullable=False),
-        sa.Column("nom", sa.String(length=120), nullable=False),
-        sa.Column("description", sa.Text(), nullable=True),
-        sa.Column("chemin_yaml", sa.Text(), nullable=False),
-        sa.Column("contenu", sa.JSON(), nullable=True),
-        sa.Column(
-            "cree_le",
-            sa.DateTime(),
-            server_default=sa.text("(CURRENT_TIMESTAMP)"),
-            nullable=False,
-        ),
-        sa.Column("modifie_le", sa.DateTime(), nullable=True),
-        sa.PrimaryKeyConstraint("id"),
-        sa.UniqueConstraint("nom"),
-    )
-    op.create_table(
         "source_externe",
         sa.Column("id", sa.Integer(), nullable=False),
         sa.Column("code", sa.String(length=40), nullable=False),
@@ -349,7 +335,6 @@ def _creer_tables() -> None:
         sa.Column("doi_nakala", sa.Text(), nullable=True),
         sa.Column("personnalite_associee", sa.String(length=255), nullable=True),
         sa.Column("responsable_archives", sa.String(length=255), nullable=True),
-        sa.Column("profil_import_id", sa.Integer(), nullable=True),
         sa.Column(
             "cree_le",
             sa.DateTime(),
@@ -369,10 +354,6 @@ def _creer_tables() -> None:
         ),
         sa.ForeignKeyConstraint(["fonds_id"], ["fonds.id"], ondelete="SET NULL"),
         sa.ForeignKeyConstraint(["parent_id"], ["collection.id"], ondelete="RESTRICT"),
-        sa.ForeignKeyConstraint(
-            ["profil_import_id"],
-            ["profil_import.id"],
-        ),
         sa.PrimaryKeyConstraint("id"),
         sa.UniqueConstraint("doi_nakala", name="uq_collection_doi_nakala"),
     )
@@ -600,7 +581,6 @@ def _creer_tables() -> None:
         sa.Column("nom_fichier", sa.String(length=500), nullable=False),
         sa.Column("apercu_chemin", sa.Text(), nullable=True),
         sa.Column("vignette_chemin", sa.Text(), nullable=True),
-        sa.Column("dzi_chemin", sa.Text(), nullable=True),
         sa.Column("iiif_url_nakala", sa.Text(), nullable=True),
         sa.Column("hash_sha256", sa.String(length=64), nullable=True),
         sa.Column("sha1_nakala", sa.String(length=40), nullable=True),
@@ -931,7 +911,6 @@ def downgrade() -> None:
     op.drop_table("vocabulaire")
     op.drop_table("utilisateur")
     op.drop_table("source_externe")
-    op.drop_table("profil_import")
     with op.batch_alter_table("operation_push_nakala", schema=None) as batch_op:
         batch_op.drop_index("ix_op_push_nakala_doi")
         batch_op.drop_index("ix_op_push_nakala_date")

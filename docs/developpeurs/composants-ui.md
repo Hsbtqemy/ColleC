@@ -61,7 +61,7 @@ en sections dans cet ordre : variables, remise à zéro, base, composants,
 utilitaires hérités (appelés à disparaître), composants applicatifs,
 états (survol, focus), points de rupture. L'ordre est celui de la
 feuille Tailwind d'origine et il compte : à spécificité égale, la
-dernière règle l'emporte (un utilitaire sur un `.btn`, `.tri-colonne`
+dernière règle l'emporte (un utilitaire sur un composant, `.tri-colonne`
 sur un utilitaire de couleur, un état sur tout le reste). Les sections
 de pages s'ajouteront au fil de la conversion.
 
@@ -70,6 +70,10 @@ de pages s'ajouteront au fil de la conversion.
 - Pas de `style=` dans un gabarit, sauf pour une valeur calculée (largeur
   d'une barre, position). Un test compte les attributs `style=` et échoue
   si le compte remonte ; chaque lot de conversion abaisse le plafond.
+- Un script ne pose en `.style.` qu'une valeur calculée (taille d'une page
+  PDF) ; le reste passe par une classe, un attribut `data-*` ou `hidden`.
+  Le même test plafonne ces écritures et refuse `cssText` et l'attribut
+  `style`.
 - Une couleur, une taille, un espacement passent par une variable de
   `:root`, jamais par une valeur en dur dans une règle de composant.
 - Une classe nomme un composant ou un rôle (`.cartouche`, `.etiquette`),
@@ -125,8 +129,8 @@ et panneau de fichiers, visionneuses (image, PDF, sans aperçu). Les blocs
 `<style>` de ces gabarits sont passés dans la feuille. Composants
 nouveaux : `.surtitre`, `.bouton` (et `.bouton-icone`,
 `.bouton-principal`, `.bouton-actif`), `.titre-page`, `.menu`, plus un
-groupe de classes par composant. `.btn`, plus ancien, rejoindra `.bouton`
-quand ses pages seront converties.
+groupe de classes par composant. `.btn`, plus ancien, a été retiré une
+fois toutes ses pages passées à `.bouton`.
 
 Lot 3 (2026-12-14) : les autres pages de lecture — fonds, collection et
 leurs synthèses (factorisées dans `_synthese.html` : macros `cadre`,
@@ -167,10 +171,23 @@ l'attribut `hidden` : une zone qui se masque par `hidden` ne pose son
 valeurs : largeurs et hauteurs de barres calculées, couleur d'une
 étiquette.
 
+Scripts (2026-12-15) : sur vingt écritures `.style.`, dix restent, toutes
+calculées (`visionneuse_pdf.js` : tailles des pages, hauteur estimée,
+échelle de la couche texte). La couche texte PDF prend sa position dans
+la feuille ; le repli d'OpenSeadragon (aperçu illisible) reprend les
+classes du gabarit « Aucun aperçu disponible » ; le bouton de la zone de
+suppression prend son aspect inactif de `:disabled` ; la zone de texte du
+repli de `copier.js` est `.copie-tampon`. La règle `.btn` est retirée.
+
 **Question ouverte** : une valeur calculée en `style=` exige encore
 `style-src 'unsafe-inline'` sous CSP. La lever demandera de poser ces
 valeurs autrement (crans de classes, `<meter>`, ou JavaScript) ; à
-trancher en fin de chantier, quand il ne restera qu'elles.
+trancher en fin de chantier, quand il ne restera qu'elles. Piste : une
+écriture par le CSSOM (`element.style.width = …`, `setProperty`) n'est
+pas soumise à `style-src`, contrairement à l'attribut `style` ; les huit
+valeurs des gabarits pourraient passer en `data-*` lues par un script. À
+vérifier avant d'en décider : les styles qu'écrivent PDF.js et
+OpenSeadragon.
 
 ## Composants par catégorie
 

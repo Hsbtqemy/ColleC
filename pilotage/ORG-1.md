@@ -9,10 +9,11 @@ statut: interrompu
 collections imbriquées, projection à plat vers Nakala, rapatriement de n'importe quel
 fonds, deux couches. Le schéma (`parent_id`, colonnes retirées) se fait dans REF-4.
 
-**Arrêté sur** — lot « Synchronisation » (`fb5fafc`, 15 décembre) : aperçu puis
-application (créations décochables, titres, rattachements, détachements cochés,
-collections vidées signalées), page du fonds et CLI. Suite 2287. Lots précédents :
-Dépôt (`50496bc`), Organisation (`fc7df4e`). Suite : le rapatriement.
+**Arrêté sur** — lot « Rapatriement, cibles » (`7219d0f`, 15 décembre) : une ou
+plusieurs collections Nakala rapatriées vers des collections d'un fonds, cotes
+« préfixe-identifiant », titre Nakala gardé. Suite 2303. Lots précédents :
+Synchronisation (`fb5fafc`), Dépôt (`50496bc`), Organisation (`fc7df4e`). Suite : les
+droits par donnée (sonde apitest faite, lecture seule).
 
 ## Reste
 
@@ -36,7 +37,7 @@ Dépôt (`50496bc`), Organisation (`fc7df4e`). Suite : le rapatriement.
 - [x] Rattacher et détacher une donnée publiée est vérifié sur apitest avant le code
 
 ### Rapatriement
-- [ ] On rapatrie vers une collection d'un fonds existant (Por Favor dans le fonds de
+- [x] On rapatrie vers une collection d'un fonds existant (Por Favor dans le fonds de
   presse)
 - [ ] On rapatrie le fonds public d'un autre déposant ; ses collections arrivent à plat
   et on peut l'organiser localement sans que rien ne soit poussé
@@ -45,9 +46,9 @@ Dépôt (`50496bc`), Organisation (`fc7df4e`). Suite : le rapatriement.
 - [ ] La mise à jour d'un fonds tiers ne fait que tirer, avec un aperçu, et ne touche
   pas la couche ColleC
 - [ ] L'import (assistant et profils) vise une collection, pas seulement le fonds
-- [ ] Une collection créée par rapatriement reçoit le titre Nakala lu dans
+- [x] Une collection créée par rapatriement reçoit le titre Nakala lu dans
   `titre_nakala` : un push suivant ne le recalcule pas
-- [ ] Un rapatriement reçoit une ou plusieurs collections Nakala choisies dans un même
+- [x] Un rapatriement reçoit une ou plusieurs collections Nakala choisies dans un même
   fonds ; leurs items ont pour cote un préfixe choisi suivi de l'identifiant du DOI
   (`PF-abcdef12`)
 - [ ] Le drapeau de droits qui vaut « peut modifier » est vérifié sur apitest ; chaque

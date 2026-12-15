@@ -39,7 +39,7 @@ reste tolérée pour `montrer` / `rapatrier` sur dépôts publics).
 | `citer`                   | Lecture | Affiche la citation bibliographique d'un dépôt publié.      |
 | `rapatrier`               | Lecture | Crée un Item ColleC depuis un dépôt Nakala.                 |
 | `rafraichir`              | Lecture | Re-pull + diff sur un item déjà rapatrié.                   |
-| `rapatrier-collection`    | Lecture | Crée Fonds + N Items depuis une collection Nakala.          |
+| `rapatrier-collection`    | Lecture | Rapatrie une ou plusieurs collections Nakala dans un fonds. |
 | `rafraichir-collection`   | Lecture | Re-pull + diffs des items liés d'une collection.            |
 | `exporter-tableur`        | Lecture | Aplatit une collection Nakala en CSV / xlsx.                |
 | `deposer`                 | Dépôt   | Crée un nouveau dépôt Nakala depuis un Item ColleC.         |
@@ -131,23 +131,40 @@ Le sha1 des fichiers n'est PAS re-synchronisé (utiliser
 
 ### `rapatrier-collection`
 
-Crée un Fonds + N Items depuis une collection Nakala entière.
-Boucle `rapatrier` sur chaque donnée de la collection. Si le fonds
-cible n'existe pas, le crée depuis la collection (titre,
-description).
+Rapatrie une ou plusieurs collections Nakala dans un fonds ColleC. Chaque
+collection Nakala est reçue par une collection du fonds :
+
+- celle qui porte déjà son DOI (une relance retrouve donc tout seule son
+  fonds et sa collection) ;
+- sinon `--collection COTE` : cette collection du fonds, qui reçoit le DOI,
+  ou créée si elle n'existe pas (une seule collection Nakala) ;
+- sinon, sans `--fonds` : un fonds est créé depuis la collection (titre,
+  description) et sa miroir la reçoit ;
+- sinon : une collection libre créée dans le fonds, de cote dérivée du DOI.
+
+Une collection reçue garde son titre Nakala dans `titre_nakala` : la
+synchronisation ne le recalcule pas. Les items ont pour cote un préfixe
+suivi de l'identifiant du DOI (`PF-abcdef12`) ; le préfixe est `--prefixe`,
+sinon la cote de la collection qui reçoit. Une donnée présente dans
+plusieurs collections n'est créée qu'une fois, puis rangée dans chacune.
 
 ```bash
-# Aperçu : combien d'items, lesquels sautés
+# Aperçu
 archives-tool nakala rapatrier-collection 10.34847/nkl.716dhx95
 
-# Réel, dans un fonds existant
+# Por Favor, dans le fonds de presse
 archives-tool nakala rapatrier-collection 10.34847/nkl.716dhx95 \
-    --fonds PF --no-dry-run
+    --fonds PRESSE --collection PF --no-dry-run
+
+# Plusieurs collections d'un autre déposant, dans un même fonds
+archives-tool nakala rapatrier-collection 10.34847/nkl.aaaa1111 \
+    10.34847/nkl.bbbb2222 --fonds SOM --prefixe AS --no-dry-run
 ```
 
-Items en erreur (cote indérivable, métadonnées invalides) collectés
-sans arrêter la boucle. Sortie text liste les comptes par catégorie ;
-JSON expose la liste détaillée.
+Plusieurs collections exigent `--fonds`. Une collection déjà rapatriée dans
+un autre fonds, ou une collection cible qui porte un autre DOI, est refusée
+avant toute écriture. Items en erreur (cote déjà prise, métadonnées
+invalides) collectés sans arrêter la boucle.
 
 ### `rafraichir-collection`
 

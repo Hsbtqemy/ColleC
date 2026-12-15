@@ -4,7 +4,7 @@ métadonnées par section, navigation entre items.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from typing import Literal
 
@@ -35,6 +35,7 @@ from archives_tool.api.services.pages._commun import (
     _libelle_depuis_cle,
     _valeur_metadonnee_str,
 )
+from archives_tool.api.services.couche_nakala import est_champ_nakala
 from archives_tool.api.services.pages.champs_editables import (
     CHAMPS_ITEM_EDITABLES_INLINE,
 )
@@ -413,12 +414,22 @@ def composer_metadonnees_par_section(
         ),
     ]
 
-    return {
+    sections = {
         "Identification": identification,
         "Champs personnalisés": perso,
         "Identifiants externes": identifiants,
         "Description": description,
     }
+    if item.nakala_en_lecture_seule:
+        # Couche Nakala d'une donnée sans droits : affichée, pas éditable.
+        sections = {
+            nom: [
+                replace(c, editable=False) if est_champ_nakala(c.cle) else c
+                for c in champs
+            ]
+            for nom, champs in sections.items()
+        }
+    return sections
 
 
 def navigation_items(

@@ -29,6 +29,7 @@ from archives_tool.api.routes._helpers import (
 from archives_tool.api.services.pages.fiche_item import composer_fiche_item
 from archives_tool.api.services.pages.item import composer_page_item
 from archives_tool.api.services.conflits import ConflitVersion
+from archives_tool.api.services.couche_nakala import champs_figes
 from archives_tool.api.services.etiquettes import (
     etiquettes_courantes_et_disponibles,
 )
@@ -450,6 +451,7 @@ def formulaire_modifier_item(
             options_par_champ_perso=options_par_champ_perso,
             langues_options=LANGUES_OPTIONS,
             types_coar_options=TYPES_COAR_OPTIONS,
+            champs_figes=champs_figes(item, [c.cle for c in champs_perso]),
         ),
     )
 
@@ -542,6 +544,7 @@ async def soumettre_modification_item(
                 options_par_champ_perso=_options_par_champ_perso(champs_perso),
                 langues_options=LANGUES_OPTIONS,
                 types_coar_options=TYPES_COAR_OPTIONS,
+                champs_figes=champs_figes(item, [c.cle for c in champs_perso]),
             ),
             status_code=409,
         )
@@ -561,6 +564,7 @@ async def soumettre_modification_item(
                 options_par_champ_perso=_options_par_champ_perso(champs_perso),
                 langues_options=LANGUES_OPTIONS,
                 types_coar_options=TYPES_COAR_OPTIONS,
+                champs_figes=champs_figes(item, [c.cle for c in champs_perso]),
             ),
             status_code=400,
         )

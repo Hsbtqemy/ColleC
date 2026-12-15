@@ -68,6 +68,8 @@
 </details>
 {% endif %}
 
+{% with cotes=rapport.lecture_seule, consequence="déjà sur Nakala, ni rattachés ni modifiés" %}{% include "partials/nakala_lecture_seule.html" %}{% endwith %}
+
 {% if rapport.non_deposables %}
 <details class="details-liste mb-4">
   <summary data-ton="avert">{{ rapport.non_deposables|length }} non-déposable(s)</summary>

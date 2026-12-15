@@ -39,6 +39,8 @@
   <div class="compteur"><div class="compteur-valeur" data-ton="avert">{{ plan.detachements|length }}</div><div class="text-xs text-gray-500">détachement(s) possible(s)</div></div>
 </div>
 
+{% with cotes=plan.lecture_seule, consequence="ni rattachés ni détachés" %}{% include "partials/nakala_lecture_seule.html" %}{% endwith %}
+
 {% if plan.erreurs %}
 <details class="details-liste mb-4" open>
   <summary data-ton="erreur">{{ plan.erreurs|length }} collection(s) illisible(s) sur Nakala, laissée(s) de côté</summary>

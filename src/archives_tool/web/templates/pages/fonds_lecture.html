@@ -76,7 +76,7 @@
            title="Re-tirer la collection Nakala et comparer aux items liés">
           Rafraîchir depuis Nakala
         </a>
-        {% if detail.miroir_resume %}
+        {% if detail.miroir_resume and not detail.nakala_en_lecture_seule %}
           <a href="/nakala/pousser-collection?cote={{ detail.miroir_resume.cote | urlencode }}&fonds={{ detail.fonds.cote | urlencode }}"
              class="bouton"
              title="Pousser les métadonnées locales vers Nakala (entité + items)">
@@ -93,7 +93,7 @@
             Publier la collection
           </a>
         {% endif %}
-      {% elif detail.miroir_resume and not est_lecture_seule() %}
+      {% elif detail.miroir_resume and not est_lecture_seule() and not detail.nakala_en_lecture_seule %}
         {# D4 (backlog dépôt UI) : bouton de dépôt phase 1 — création de
            la collection Nakala + réservation des DOI des items (statut
            `pending`, réversible). N'apparaît que si la miroir n'a PAS
@@ -113,6 +113,21 @@
       {% endif %}
     </div>
   </div>
+
+  {% if detail.nb_items_lecture_seule %}
+    <p class="message message-info mt-3" id="fonds-lecture-seule-nakala">
+      {% if detail.nakala_en_lecture_seule %}
+        Lecture seule sur Nakala : la clé n’a le droit de modifier aucune
+        donnée de ce fonds. On peut le rafraîchir et le travailler dans
+        ColleC (état, notes, organisation), pas le déposer, le pousser ni
+        le publier.
+      {% else %}
+        {{ detail.nb_items_lecture_seule }} item(s) en lecture seule sur
+        Nakala : les dépôts, pushs, publications et synchronisations les
+        laissent de côté.
+      {% endif %}
+    </p>
+  {% endif %}
 
   {# Période et personnes du fonds (dates, responsable, personnalité)
      deplacees dans la boite Synthese — sous-section Identifiants. Le

@@ -1055,6 +1055,9 @@ def pousser_fichiers_item(
         raise DepotImpossible(
             f"Item {item.cote!r} sans doi_nakala — utiliser `deposer` d'abord."
         )
+    from archives_tool.api.services.nakala_depot import refuser_si_lecture_seule
+
+    refuser_si_lecture_seule(item)
 
     # 1. Comparer
     rapport_cmp = comparer_fichiers_item(

@@ -26,6 +26,7 @@ from archives_tool.affichage.formatters import (
     temps_relatif,
 )
 from archives_tool.api.services.arbre_collections import filtre_perimetre
+from archives_tool.api.services.couche_nakala import garder_couche_nakala
 from archives_tool.api.services.conflits import (
     convertir_stale_data,
     verifier_et_incrementer_version,
@@ -977,16 +978,23 @@ def modifier_item(
     formulaire: FormulaireItem,
     *,
     modifie_par: str | None = None,
+    depuis_nakala: bool = False,
 ) -> Item:
     """Met à jour un item. `fonds_id` est immuable : tout changement
     lève `OperationItemInterdite`. Conflit de cote rattrapé via
     IntegrityError.
+
+    Item en lecture seule sur Nakala (ORG-1) : sa couche Nakala garde ses
+    valeurs, quoi que dise le formulaire ; seule une mise à jour tirée de
+    Nakala (`depuis_nakala`) la change.
     """
+    item = lire_item(db, item_id)
+    if item.nakala_en_lecture_seule and not depuis_nakala:
+        garder_couche_nakala(formulaire, item)
     erreurs = _valider_formulaire(formulaire)
     if erreurs:
         raise ItemInvalide(erreurs)
 
-    item = lire_item(db, item_id)
     if formulaire.fonds_id != item.fonds_id:
         raise OperationItemInterdite("Le fonds d'un item ne peut pas être modifié.")
     avant = _snapshot_journal(item)  # AVANT mutation (valeurs courantes)

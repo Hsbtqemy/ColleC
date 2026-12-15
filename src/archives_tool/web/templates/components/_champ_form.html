@@ -31,7 +31,7 @@
 {% endmacro %}
 
 {% macro textarea(nom, label, valeur='', placeholder='', help_text='',
-                   lignes=3, obligatoire=false) %}
+                   lignes=3, obligatoire=false, lecture_seule=false) %}
   {% set en_erreur = nom in erreurs %}
   <div class="champ-groupe">
     <label for="champ-{{ nom }}" class="champ-libelle">
@@ -40,6 +40,7 @@
     <textarea id="champ-{{ nom }}" name="{{ nom }}" rows="{{ lignes }}"
               {% if placeholder %}placeholder="{{ placeholder }}"{% endif %}
               {% if obligatoire %}required{% endif %}
+              {% if lecture_seule %}disabled{% endif %}
               {% if en_erreur %}aria-invalid="true"{% endif %}
               class="champ-texte">{{ valeur }}</textarea>
     {% if en_erreur %}
@@ -52,7 +53,7 @@
 
 {% macro selecteur(nom, label, valeur, options, libelles=None,
                     help_text='', obligatoire=false,
-                    libelle_vide=None) %}
+                    libelle_vide=None, lecture_seule=false) %}
   {# `options` : liste de chaînes ; `libelles` : dict optionnel
      valeur→label affichable. Sans `libelles`, la valeur sert de label.
 
@@ -73,6 +74,7 @@
     </label>
     <select id="champ-{{ nom }}" name="{{ nom }}"
             {% if obligatoire %}required{% endif %}
+            {% if lecture_seule %}disabled{% endif %}
             {% if en_erreur %}aria-invalid="true"{% endif %}
             class="champ-texte">
       {% if libelle_vide is not none %}
@@ -96,7 +98,7 @@
 {% endmacro %}
 
 {% macro cases_a_cocher(nom, label, valeurs, options, libelles=None,
-                         help_text='', obligatoire=false) %}
+                         help_text='', obligatoire=false, lecture_seule=false) %}
   {# Sélection multiple via checkboxes. `valeurs` : liste pré-cochée.
      Le name est le même pour toutes les cases : FastAPI parse en list. #}
   {% set en_erreur = nom in erreurs %}
@@ -108,7 +110,8 @@
       {% for opt in options %}
         <label class="case-option">
           <input type="checkbox" name="{{ nom }}" value="{{ opt }}"
-                 {% if opt in valeurs %}checked{% endif %}>
+                 {% if opt in valeurs %}checked{% endif %}
+                 {% if lecture_seule %}disabled{% endif %}>
           <span>{{ libelles[opt] if libelles and opt in libelles else opt }}</span>
         </label>
       {% endfor %}

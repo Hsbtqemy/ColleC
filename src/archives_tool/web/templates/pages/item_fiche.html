@@ -24,7 +24,13 @@
 
 {# Boutons en haut à droite : Nakala (si l'item est déposé) + visionneuse. #}
 <div class="barre-actions">
-  {% if item.doi_nakala %}
+  {% if item.nakala_en_lecture_seule %}
+    {# ORG-1 : la clé Nakala n'a pas le droit de modifier la donnée. #}
+    <span class="pastille-consultation" id="item-lecture-seule-nakala"
+          title="Titre, description et métadonnées Nakala ne changent que par une mise à jour tirée de Nakala.">
+      Lecture seule sur Nakala
+    </span>
+  {% elif item.doi_nakala %}
     {# Aperçus read-only (GET) ; les écritures sont bloquées en lecture seule. #}
     <a href="/nakala/pousser?cote={{ item.cote | urlencode }}&fonds={{ fonds.cote | urlencode }}"
        class="bouton"

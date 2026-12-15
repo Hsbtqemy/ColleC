@@ -155,6 +155,8 @@ def test_le_depot_donne_toutes_les_collections_d_un_coup(
     )
     assert client.depots == [{"collectionsIds": sorted([MIROIR, PF, PF74])}]
     assert r.collections == sorted([MIROIR, PF, PF74])
+    # Déposée par la clé : elle la possède, la couche Nakala reste modifiable.
+    assert arbre["item"].nakala_modifiable is True
 
 
 def test_rattacher_n_envoie_que_la_difference(session: Session, arbre: dict) -> None:

@@ -11,6 +11,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Any
 
 from sqlalchemy import (
+    Boolean,
     JSON,
     CheckConstraint,
     ForeignKey,
@@ -70,6 +71,9 @@ class Item(Base, TracabiliteMixin):
     # rattachement à une collection Nakala partagée par plusieurs items.
     doi_nakala: Mapped[str | None] = mapped_column(Text)
     doi_collection_nakala: Mapped[str | None] = mapped_column(Text)
+    # Droits de la clé Nakala sur la donnée (ORG-1) : False = couche Nakala
+    # en lecture seule ; None = pas lié ou inconnu, traité comme modifiable.
+    nakala_modifiable: Mapped[bool | None] = mapped_column(Boolean)
 
     description: Mapped[str | None] = mapped_column(Text)
     metadonnees: Mapped[dict[str, Any] | None] = mapped_column(JSON)
@@ -113,3 +117,10 @@ class Item(Base, TracabiliteMixin):
         Index("ix_item_doi_nakala", "doi_nakala"),
         Index("ix_item_doi_collection_nakala", "doi_collection_nakala"),
     )
+
+    @property
+    def nakala_en_lecture_seule(self) -> bool:
+        """La clé Nakala n'a pas le droit de modifier la donnée : sa couche
+        Nakala (métadonnées, fichiers, appartenance aux collections Nakala)
+        ne s'édite pas et ne se pousse pas (ORG-1)."""
+        return self.nakala_modifiable is False

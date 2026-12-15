@@ -12,3 +12,15 @@ nakala_app = typer.Typer(
     no_args_is_help=True,
 )
 app.add_typer(nakala_app, name="nakala")
+
+
+def afficher_lecture_seule(cotes: list[str], consequence: str) -> None:
+    """Ligne de rapport (ORG-1) : items dont la clé Nakala n'a pas le droit de
+    modifier la donnée, et ce que l'opération en fait."""
+    if not cotes:
+        return
+    apercu = ", ".join(cotes[:10]) + (" …" if len(cotes) > 10 else "")
+    typer.echo(
+        f"  ⊘ {len(cotes)} item(s) en lecture seule sur Nakala, {consequence} : "
+        f"{apercu}"
+    )

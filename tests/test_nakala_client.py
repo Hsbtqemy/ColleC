@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import json
+
 import httpx
 import pytest
 
@@ -154,12 +156,17 @@ def test_lister_depots_poste_corps_vide() -> None:
     def handler(request: httpx.Request) -> httpx.Response:
         vus["method"] = request.method
         vus["path"] = request.url.path
+        vus["corps"] = json.loads(request.content or b"{}")
+        vus["params"] = dict(request.url.params)
         return httpx.Response(200, json={"totalRecords": 0, "data": []})
 
     with _client(handler) as c:
-        c.lister_depots("readable")
+        c.lister_depots("editable", page=2, taille=100)
     assert vus["method"] == "POST"  # lecture via POST (piège Nakala)
-    assert vus["path"] == "/users/datas/readable"
+    assert vus["path"] == "/users/datas/editable"
+    # Pagination dans le corps : en paramètres d'URL, Nakala l'ignore.
+    assert vus["corps"] == {"page": 2, "limit": 100}
+    assert vus["params"] == {}
 
 
 # ---------------------------------------------------------------------------

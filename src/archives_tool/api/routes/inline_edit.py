@@ -57,6 +57,7 @@ from archives_tool.api.services.fonds import (
     modifier_fonds,
 )
 from archives_tool.api.services.conflits import ConflitVersion
+from archives_tool.api.services.couche_nakala import est_champ_nakala
 from archives_tool.api.services.pages.champs_editables import (
     CHAMPS_COLLECTION_EDITABLES_INLINE,
     CHAMPS_FONDS_EDITABLES_INLINE,
@@ -85,6 +86,15 @@ router = APIRouter()
 #
 # La valeur relue est rendue par la même macro que le cartouche, plus les
 # échanges hors cible (badge d'état, année dérivée).
+
+
+def _motif_non_editable(item, field: str) -> str:
+    if item.nakala_en_lecture_seule and est_champ_nakala(field):
+        return (
+            f"Champ {field!r} en lecture seule : la clé Nakala n'a pas le droit "
+            "de modifier cette donnée."
+        )
+    return f"Champ {field!r} non éditable inline."
 
 
 def _champ_cartouche(db: Session, item, field: str) -> ChampMetadonnee | None:
@@ -199,9 +209,7 @@ def ouvrir_editeur_inline(
     item, _fonds_obj = resoudre_item_ou_404(db, cote, fonds)
     champ = _champ_cartouche(db, item, field)
     if champ is None or not champ.editable:
-        raise HTTPException(
-            status_code=403, detail=f"Champ {field!r} non éditable inline."
-        )
+        raise HTTPException(status_code=403, detail=_motif_non_editable(item, field))
     return _rendre_editeur(
         request, item, champ, fonds, champ.valeur or "", item.version
     )
@@ -259,6 +267,8 @@ def soumettre_edition_inline(
         raise HTTPException(
             status_code=403, detail=f"Champ {field!r} non éditable inline."
         )
+    if not champ.editable:
+        raise HTTPException(status_code=403, detail=_motif_non_editable(item, field))
 
     # Valeur inchangée : on referme l'éditeur sans écrire (pas de version
     # incrémentée pour un simple clic hors du champ).

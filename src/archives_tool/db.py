@@ -44,9 +44,12 @@ class BaseAMettreAJour(SchemaIncompatible):
         )
 
 
-#: Colonnes de `collection` ajoutées par les migrations postérieures à la
+#: Colonnes (table, colonne) ajoutées par les migrations postérieures à la
 #: migration de départ : leur absence signale une base à mettre à jour.
-_COLONNES_POSTERIEURES: tuple[str, ...] = ("titre_nakala",)
+_COLONNES_POSTERIEURES: tuple[tuple[str, str], ...] = (
+    ("collection", "titre_nakala"),
+    ("item", "nakala_modifiable"),
+)
 
 
 def verifier_schema(
@@ -62,20 +65,27 @@ def verifier_schema(
     `parent_id` (qu'elle vienne d'Alembic ou de `create_all`). Une base
     vide, ou en cours de création, passe.
     """
-    cursor = dbapi_connection.cursor()
-    try:
-        colonnes = {
-            ligne[1] for ligne in cursor.execute("PRAGMA table_info(collection)")
-        }
-    finally:
-        cursor.close()
+    colonnes = _colonnes(dbapi_connection, "collection")
     if not colonnes:
         return
     if "parent_id" not in colonnes:
         raise BaseAnterieureRefondation()
-    for colonne in _COLONNES_POSTERIEURES:
-        if colonne not in colonnes and not accepter_retard:
+    if accepter_retard:
+        return
+    for table, colonne in _COLONNES_POSTERIEURES:
+        presentes = (
+            colonnes if table == "collection" else _colonnes(dbapi_connection, table)
+        )
+        if presentes and colonne not in presentes:
             raise BaseAMettreAJour(colonne)
+
+
+def _colonnes(dbapi_connection, table: str) -> set[str]:  # noqa: ANN001
+    cursor = dbapi_connection.cursor()
+    try:
+        return {ligne[1] for ligne in cursor.execute(f"PRAGMA table_info({table})")}
+    finally:
+        cursor.close()
 
 
 def configurer_sqlite(engine: Engine, *, pour_migration: bool = False) -> None:

@@ -41,7 +41,7 @@ from archives_tool.cli._clients import (
     _client_nakala_ou_sortie,
     _client_ecriture_nakala_ou_sortie,
 )
-from archives_tool.cli.nakala._app import nakala_app
+from archives_tool.cli.nakala._app import afficher_lecture_seule, nakala_app
 
 
 def _sortie_erreur_nakala_ecriture(exc: ErreurNakala) -> None:
@@ -229,6 +229,7 @@ def cmd_nakala_deposer_collection(
                         for r in rapport.rattaches
                     ],
                     "non_deposables": list(rapport.non_deposables),
+                    "lecture_seule": list(rapport.lecture_seule),
                     "erreurs": [
                         {"cote": c, "detail": detail} for c, detail in rapport.erreurs
                     ],
@@ -252,6 +253,7 @@ def cmd_nakala_deposer_collection(
     )
     for r in rapport.rattaches:
         typer.echo(f"  ↳ {r.cote} → {', '.join(r.manquantes)}")
+    afficher_lecture_seule(rapport.lecture_seule, "ni rattaché(s) ni modifié(s)")
     for c, detail in rapport.erreurs:
         typer.echo(f"  ✗ {c} : {detail}", err=True)
     if not no_dry_run:
@@ -551,6 +553,7 @@ def cmd_nakala_pousser_collection(
                     ],
                     "inchanges": [r.cote for r in rapport.inchanges],
                     "non_lies": list(rapport.non_lies),
+                    "lecture_seule": list(rapport.lecture_seule),
                     "erreurs": [
                         {"cote": c, "detail": detail} for c, detail in rapport.erreurs
                     ],
@@ -592,6 +595,7 @@ def cmd_nakala_pousser_collection(
     )
     for r in rapport.pousses:
         typer.echo(f"  • {r.cote} : {len(r.diffs)} champ(s)")
+    afficher_lecture_seule(rapport.lecture_seule, "laissé(s) de côté")
     for c, detail in rapport.erreurs:
         typer.echo(f"  ✗ {c} : {detail}", err=True)
     if not no_dry_run and (rapport.pousses or (mc and mc.a_des_changements)):
@@ -656,6 +660,7 @@ def cmd_nakala_publier_collection(
                         for r in rapport.publies
                     ],
                     "non_lies": list(rapport.non_lies),
+                    "lecture_seule": list(rapport.lecture_seule),
                     "erreurs": [
                         {"cote": c, "detail": detail} for c, detail in rapport.erreurs
                     ],
@@ -672,6 +677,7 @@ def cmd_nakala_publier_collection(
         f"[{mode}] Collection {collection.cote} : {len(rapport.publies)} {verbe}, "
         f"{len(rapport.non_lies)} non lié(s), {len(rapport.erreurs)} erreur(s)."
     )
+    afficher_lecture_seule(rapport.lecture_seule, "laissé(s) de côté")
     for c, detail in rapport.erreurs:
         typer.echo(f"  ✗ {c} : {detail}", err=True)
     if not no_dry_run and rapport.publies:

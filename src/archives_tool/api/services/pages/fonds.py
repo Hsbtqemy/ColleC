@@ -145,6 +145,14 @@ class FondsDetail:
     avancement_jalons: AvancementJalons = field(
         default_factory=lambda: AvancementJalons(0, 0, 0, 0)
     )
+    #: ORG-1 : items dont la clé Nakala n'a pas le droit de modifier la donnée.
+    nb_items_lecture_seule: int = 0
+
+    @property
+    def nakala_en_lecture_seule(self) -> bool:
+        """Tous les items sont en lecture seule sur Nakala : déposer, pousser,
+        publier ou synchroniser n'aurait rien à écrire."""
+        return 0 < self.nb_items == self.nb_items_lecture_seule
 
     @property
     def miroir_resume(self) -> CollectionResume | None:
@@ -209,18 +217,22 @@ def composer_page_fonds(db: Session, cote: str) -> FondsDetail:
 
     # ---- Répartition fonds-level (1 query) --------------------------
     # `nb_items` du fonds se dérive ensuite par `sum(rep.values())`.
-    # On réutilise `_agreger_repartition` avec une clé bidon `None`.
+    # On réutilise `_agreger_repartition` avec une clé bidon `None`. La même
+    # requête compte les items en lecture seule sur Nakala (ORG-1).
+    lignes_etats = db.execute(
+        select(
+            Item.etat_catalogage,
+            func.count(Item.id),
+            func.count(Item.id).filter(Item.nakala_modifiable.is_(False)),
+        )
+        .where(Item.fonds_id == fonds.id)
+        .group_by(Item.etat_catalogage)
+    ).all()
     repartition_fonds: dict[str, int] = _agreger_repartition(
-        [
-            (None, etat, n)
-            for etat, n in db.execute(
-                select(Item.etat_catalogage, func.count(Item.id))
-                .where(Item.fonds_id == fonds.id)
-                .group_by(Item.etat_catalogage)
-            ).all()
-        ]
+        [(None, etat, n) for etat, n, _ in lignes_etats]
     ).get(None, _repartition_vide())
     nb_items = sum(repartition_fonds.values())
+    nb_items_lecture_seule = sum(n for _, _, n in lignes_etats)
 
     # ---- Nb fichiers fonds-level (1 query) --------------------------
     nb_fichiers_fonds: int = (
@@ -332,6 +344,7 @@ def composer_page_fonds(db: Session, cote: str) -> FondsDetail:
     return FondsDetail(
         fonds=fonds,
         nb_items=nb_items,
+        nb_items_lecture_seule=nb_items_lecture_seule,
         nb_fichiers=nb_fichiers_fonds,
         collections_resume=collections_resume,
         items_recents=items_recents,

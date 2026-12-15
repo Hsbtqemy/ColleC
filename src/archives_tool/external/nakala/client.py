@@ -37,7 +37,7 @@ TIMEOUT_DEFAUT = 30.0
 PREFIXE_NAKALA = "10.34847/nkl."
 
 #: Scopes exposés pour `POST /users/{datas,collections}/{scope}`.
-SCOPES_CONNUS = ("readable", "owned", "deposited")
+SCOPES_CONNUS = ("readable", "owned", "deposited", "shared", "editable")
 
 #: DOI Nakala dans une chaîne libre : `10.<registrant>/<suffixe>` (le
 #: suffixe peut porter une version `.vN`). S'arrête au prochain `/`, espace,
@@ -251,12 +251,15 @@ class ClientLectureNakala:
     ) -> dict[str, Any]:
         """Page de dépôts visibles par la clé API dans `scope`.
 
-        `POST /users/datas/{scope}` (POST mais lecture, corps de recherche
-        vide). Lève `NakalaAuthRefusee` si le scope exige une clé absente.
+        `POST /users/datas/{scope}` (POST mais lecture). La pagination va
+        dans le **corps** : en paramètres d'URL, Nakala l'ignore et renvoie
+        toujours la première page (vérifié sur apitest le 2026-12-15).
+        Réponse `{totalRecords, data}`. Lève `NakalaAuthRefusee` si le
+        scope exige une clé absente.
         """
         self._garde_scope(scope)
-        params = {"page": page, "limit": taille}
-        reponse = self._requete("POST", f"/users/datas/{scope}", params=params, json={})
+        corps = {"page": page, "limit": taille}
+        reponse = self._requete("POST", f"/users/datas/{scope}", json=corps)
         self._verifier_statut(reponse, ressource=f"/users/datas/{scope}")
         return reponse.json()
 
@@ -265,10 +268,8 @@ class ClientLectureNakala:
     ) -> dict[str, Any]:
         """Page de collections visibles par la clé API dans `scope`."""
         self._garde_scope(scope)
-        params = {"page": page, "limit": taille}
-        reponse = self._requete(
-            "POST", f"/users/collections/{scope}", params=params, json={}
-        )
+        corps = {"page": page, "limit": taille}  # dans le corps, cf. lister_depots
+        reponse = self._requete("POST", f"/users/collections/{scope}", json=corps)
         self._verifier_statut(reponse, ressource=f"/users/collections/{scope}")
         return reponse.json()
 

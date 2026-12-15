@@ -83,6 +83,22 @@ class DepotImpossible(Exception):
     aucun fichier local déposable, ou métadonnées insuffisantes)."""
 
 
+class LectureSeuleNakala(DepotImpossible):
+    """La clé Nakala n'a pas le droit de modifier la donnée de l'item : sa
+    couche Nakala est en lecture seule (ORG-1, droits par donnée)."""
+
+
+def refuser_si_lecture_seule(item: Item) -> None:
+    """Lève `LectureSeuleNakala` si l'item est en lecture seule sur Nakala :
+    toute écriture vers sa donnée (métadonnées, fichiers, publication,
+    collections) est refusée."""
+    if item.nakala_en_lecture_seule:
+        raise LectureSeuleNakala(
+            f"Item {item.cote!r} : la clé Nakala n'a pas le droit de modifier "
+            f"la donnée {item.doi_nakala} ; sa couche Nakala est en lecture seule."
+        )
+
+
 class DepotPublie(Exception):
     """Refus du push : l'item ciblé est ``status=published`` côté Nakala.
 
@@ -399,6 +415,7 @@ def deposer_item(
 
     doi = extraire_doi(reponse)
     item.doi_nakala = doi
+    item.nakala_modifiable = True  # déposée par la clé : elle la possède
     item.modifie_par = cree_par
     item.modifie_le = datetime.now()
     db.commit()
@@ -490,6 +507,7 @@ def rattacher_item(
     au plan la collection que le dépôt va créer."""
     if not item.doi_nakala:
         raise DepotImpossible(f"Item {item.cote!r} n'est pas déposé.")
+    refuser_si_lecture_seule(item)
     voulues = collections_nakala_voulues(db, item, en_plus=collection_doi)
     actuelles = set(client.lire_collections_depot(item.doi_nakala))
     manquantes = [d for d in voulues if d not in actuelles]
@@ -526,6 +544,8 @@ class RapportDepotCollection:
     rattaches: list[RapportRattachement] = field(default_factory=list)
     non_deposables: list[str] = field(default_factory=list)  # aucun fichier local
     erreurs: list[tuple[str, str]] = field(default_factory=list)
+    # Déjà déposés mais en lecture seule sur Nakala : ni rattachés, ni touchés.
+    lecture_seule: list[str] = field(default_factory=list)
 
 
 def deposer_collection(
@@ -631,7 +651,9 @@ def deposer_collection(
         except (MetaInvalide, ErreurNakala) as exc:
             rapport.erreurs.append((item.cote, str(exc)))
         else:
-            if r.deja_depose:
+            if r.deja_depose and item.nakala_en_lecture_seule:
+                rapport.lecture_seule.append(item.cote)
+            elif r.deja_depose:
                 rapport.sautes.append(item.cote)
                 # ORG-1 : déjà déposé → rattaché à ses collections au lieu
                 # d'être seulement sauté.
@@ -820,6 +842,7 @@ def pousser_item(
         raise DepotImpossible(
             f"Item {item.cote!r} n'a pas de DOI Nakala — utiliser `deposer`."
         )
+    refuser_si_lecture_seule(item)
     brut = client_lecture.lire_depot(item.doi_nakala)
     metas_distantes = brut.get("metas") or []
     metas_locales = _metas_locales(item, licence_defaut)  # peut lever MetaInvalide
@@ -903,6 +926,7 @@ def publier_item(
         raise DepotImpossible(
             f"Item {item.cote!r} n'a pas de DOI Nakala — utiliser `deposer`."
         )
+    refuser_si_lecture_seule(item)
     rapport = RapportPublication(cote=item.cote, doi=item.doi_nakala, dry_run=dry_run)
     if dry_run:
         logger.info(
@@ -1017,6 +1041,7 @@ class RapportPushCollection:
     inchanges: list[str] = field(default_factory=list)  # items diff vide
     non_lies: list[str] = field(default_factory=list)  # items sans doi_nakala
     erreurs: list[tuple[str, str]] = field(default_factory=list)
+    lecture_seule: list[str] = field(default_factory=list)  # sans droits Nakala
 
 
 def pousser_collection(
@@ -1059,6 +1084,9 @@ def pousser_collection(
         if not item.doi_nakala:
             rapport.non_lies.append(item.cote)
             continue
+        if item.nakala_en_lecture_seule:
+            rapport.lecture_seule.append(item.cote)
+            continue
         try:
             r = pousser_item(
                 db,
@@ -1098,6 +1126,7 @@ class RapportPublicationCollection:
     publies: list[str] = field(default_factory=list)  # items publiés (ou à publier)
     non_lies: list[str] = field(default_factory=list)  # items sans doi_nakala
     erreurs: list[tuple[str, str]] = field(default_factory=list)
+    lecture_seule: list[str] = field(default_factory=list)  # sans droits Nakala
 
 
 def publier_collection(
@@ -1133,6 +1162,9 @@ def publier_collection(
     for item in collection.items:
         if not item.doi_nakala:
             rapport.non_lies.append(item.cote)
+            continue
+        if item.nakala_en_lecture_seule:
+            rapport.lecture_seule.append(item.cote)
             continue
         try:
             publier_item(

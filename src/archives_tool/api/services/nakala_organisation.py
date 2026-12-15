@@ -147,6 +147,9 @@ class PlanOrganisation:
     hors_collec: list[tuple[str, str]] = field(default_factory=list)
     # Collections connues illisibles sur Nakala : (cote, détail).
     erreurs: list[tuple[str, str]] = field(default_factory=list)
+    # Items dont la couche Nakala est en lecture seule : ni rattachés ni
+    # détachés (cotes triées).
+    lecture_seule: list[str] = field(default_factory=list)
 
     @property
     def a_faire(self) -> bool:
@@ -255,27 +258,40 @@ def planifier_organisation(
         else {}
     )
 
+    bloques: set[str] = set()
+
+    def _modifiables(items: dict[str, Item]) -> list[Item]:
+        bloques.update(i.cote for i in items.values() if i.nakala_en_lecture_seule)
+        return sorted(
+            (i for i in items.values() if not i.nakala_en_lecture_seule),
+            key=lambda i: i.cote,
+        )
+
     for c, profondeur in arbre:
         attendus = voulus[c.id]
+        a_ranger = _modifiables(attendus)
         if not c.doi_nakala:
             plan.creations.append(
                 CreationPrevue(
-                    c.id, c.cote, titre_nakala_effectif(c), profondeur, len(attendus)
+                    c.id, c.cote, titre_nakala_effectif(c), profondeur, len(a_ranger)
                 )
             )
-            for item in sorted(attendus.values(), key=lambda i: i.cote):
+            for item in a_ranger:
                 _rattacher(item, Cible(c.id, c.cote, None))
             continue
         if c.id not in membres:
             continue  # illisible : déjà dans `erreurs`
         actuels = membres[c.id]
-        for doi, item in sorted(attendus.items(), key=lambda kv: kv[1].cote):
-            if doi not in actuels:
+        for item in a_ranger:
+            if item.doi_nakala not in actuels:
                 _rattacher(item, Cible(c.id, c.cote, c.doi_nakala))
         for doi in sorted(actuels - set(attendus)):
             item = locaux.get(doi)
             if item is None:
                 plan.hors_collec.append((c.cote, doi))
+                continue
+            if item.nakala_en_lecture_seule:
+                bloques.add(item.cote)
                 continue
             plan.detachements.append(
                 DetachementPrevu(item.id, item.cote, doi, c.id, c.cote, c.doi_nakala)
@@ -284,6 +300,7 @@ def planifier_organisation(
             plan.videes.append(CollectionVidee(c.cote, c.doi_nakala, len(actuels)))
 
     plan.rattachements = sorted(a_rattacher.values(), key=lambda r: r.cote)
+    plan.lecture_seule = sorted(bloques)
     plan.detachements.sort(key=lambda d: (d.item_cote, d.collection_cote))
     return plan
 

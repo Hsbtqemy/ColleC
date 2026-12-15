@@ -35,6 +35,14 @@
      base et lève ConflitVersion si quelqu'un a modifié entretemps. #}
   <input type="hidden" name="version" value="{{ item.version }}">
   {% include "components/banner_conflit_version.html" %}
+  {% if champs_figes %}
+    <p class="message message-info" id="lecture-seule-nakala">
+      Lecture seule sur Nakala : la clé n’a pas le droit de modifier cette
+      donnée. Titre, description, date, langue, type, DOI et métadonnées
+      Nakala ne changent que par une mise à jour tirée de Nakala ; l’état,
+      le numéro, les notes et les champs propres à ColleC restent modifiables.
+    </p>
+  {% endif %}
 
   <section class="formulaire-section">
     <h2 class="surtitre">
@@ -61,7 +69,8 @@
         et recréer.
       </p>
     </div>
-    {{ champ('titre', 'Titre', formulaire.titre, obligatoire=true) }}
+    {{ champ('titre', 'Titre', formulaire.titre, obligatoire=true,
+             lecture_seule='titre' in champs_figes) }}
   </section>
 
   <section class="formulaire-section">
@@ -71,7 +80,7 @@
     {{ textarea('description', 'Description publique',
                 formulaire.description,
                 help_text='Destinée aux exports Dublin Core / Nakala.',
-                lignes=10) }}
+                lignes=10, lecture_seule='description' in champs_figes) }}
     {{ textarea('notes_internes', 'Notes internes',
                 formulaire.notes_internes,
                 help_text='Pour l’équipe — non exportées.',
@@ -93,7 +102,8 @@
     <div class="grid grid-cols-2 gap-3">
       {{ champ('date', 'Date (EDTF)', formulaire.date,
                placeholder='1969-09, vers 1960, s.d.…',
-               help_text='Format libre — EDTF accepté. L’année indexée est dérivée automatiquement.') }}
+               help_text='Format libre — EDTF accepté. L’année indexée est dérivée automatiquement.',
+               lecture_seule='date' in champs_figes) }}
       <div>
         <label class="champ-libelle">
           Année (indexée, auto)
@@ -118,7 +128,8 @@
                    formulaire.langue,
                    langues_options | map(attribute=0) | list,
                    libelles=_libelles_langues,
-                   libelle_vide='— non renseigné —') }}
+                   libelle_vide='— non renseigné —',
+                   lecture_seule='langue' in champs_figes) }}
     </div>
     {% set _libelles_coar = {} %}
     {% for uri, label in types_coar_options %}
@@ -129,7 +140,8 @@
                  types_coar_options | map(attribute=0) | list,
                  libelles=_libelles_coar,
                  libelle_vide='— non renseigné —',
-                 help_text='URI canonique stockée en base ; libellé humain affiché ici.') }}
+                 help_text='URI canonique stockée en base ; libellé humain affiché ici.',
+                 lecture_seule='type_coar' in champs_figes) }}
   </section>
 
   {# V0.9.5 : section champs personnalises edites depuis le formulaire.
@@ -166,7 +178,8 @@
                            options_par_champ_perso[c.cle] | map(attribute=0) | list,
                            libelles=_libs,
                            help_text=c.aide or None,
-                           obligatoire=c.obligatoire) }}
+                           obligatoire=c.obligatoire,
+                           lecture_seule=c.cle in champs_figes) }}
       {% elif c.cle in options_par_champ_perso %}
         {% set _libs = {} %}
         {% for code, lib in options_par_champ_perso[c.cle] %}
@@ -177,24 +190,28 @@
                      libelles=_libs,
                      libelle_vide='— non renseigné —',
                      help_text=c.aide or None,
-                     obligatoire=c.obligatoire) }}
+                     obligatoire=c.obligatoire,
+                     lecture_seule=c.cle in champs_figes) }}
       {% elif c.type == 'texte_long' %}
         {{ textarea('meta_' ~ c.cle, c.libelle, _val,
                     help_text=c.aide or None,
                     lignes=5,
-                    obligatoire=c.obligatoire) }}
+                    obligatoire=c.obligatoire,
+                    lecture_seule=c.cle in champs_figes) }}
       {% elif c.type == 'nombre' %}
         {{ champ('meta_' ~ c.cle, c.libelle, _val,
                  type='number',
                  help_text=c.aide or None,
-                 obligatoire=c.obligatoire) }}
+                 obligatoire=c.obligatoire,
+                 lecture_seule=c.cle in champs_figes) }}
       {% else %}
         {# `date_edtf`, `reference`, `liste_multiple` (TODO V0.9.6),
            `texte` -> input texte simple. EDTF est text-format, pas
            d'avantage a un type=date HTML qui refuse « vers 1960 ». #}
         {{ champ('meta_' ~ c.cle, c.libelle, _val,
                  help_text=c.aide or None,
-                 obligatoire=c.obligatoire) }}
+                 obligatoire=c.obligatoire,
+                 lecture_seule=c.cle in champs_figes) }}
       {% endif %}
     {% endfor %}
   </section>
@@ -206,11 +223,12 @@
     </h2>
     {{ champ('doi_nakala', 'DOI Nakala',
              formulaire.doi_nakala,
-             placeholder='10.34847/nkl.xxxxxxxx', mono=true) }}
+             placeholder='10.34847/nkl.xxxxxxxx', mono=true,
+             lecture_seule='doi_nakala' in champs_figes) }}
     {{ champ('doi_collection_nakala', 'DOI collection Nakala',
              formulaire.doi_collection_nakala,
              help_text='Si l’item est rattaché à une collection Nakala partagée.',
-             mono=true) }}
+             mono=true, lecture_seule='doi_collection_nakala' in champs_figes) }}
   </section>
 
   <div class="formulaire-pied">

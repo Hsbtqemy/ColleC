@@ -50,7 +50,7 @@ from archives_tool.cli._clients import (
     _CONFIG_OPTION_NAKALA,
     _client_nakala_ou_sortie,
 )
-from archives_tool.cli.nakala._app import nakala_app
+from archives_tool.cli.nakala._app import afficher_lecture_seule, nakala_app
 
 
 def _lire_depot_ou_sortie(client: ClientLectureNakala, doi: str) -> dict:
@@ -565,6 +565,7 @@ def cmd_nakala_rapatrier_collection(
                     ],
                     "crees": list(rapport.crees),
                     "deja_existants": list(rapport.deja_existants),
+                    "lecture_seule": list(rapport.lecture_seule),
                     "fichiers_crees": rapport.fichiers_crees,
                     "erreurs": [
                         {"doi": doi_err, "detail": detail}
@@ -592,6 +593,7 @@ def cmd_nakala_rapatrier_collection(
             f"  {c.doi} « {c.titre_nakala} » → collection {c.collection_cote} "
             f"({c.action}), cotes {c.prefixe}-…"
         )
+    afficher_lecture_seule(rapport.lecture_seule, "seule leur couche ColleC s'éditera")
     for doi_err, detail in rapport.erreurs:
         typer.echo(f"  ✗ {doi_err} : {detail}", err=True)
     if not no_dry_run:

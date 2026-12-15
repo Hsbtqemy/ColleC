@@ -103,3 +103,24 @@ def test_une_base_sans_la_derniere_migration_dit_de_la_mettre_a_jour(
     with pytest.raises(BaseAMettreAJour, match="upgrade head"):
         engine.connect()
     engine.dispose()
+
+
+def test_une_base_sans_les_droits_nakala_dit_de_la_mettre_a_jour(
+    tmp_path: Path,
+) -> None:
+    """ORG-1 : `collection` à jour mais `item` sans `nakala_modifiable`."""
+    from archives_tool.db import BaseAMettreAJour
+
+    chemin = tmp_path / "titre.db"
+    conn = sqlite3.connect(chemin)
+    conn.execute(
+        "CREATE TABLE collection (id INTEGER PRIMARY KEY, parent_id INTEGER, "
+        "titre_nakala TEXT)"
+    )
+    conn.execute("CREATE TABLE item (id INTEGER PRIMARY KEY)")
+    conn.commit()
+    conn.close()
+    engine = creer_engine(chemin)
+    with pytest.raises(BaseAMettreAJour, match="nakala_modifiable"):
+        engine.connect()
+    engine.dispose()

@@ -32,6 +32,8 @@
   </ul>
 </details>
 {% endif %}
+{% with cotes=rapport.lecture_seule, consequence="laissés de côté" %}{% include "partials/nakala_lecture_seule.html" %}{% endwith %}
+
 {% if rapport.erreurs %}
 <details class="details-liste mb-4">
   <summary data-ton="erreur">{{ rapport.erreurs|length }} erreur(s)</summary>

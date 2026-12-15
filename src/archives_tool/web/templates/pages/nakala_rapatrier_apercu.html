@@ -43,6 +43,8 @@
   </div>
 </div>
 
+{% with cotes=rapport.lecture_seule, consequence="la clé n’a pas le droit de les modifier : seule la couche ColleC s’y éditera" %}{% include "partials/nakala_lecture_seule.html" %}{% endwith %}
+
 {% if rapport.erreurs %}
 <details class="details-liste mb-4">
   <summary data-ton="erreur">{{ rapport.erreurs|length }} erreur(s) prévue(s)</summary>

@@ -43,6 +43,10 @@ from archives_tool.external.nakala.client import (
     normaliser_identifiant_nakala,
 )
 from archives_tool.external.nakala.collection import iterer_donnees_collection
+from archives_tool.external.nakala.droits import (
+    dois_modifiables,
+    modifiable_depuis_donnee,
+)
 from archives_tool.external.nakala.mapper import DepotNakala, mapper_depot
 from archives_tool.files.nakala import construire_source_fichier_nakala
 from archives_tool.models import (
@@ -486,8 +490,13 @@ def rapatrier(
     dry_run: bool = False,
     doi_collection: str | None = None,
     base_url: str | None = None,
+    modifiable: bool | None = None,
 ) -> RapportRapatriement:
     """Crée un Item ColleC depuis un dépôt Nakala, dans `fonds_id`.
+
+    `modifiable` : droit de la clé sur la donnée (ORG-1), posé sur
+    `Item.nakala_modifiable` ; None → lu dans `brut` s'il porte les drapeaux
+    (`GET /datas/{id}`), sinon laissé tel quel.
 
     - `cote` explicite, sinon dérivée du DOI (`_cote_depuis_doi`) ;
     - si un item porte déjà ce DOI → ne recrée pas (`deja_existant=True`,
@@ -505,6 +514,8 @@ def rapatrier(
             {"cote": f"cote indérivable du DOI {depot.identifiant!r} — fournir --cote"}
         )
 
+    if modifiable is None:
+        modifiable = modifiable_depuis_donnee(brut)
     deja = db.scalar(select(Item).where(Item.doi_nakala == depot.identifiant))
     if deja is not None:
         # Item déjà présent (rapatrié, créé manuellement, ou échec partiel
@@ -523,6 +534,8 @@ def rapatrier(
             appliquer=not dry_run,
         )
         if not dry_run:
+            if modifiable is not None:
+                deja.nakala_modifiable = modifiable
             mettre_en_cache_depot(db, depot, brut, cree_par=cree_par)
         return RapportRapatriement(
             cote=deja.cote,
@@ -557,6 +570,7 @@ def rapatrier(
         depot, fonds_id=fonds_id, cote=cote_finale, doi_collection=doi_collection
     )
     item = creer_item(db, form, cree_par=cree_par)
+    item.nakala_modifiable = modifiable
     nb_fichiers = 0
     if base_url:
         nb_fichiers = materialiser_fichiers_nakala(
@@ -658,7 +672,7 @@ def rafraichir(
     if dry_run or not rapport.a_des_changements:
         return rapport
 
-    modifier_item(db, item.id, cible, modifie_par=modifie_par)
+    modifier_item(db, item.id, cible, modifie_par=modifie_par, depuis_nakala=True)
     mettre_en_cache_depot(db, depot, brut, cree_par=modifie_par)
     rapport.applique = True
     return rapport
@@ -732,6 +746,9 @@ class RapportRapatriementCollection:
     deja_existants: list[str] = field(default_factory=list)
     erreurs: list[tuple[str, str]] = field(default_factory=list)
     fichiers_crees: int = 0  # total des fichiers Nakala matérialisés
+    # Items dont la clé ne peut pas modifier la donnée (ORG-1) : leur couche
+    # Nakala est en lecture seule.
+    lecture_seule: list[str] = field(default_factory=list)
 
     @property
     def total(self) -> int:
@@ -970,6 +987,8 @@ def rapatrier_collections(
     rapport = RapportRapatriementCollection(
         doi_collection=dois[0], fonds_cote=cote_fonds, dry_run=dry_run, cibles=cibles
     )
+    # Droits de la clé : le listing d'une collection ne les porte pas.
+    modifiables = dois_modifiables(client)
     if fonds is None and not dry_run:
         fonds = creer_fonds(
             db,
@@ -994,6 +1013,7 @@ def rapatrier_collections(
                 brut,
                 vus,
                 rapport,
+                modifiables=modifiables,
                 cree_par=cree_par,
                 dry_run=dry_run,
             )
@@ -1009,6 +1029,7 @@ def _rapatrier_donnee(
     vus: set[str],
     rapport: RapportRapatriementCollection,
     *,
+    modifiables: set[str],
     cree_par: str | None,
     dry_run: bool,
 ) -> None:
@@ -1016,6 +1037,9 @@ def _rapatrier_donnee(
     deja_vu = depot.identifiant in vus
     vus.add(depot.identifiant)
     cote = cote_item_rapatrie(cible.prefixe, depot.identifiant)
+    modifiable = normaliser_identifiant_nakala(depot.identifiant) in modifiables
+    if not deja_vu and not modifiable:
+        rapport.lecture_seule.append(cote or depot.identifiant)
     if fonds is None:
         # Dry-run d'un fonds à créer : tout serait créé.
         cible.crees.append(cote or depot.identifiant)
@@ -1034,6 +1058,7 @@ def _rapatrier_donnee(
             dry_run=dry_run,
             doi_collection=cible.doi,
             base_url=client.base_url,
+            modifiable=modifiable,
         )
     except (RapatriementInvalide, ItemInvalide) as e:
         detail = getattr(e, "erreurs", None) or str(e)

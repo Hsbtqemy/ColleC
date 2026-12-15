@@ -85,6 +85,18 @@ montrer l'aperçu (principe 3) avant d'appliquer :
   cocher** ;
 - collection Nakala vidée : **signalée, jamais supprimée**.
 
+Mise en œuvre (ORG-1, 2026-12-15) : `api/services/nakala_organisation.py`,
+page « Synchroniser l'organisation » du fonds et commande
+`nakala synchroniser-organisation`. Elle exige une miroir déposée et couvre la
+miroir et les collections libres du fonds, pas les transversales. Les
+collections à créer sont toutes proposées, cochées, chacune décochable ; une
+collection écartée ne reçoit aucun rattachement. Ce que ColleC ne connaît pas
+n'est jamais touché : collection Nakala sans pendant local, dépôt d'une
+collection connue qu'aucun item ne porte. Le plan est refait à l'application,
+et les collections de chaque dépôt sont relues juste avant l'écriture. Elle
+s'exécute en synchrone, comme le push d'une collection ; pour un gros fonds,
+la CLI est préférable.
+
 Dry-run par défaut (le poste vise la production). Au dépôt d'un item, ses
 collections Nakala sont toutes données d'un coup (`collectionsIds`). Contraintes
 connues (`nakala-savoir-api.md`) : rattacher = `POST /datas/{id}/collections`,

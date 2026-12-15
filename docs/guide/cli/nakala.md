@@ -44,6 +44,7 @@ reste tolérée pour `montrer` / `rapatrier` sur dépôts publics).
 | `exporter-tableur`        | Lecture | Aplatit une collection Nakala en CSV / xlsx.                |
 | `deposer`                 | Dépôt   | Crée un nouveau dépôt Nakala depuis un Item ColleC.         |
 | `deposer-collection`      | Dépôt   | Crée collection Nakala + dépose ses items.                  |
+| `synchroniser-organisation` | Dépôt | Aligne les collections Nakala sur l'arbre du fonds.         |
 | `pousser`                 | Push    | `PUT /datas/{id}` — métadonnées d'un item (titre, etc.).    |
 | `pousser-collection`      | Push    | Pousse l'entité collection puis ses items liés.             |
 | `comparer-fichiers`       | Push    | Diff fichiers ColleC vs Nakala (lecture seule).             |
@@ -228,6 +229,38 @@ Pour les **gros lots** (> 50 items), préférer la CLI à l'UI web : la
 CLI a une journalisation propre et reprend plus simplement en cas
 d'incident (cf. la décision « tâches de fond » dans
 [CLAUDE.md](#) — runner mémoire avec reprise idempotente).
+
+### `synchroniser-organisation`
+
+Aligne les collections Nakala d'un fonds sur son arbre de collections,
+une fois la miroir déposée. Le plan, affiché en dry-run :
+
+- **`+ créer`** : chaque collection du fonds sans DOI. Toutes sont créées
+  par défaut ; `--sans-creer COTE` (répétable) en écarte une, qui ne
+  reçoit alors aucun rattachement ;
+- **`~ titre`** : titre ou description à corriger (les métadonnées Nakala
+  que ColleC ne gère pas sont gardées) ;
+- **`↳`** : un item déposé et les collections de son arbre où il manque ;
+- **`· détacher`** : un item présent dans une collection Nakala qui n'est
+  plus dans son arbre. Rien n'est détaché par défaut : `--detacher CLE`
+  (la clé affichée entre crochets, répétable) ou `--detacher-tout` ;
+- **`!`** : une collection où plus aucun item de ColleC n'est rangé.
+  ColleC ne supprime jamais de collection Nakala : la supprimer en
+  retirerait tout ce qu'elle contient.
+
+Les collections Nakala sans pendant dans ColleC, et les dépôts inconnus de
+ColleC, ne sont jamais touchés.
+
+```bash
+# Le plan
+archives-tool nakala synchroniser-organisation PF
+# Appliquer, sans créer PF-74-T, en faisant un détachement
+archives-tool nakala synchroniser-organisation PF --no-dry-run \
+    --sans-creer PF-74-T --detacher 12:7
+```
+
+La page du fonds propose la même opération (« Synchroniser
+l'organisation »), avec une case par création et par détachement.
 
 <a id="5-push-metadonnees"></a>
 ## 5. Push métadonnées

@@ -9,10 +9,10 @@ statut: interrompu
 collections imbriquées, projection à plat vers Nakala, rapatriement de n'importe quel
 fonds, deux couches. Le schéma (`parent_id`, colonnes retirées) se fait dans REF-4.
 
-**Arrêté sur** — lot « Dépôt » (`50496bc`, 15 décembre) : un item reçoit toutes ses
-collections Nakala au dépôt, un item déjà déposé est rattaché ; sonde apitest versionnée.
-Suite 2267. Lot précédent : Organisation (`fc7df4e`). Suite : la synchronisation avec
-aperçu.
+**Arrêté sur** — lot « Synchronisation » (`fb5fafc`, 15 décembre) : aperçu puis
+application (créations décochables, titres, rattachements, détachements cochés,
+collections vidées signalées), page du fonds et CLI. Suite 2287. Lots précédents :
+Dépôt (`50496bc`), Organisation (`fc7df4e`). Suite : le rapatriement.
 
 ## Reste
 
@@ -30,7 +30,7 @@ aperçu.
 - [x] Au dépôt, un item reçoit toutes ses collections Nakala d'un coup, ancêtres
   compris (`collectionsIds`)
 - [x] Un item déjà déposé est rattaché à ses collections au lieu d'être sauté
-- [ ] La synchronisation montre un aperçu : collections créées (chacune décochable),
+- [x] La synchronisation montre un aperçu : collections créées (chacune décochable),
   titres corrigés, rattachements ; chaque détachement est à cocher ; une collection
   vidée est signalée, jamais supprimée
 - [x] Rattacher et détacher une donnée publiée est vérifié sur apitest avant le code

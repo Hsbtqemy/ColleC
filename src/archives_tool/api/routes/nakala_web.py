@@ -57,6 +57,10 @@ from archives_tool.api.services.nakala_depot import (
     publier_collection,
     publier_item,
 )
+from archives_tool.api.services.nakala_organisation import (
+    appliquer_organisation,
+    planifier_organisation,
+)
 from archives_tool.api.services.nakala_depot_jobs import (
     JobConcurrent,
     executer_depot_collection,
@@ -1004,4 +1008,100 @@ def fragment_statut_depot(
         request,
         "partials/nakala_deposer_statut.html",
         {"etat": etat, "request": request},
+    )
+
+
+# ---------------------------------------------------------------------------
+# ORG-1 — synchroniser l'organisation d'un fonds (aperçu puis application)
+# ---------------------------------------------------------------------------
+
+
+@router.get("/nakala/organisation", response_class=HTMLResponse, response_model=None)
+def apercu_organisation(
+    request: Request,
+    fonds: str = Query(...),
+    db: Session = Depends(get_db),
+    config: ConfigLocale = Depends(get_config),
+    nom_base: str = Depends(get_nom_base),
+    utilisateur: str = Depends(get_utilisateur_courant),
+) -> HTMLResponse | RedirectResponse:
+    """Aperçu de la synchronisation : rien n'est écrit. Après une
+    application, la même page montre ce qui reste, sous le bilan."""
+    if not _ecriture_configuree(config):
+        return _redirect_fonds_erreur(fonds, _config_ecriture_absente())
+    fonds_obj = _charger_fonds_ou_404(db, fonds)
+    lecture = _client_ou_none(config)
+    try:
+        plan = planifier_organisation(db, lecture, fonds_obj)
+    except DepotImpossible as exc:
+        return _redirect_fonds_erreur(fonds, str(exc))
+    except ErreurNakala as exc:
+        return _redirect_fonds_erreur(fonds, _message_erreur_nakala(exc, fonds))
+    finally:
+        _fermer(lecture)
+    return templates.TemplateResponse(
+        request,
+        "pages/nakala_organisation_apercu.html",
+        _contexte_base(
+            nom_base,
+            utilisateur,
+            plan=plan,
+            fonds=fonds_obj,
+            bilan=_bilan_organisation(request),
+        ),
+    )
+
+
+def _bilan_organisation(request: Request) -> dict[str, str] | None:
+    """Compteurs de la dernière application, passés par la redirection."""
+    q = request.query_params
+    if "faits" not in q:
+        return None
+    cles = ("creees", "titres", "rattachements", "detachements", "erreurs")
+    return {c: q.get(c, "0") for c in cles}
+
+
+@router.post("/nakala/organisation")
+def executer_organisation(
+    fonds: Annotated[str, Form()],
+    creer: Annotated[list[int] | None, Form()] = None,
+    detacher: Annotated[list[str] | None, Form()] = None,
+    db: Session = Depends(get_db),
+    config: ConfigLocale = Depends(get_config),
+) -> RedirectResponse:
+    """Applique la synchronisation : collections cochées (`creer`, aucune si
+    absent), titres, rattachements, détachements cochés (`detacher`)."""
+    if not _ecriture_configuree(config):
+        return _redirect_fonds_erreur(fonds, _config_ecriture_absente())
+    fonds_obj = _charger_fonds_ou_404(db, fonds)
+    lecture = _client_ou_none(config)
+    ecriture = _client_ecriture_ou_none(config)
+    try:
+        rapport = appliquer_organisation(
+            db,
+            lecture,
+            ecriture,
+            fonds_obj,
+            creer=creer or [],
+            detacher=detacher or [],
+            dry_run=False,
+        )
+    except DepotImpossible as exc:
+        return _redirect_fonds_erreur(fonds, str(exc))
+    except ErreurNakala as exc:
+        return _redirect_fonds_erreur(fonds, _message_erreur_nakala(exc, fonds))
+    finally:
+        _fermer(lecture)
+        _fermer(ecriture)
+    compteurs = {
+        "faits": 1,
+        "creees": len(rapport.creees),
+        "titres": len(rapport.titres_corriges),
+        "rattachements": rapport.nb_rattachements,
+        "detachements": rapport.nb_detachements,
+        "erreurs": len(rapport.erreurs),
+    }
+    requete = "&".join(f"{k}={v}" for k, v in compteurs.items())
+    return RedirectResponse(
+        f"/nakala/organisation?fonds={quote(fonds)}&{requete}", status_code=303
     )

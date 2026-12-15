@@ -1,0 +1,146 @@
+{# Aperçu de la synchronisation de l'organisation d'un fonds avec Nakala (ORG-1).
+
+   Variables :
+   - plan : PlanOrganisation (creations, titres, rattachements,
+     detachements, videes, hors_collec, erreurs)
+   - fonds : le Fonds
+   - bilan : compteurs de la dernière application (dict), ou None
+#}
+{% extends "base.html" %}
+{% block title %}Synchroniser l'organisation avec Nakala · ColleC{% endblock %}
+
+{% block content %}
+<div class="mb-4">
+  <a href="/fonds/{{ fonds.cote }}" class="text-sm lien-retour">← Fonds</a>
+</div>
+
+<h1 class="titre-etape mb-1">Synchroniser l'organisation avec Nakala</h1>
+<p class="text-sm text-gray-500 mb-4">
+  Fonds <strong>{{ fonds.cote }}</strong> — {{ fonds.titre }}.
+  Compare l'arbre des collections aux collections Nakala.
+  <span class="text-gray-400">Rien n'est écrit tant que vous n'avez pas confirmé.</span>
+</p>
+
+{% if bilan %}
+<div role="status" class="message {% if bilan.erreurs != '0' %}message-avert{% else %}message-succes{% endif %} mb-4">
+  Synchronisation faite : {{ bilan.creees }} collection(s) créée(s),
+  {{ bilan.titres }} titre(s) corrigé(s), {{ bilan.rattachements }} rattachement(s),
+  {{ bilan.detachements }} détachement(s).
+  {% if bilan.erreurs != '0' %}
+    {{ bilan.erreurs }} erreur(s) : ce qui n'a pas pu être fait figure encore ci-dessous.
+  {% endif %}
+</div>
+{% endif %}
+
+<div class="flex gap-3 mb-4 flex-wrap">
+  <div class="compteur"><div class="compteur-valeur" data-ton="succes">{{ plan.creations|length }}</div><div class="text-xs text-gray-500">collection(s) à créer</div></div>
+  <div class="compteur"><div class="compteur-valeur">{{ plan.titres|length }}</div><div class="text-xs text-gray-500">titre(s) à corriger</div></div>
+  <div class="compteur"><div class="compteur-valeur">{{ plan.rattachements|length }}</div><div class="text-xs text-gray-500">item(s) à rattacher</div></div>
+  <div class="compteur"><div class="compteur-valeur" data-ton="avert">{{ plan.detachements|length }}</div><div class="text-xs text-gray-500">détachement(s) possible(s)</div></div>
+</div>
+
+{% if plan.erreurs %}
+<details class="details-liste mb-4" open>
+  <summary data-ton="erreur">{{ plan.erreurs|length }} collection(s) illisible(s) sur Nakala, laissée(s) de côté</summary>
+  <ul data-ton="erreur">
+    {% for c, detail in plan.erreurs %}<li><code>{{ c }}</code> — {{ detail }}</li>{% endfor %}
+  </ul>
+</details>
+{% endif %}
+
+<form method="post" action="/nakala/organisation" data-envoi-unique>
+  <input type="hidden" name="fonds" value="{{ fonds.cote }}">
+
+  {% if plan.creations %}
+  <fieldset class="cadre mb-4" id="organisation-creations">
+    <legend class="text-sm font-medium">Collections à créer sur Nakala</legend>
+    <p class="text-xs text-gray-500 mb-2">Décochez celles qui ne doivent pas exister sur Nakala : elles ne seront pas créées et rien n'y sera rattaché.</p>
+    <ul>
+      {% for c in plan.creations %}
+      <li>
+        <label class="flex items-center gap-2 text-sm">
+          {% for _ in range(c.profondeur) %}<span class="retrait-arbre" aria-hidden="true"></span>{% endfor %}
+          <input type="checkbox" name="creer" value="{{ c.collection_id }}" checked>
+          <code>{{ c.cote }}</code> « {{ c.titre_nakala }} » — {{ c.nb_items }} item(s) déposé(s)
+        </label>
+      </li>
+      {% endfor %}
+    </ul>
+  </fieldset>
+  {% endif %}
+
+  {% if plan.titres %}
+  <details class="details-liste mb-4" id="organisation-titres">
+    <summary>{{ plan.titres|length }} titre(s) ou description(s) à corriger</summary>
+    <ul>
+      {% for t in plan.titres %}
+      <li><code>{{ t.cote }}</code> :
+        {% for d in t.diffs %}
+        <span class="valeur-avant">{{ d.avant | join(' | ') or '∅' }}</span> →
+        <span class="valeur-apres">{{ d.apres | join(' | ') or '∅' }}</span>{% if not loop.last %} ; {% endif %}
+        {% endfor %}
+      </li>
+      {% endfor %}
+    </ul>
+  </details>
+  {% endif %}
+
+  {% if plan.rattachements %}
+  <details class="details-liste mb-4" id="organisation-rattachements">
+    <summary data-ton="succes">{{ plan.rattachements|length }} item(s) à rattacher aux collections de leur arbre</summary>
+    <ul>
+      {% for r in plan.rattachements[:500] %}
+      <li><code>{{ r.cote }}</code> → {% for c in r.cibles %}<code>{{ c.cote }}</code>{% if not c.doi %} (à créer){% endif %}{% if not loop.last %}, {% endif %}{% endfor %}</li>
+      {% endfor %}
+    </ul>
+  </details>
+  {% endif %}
+
+  {% if plan.detachements %}
+  <fieldset class="cadre mb-4" id="organisation-detachements">
+    <legend class="text-sm font-medium">Détachements</legend>
+    <p class="text-xs text-gray-500 mb-2">Ces items sont dans une collection Nakala qui n'est plus dans leur arbre. Seuls ceux que vous cochez en seront retirés.</p>
+    <ul>
+      {% for d in plan.detachements %}
+      <li>
+        <label class="flex items-center gap-2 text-sm">
+          <input type="checkbox" name="detacher" value="{{ d.cle }}">
+          Retirer <code>{{ d.item_cote }}</code> de <code>{{ d.collection_cote }}</code>
+        </label>
+      </li>
+      {% endfor %}
+    </ul>
+  </fieldset>
+  {% endif %}
+
+  {% if plan.videes %}
+  <details class="details-liste mb-4" id="organisation-videes" open>
+    <summary data-ton="avert">{{ plan.videes|length }} collection(s) Nakala où plus aucun item de ColleC n'est rangé</summary>
+    <p class="text-xs text-gray-500">Elles ne sont jamais supprimées : supprimer une collection sur Nakala en retire tout ce qu'elle contient, sans avertir. À décider sur Nakala.</p>
+    <ul data-ton="avert">
+      {% for v in plan.videes %}<li><code>{{ v.cote }}</code> ({{ v.doi }}) — {{ v.nb_depots_actuels }} dépôt(s) aujourd'hui</li>{% endfor %}
+    </ul>
+  </details>
+  {% endif %}
+
+  {% if plan.hors_collec %}
+  <details class="details-liste mb-4" id="organisation-hors-collec">
+    <summary>{{ plan.hors_collec|length }} dépôt(s) inconnu(s) de ColleC dans ces collections (laissés tels quels)</summary>
+    <ul data-ton="attenue">
+      {% for c, doi in plan.hors_collec[:500] %}<li><code>{{ c }}</code> : {{ doi }}</li>{% endfor %}
+    </ul>
+  </details>
+  {% endif %}
+
+  {% if not plan.a_faire %}
+    <p class="text-sm text-gray-500">L'organisation Nakala correspond à l'arbre du fonds : rien à faire.</p>
+  {% elif not est_lecture_seule() %}
+    <button type="submit" class="bouton bouton-valider">Synchroniser avec Nakala</button>
+    <span data-envoi-indicateur hidden class="indicateur-envoi">
+      Envoi en cours… (peut prendre plusieurs minutes)
+    </span>
+  {% else %}
+    <p class="texte-avert">Synchronisation désactivée (mode lecture seule).</p>
+  {% endif %}
+</form>
+{% endblock %}

@@ -82,6 +82,11 @@
              title="Pousser les métadonnées locales vers Nakala (entité + items)">
             Pousser vers Nakala
           </a>
+          <a href="/nakala/organisation?fonds={{ detail.fonds.cote | urlencode }}"
+             class="bouton"
+             title="Créer les collections manquantes, corriger les titres, ranger les items dans les collections de leur arbre (aperçu d'abord)">
+            Synchroniser l'organisation
+          </a>
           <a href="/nakala/publier-collection?cote={{ detail.miroir_resume.cote | urlencode }}&fonds={{ detail.fonds.cote | urlencode }}"
              class="bouton bouton-danger"
              title="Publier définitivement les items sur Nakala (irréversible)">

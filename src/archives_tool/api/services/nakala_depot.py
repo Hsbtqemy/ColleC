@@ -931,6 +931,18 @@ def publier_item(
     return rapport
 
 
+def fusionner_metas_collection(
+    distant: list[dict[str, Any]], collection: Collection
+) -> list[dict[str, Any]]:
+    """Metas à envoyer par `PUT /collections/{id}` : celles de Nakala que
+    ColleC ne gère pas, plus titre et description locaux (le `PUT`
+    remplace tout ; sans fusion, il effacerait les premières)."""
+    preservees = [
+        m for m in distant if m.get("propertyUri") not in _PROPRIETES_COLLECTION_GEREES
+    ]
+    return preservees + collection_vers_metas(collection)
+
+
 def pousser_metadonnees_collection(
     db: Any,
     client_lecture: ClientLectureNakala,
@@ -960,15 +972,7 @@ def pousser_metadonnees_collection(
             "la déposer d'abord (`deposer-collection`)."
         )
     distant = client_lecture.lire_collection(collection.doi_nakala).get("metas") or []
-    gerees = collection_vers_metas(
-        collection
-    )  # titre + description (ColleC les possède)
-    # Fusion : metas Nakala hors champs gérés + valeurs locales des champs gérés.
-    preservees = [
-        m for m in distant if m.get("propertyUri") not in _PROPRIETES_COLLECTION_GEREES
-    ]
-    fusionnees = preservees + gerees
-
+    fusionnees = fusionner_metas_collection(distant, collection)
     diffs = diff_push(distant, fusionnees)
     rapport = RapportPush(
         cote=collection.cote,

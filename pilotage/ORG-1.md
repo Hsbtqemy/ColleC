@@ -9,10 +9,10 @@ statut: interrompu
 collections imbriquées, projection à plat vers Nakala, rapatriement de n'importe quel
 fonds, deux couches. Le schéma (`parent_id`, colonnes retirées) se fait dans REF-4.
 
-**Arrêté sur** — lot « Organisation » (`fc7df4e`, 15 décembre) : arbre des
-collections, périmètre calculé, titre Nakala. Suite 2257, e2e 36. Sonde apitest du
-rattachement faite (résultats dans Contexte), script pas encore versionné. Suite : le
-dépôt.
+**Arrêté sur** — lot « Dépôt » (`50496bc`, 15 décembre) : un item reçoit toutes ses
+collections Nakala au dépôt, un item déjà déposé est rattaché ; sonde apitest versionnée.
+Suite 2267. Lot précédent : Organisation (`fc7df4e`). Suite : la synchronisation avec
+aperçu.
 
 ## Reste
 
@@ -27,13 +27,13 @@ dépôt.
   contrôles, recherche) ; ajouter et retirer restent directs (tests)
 
 ### Dépôt et synchronisation
-- [ ] Au dépôt, un item reçoit toutes ses collections Nakala d'un coup, ancêtres
+- [x] Au dépôt, un item reçoit toutes ses collections Nakala d'un coup, ancêtres
   compris (`collectionsIds`)
-- [ ] Un item déjà déposé est rattaché à ses collections au lieu d'être sauté
-- [ ] La synchronisation montre un aperçu : collections créées, titres corrigés,
-  rattachements ; chaque détachement est à cocher ; une collection vidée est signalée,
-  jamais supprimée
-- [ ] Rattacher et détacher une donnée publiée est vérifié sur apitest avant le code
+- [x] Un item déjà déposé est rattaché à ses collections au lieu d'être sauté
+- [ ] La synchronisation montre un aperçu : collections créées (chacune décochable),
+  titres corrigés, rattachements ; chaque détachement est à cocher ; une collection
+  vidée est signalée, jamais supprimée
+- [x] Rattacher et détacher une donnée publiée est vérifié sur apitest avant le code
 
 ### Rapatriement
 - [ ] On rapatrie vers une collection d'un fonds existant (Por Favor dans le fonds de
@@ -53,7 +53,9 @@ dépôt.
 Titre Nakala (décidé avec Hugo le 15 décembre) : colonne `titre_nakala` facultative ;
 vide, le dépôt calcule « Fonds / Série – Sous-série » depuis les titres locaux ;
 rempli, il est envoyé tel quel. Le contenu d'une collection inclut ses
-sous-collections partout où on le lit (validé le 15 décembre).
+sous-collections partout où on le lit (validé le 15 décembre). Synchronisation : toutes
+les collections du fonds sans DOI sont proposées à la création, cochées, décochables ;
+rien n'est mémorisé (choix de Hugo, 15 décembre).
 
 Sonde apitest du 15 décembre (rattacher une donnée **publiée**) :
 `POST /datas/{id}/collections` rattache à plusieurs collections d'un coup, sans

@@ -157,9 +157,10 @@ def _lien_citation(match: re.Match[str]) -> str:
         url = url[:-1]
     if not url:
         return match.group(0)
+    # Pas de style= : la couleur vient de collec.css (.citation-texte a),
+    # pour rester valable sous CSP stricte.
     return (
-        f'<a href="{url}" target="_blank" rel="noopener noreferrer" '
-        f'style="color:#378ADD;text-decoration:none;">{url}</a>{suffixe}'
+        f'<a href="{url}" target="_blank" rel="noopener noreferrer">{url}</a>{suffixe}'
     )
 
 

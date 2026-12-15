@@ -5,8 +5,8 @@
 - les comportements sortis des gabarits (formulaires.js) marchent :
   confirmation, clé dérivée du libellé, case mémorisée ;
 - le tri s'active au clavier ;
-- les pages se chargent sous une CSP stricte pour les scripts, sans
-  violation.
+- les pages se chargent sous la CSP que pose l'application (ni script ni
+  style en ligne), sans violation.
 """
 
 from __future__ import annotations
@@ -14,7 +14,9 @@ from __future__ import annotations
 import re
 
 import pytest
-from playwright.sync_api import Page, Route, expect
+from playwright.sync_api import Page, expect
+
+from archives_tool.api.middleware import POLITIQUE_CSP
 
 pytestmark = pytest.mark.e2e
 
@@ -23,20 +25,6 @@ COLLECTION = "/collection/HK?fonds=HK"
 COLLECTION_LIBRE = "/collection/FA-OEUVRES?fonds=FA"
 CHAMPS = "/collection/HK/champs?fonds=HK"
 VISIONNEUSE = "/item/HK-001/visionneuse?fonds=HK"
-
-#: CSP stricte pour les scripts : aucun script en ligne, aucun gestionnaire
-#: `on…=`, pas d'eval (WebAssembly permis : PDF.js décode JPEG 2000 avec).
-#: Les styles en ligne restent permis jusqu'à REF-5 (CSS simple).
-CSP = (
-    "default-src 'self'; "
-    "script-src 'self' 'wasm-unsafe-eval'; "
-    "style-src 'self' 'unsafe-inline'; "
-    "img-src 'self' data: blob: https:; "
-    "connect-src 'self' https:; "
-    "worker-src 'self' blob:; "
-    "font-src 'self' data:; "
-    "object-src 'none'; base-uri 'self'; form-action 'self'"
-)
 
 
 def test_htmx_pose_l_en_tete_anti_csrf(
@@ -123,17 +111,6 @@ def test_case_epinglee_memorisee(
     assert erreurs_js == []
 
 
-def _poser_csp(route: Route) -> None:
-    if route.request.resource_type != "document":
-        route.continue_()
-        return
-    reponse = route.fetch()
-    route.fulfill(
-        response=reponse,
-        headers={**reponse.headers, "content-security-policy": CSP},
-    )
-
-
 @pytest.mark.parametrize(
     "chemin",
     [
@@ -148,6 +125,11 @@ def _poser_csp(route: Route) -> None:
         "/vocabulaires",
         "/etiquettes",
         "/recherche?q=hara",
+        "/fonds",
+        "/journal",
+        "/nakala",
+        "/sharedocs",
+        "/import",
     ],
 )
 def test_pages_sous_csp_stricte(
@@ -160,10 +142,32 @@ def test_pages_sous_csp_stricte(
         " window.signalerViolation(e.violatedDirective + ' ' + (e.blockedURI || '')"
         " + ' ' + (e.sourceFile || '') + ':' + e.lineNumber));"
     )
-    page.route("**/*", _poser_csp)
     reponse = page.goto(serveur + chemin)
     assert reponse is not None and reponse.status == 200
-    assert "content-security-policy" in reponse.headers
+    # La politique est celle de l'application (middleware_csp), pas une
+    # politique posée par le test.
+    assert reponse.headers.get("content-security-policy") == POLITIQUE_CSP
     page.wait_for_load_state("networkidle")
+    assert violations == []
+    assert erreurs_js == []
+
+
+def test_couleur_d_etiquette_sous_csp(
+    page: Page, serveur: str, erreurs_js: list[str]
+) -> None:
+    """La couleur d'une étiquette vient de la feuille (data-couleur), pas
+    d'un style= que la CSP bloquerait : elle doit s'afficher."""
+    violations: list[str] = []
+    page.expose_function("signalerViolation", lambda v: violations.append(v))
+    page.add_init_script(
+        "document.addEventListener('securitypolicyviolation', e =>"
+        " window.signalerViolation(e.violatedDirective + ' ' + (e.sample || '')));"
+    )
+    page.goto(serveur + "/etiquettes")
+    page.fill("#etiquette-libelle", "Urgent")
+    page.select_option("#etiquette-couleur", label="Rouge")
+    page.get_by_role("button", name="Créer").click()
+    apercu = page.locator(".etiquette-apercu", has_text="Urgent")
+    expect(apercu).to_have_css("background-color", "rgb(226, 75, 74)")  # #E24B4A
     assert violations == []
     assert erreurs_js == []

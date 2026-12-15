@@ -50,6 +50,7 @@ from archives_tool.api.erreurs_htmx import (
     gerer_validation,
 )
 from archives_tool.api.middleware import (
+    middleware_csp,
     middleware_garde_csrf,
     middleware_lecture_seule,
 )
@@ -125,6 +126,9 @@ app.add_middleware(BaseHTTPMiddleware, dispatch=middleware_lecture_seule)
 # les middlewares dans l'ordre inverse de leur ajout). Une écriture forgée est
 # refusée avant même de savoir si l'instance est en lecture seule.
 app.add_middleware(BaseHTTPMiddleware, dispatch=middleware_garde_csrf)
+# Le plus externe : la politique couvre aussi les pages 403 et 423 rendues
+# par les deux gardes ci-dessus.
+app.add_middleware(BaseHTTPMiddleware, dispatch=middleware_csp)
 app.add_exception_handler(StarletteHTTPException, gerer_http_exception)
 app.add_exception_handler(RequestValidationError, gerer_validation)
 app.add_exception_handler(Exception, gerer_erreur_interne)

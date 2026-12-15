@@ -15,11 +15,19 @@ Le format de la réponse est négocié via l'en-tête `Accept` : HTML
 sinon. Évite que l'utilisateur qui clique « Enregistrer » sur un
 form HTML voie du JSON brut dans son navigateur — bannière en haut
 de page + page d'erreur HTML lisible.
+
+`middleware_csp` pose la politique de sécurité du contenu sur les pages
+HTML (refondation § 5, règle 5 ; REF-5) : aucun script ni style en ligne.
+Les gabarits n'en portent plus ; les valeurs calculées passent par des
+attributs de présentation SVG ou par le CSSOM des scripts, que `style-src`
+ne bloque pas (cf. docs/developpeurs/composants-ui.md).
 """
 
 from __future__ import annotations
 
 from collections.abc import Awaitable, Callable
+from html import escape
+from urllib.parse import urlsplit
 
 from fastapi import Request
 from fastapi.responses import HTMLResponse, JSONResponse, Response
@@ -35,32 +43,33 @@ _MESSAGE_LECTURE_SEULE = (
     "pour réautoriser les écritures."
 )
 
+#: Page autonome (hors base.html) : ni style ni script en ligne, la feuille
+#: de l'application suffit (CSP stricte).
 _PAGE_HTML_LECTURE_SEULE = """<!DOCTYPE html>
 <html lang="fr">
 <head>
   <meta charset="UTF-8">
   <title>Mode lecture seule — archives-tool</title>
-  <style>
-    body {{ font-family: system-ui, sans-serif; max-width: 560px;
-            margin: 80px auto; padding: 0 24px; color: #1f1f1f; }}
-    h1 {{ font-size: 20px; margin: 0 0 16px 0; color: #92400e; }}
-    p {{ font-size: 14px; line-height: 1.6; margin: 0 0 12px 0; }}
-    code {{ background: #f3f4f6; padding: 1px 4px; border-radius: 3px;
-            font-size: 13px; }}
-    a.retour {{ display: inline-block; margin-top: 16px; padding: 8px 16px;
-                background: #fff; color: #1f1f1f;
-                border: 1px solid rgba(0,0,0,0.15); border-radius: 4px;
-                text-decoration: none; font-size: 13px; }}
-    a.retour:hover {{ background: #f9fafb; }}
-  </style>
+  <link rel="stylesheet" href="/static/css/collec.css">
 </head>
-<body>
-  <h1>Mode lecture seule</h1>
-  <p>{message}</p>
-  <a class="retour" href="javascript:history.back()">← Retour</a>
+<body class="page-erreur">
+  <h1 class="titre-etape">Mode lecture seule</h1>
+  <p class="message message-avert">{message}</p>
+  <a class="bouton" href="{retour}">← Retour</a>
 </body>
 </html>
 """
+
+
+def _lien_retour(request: Request) -> str:
+    """Chemin de la page d'où vient la requête, si elle est de la même
+    origine ; sinon l'accueil. Seuls le chemin et la requête sont repris :
+    jamais un autre hôte ni un autre schéma (`javascript:`…)."""
+    referer = urlsplit(request.headers.get("referer", ""))
+    if referer.scheme in ("http", "https") and referer.netloc == request.url.netloc:
+        chemin = referer.path or "/"
+        return chemin + (f"?{referer.query}" if referer.query else "")
+    return "/"
 
 
 #: En-tête qui prouve qu'une écriture vient de l'application. Posé sur toute
@@ -97,7 +106,10 @@ async def middleware_lecture_seule(
         if _prefere_html(request):
             return HTMLResponse(
                 status_code=423,
-                content=_PAGE_HTML_LECTURE_SEULE.format(message=_MESSAGE_LECTURE_SEULE),
+                content=_PAGE_HTML_LECTURE_SEULE.format(
+                    message=_MESSAGE_LECTURE_SEULE,
+                    retour=escape(_lien_retour(request)),
+                ),
             )
         return JSONResponse(
             status_code=423,
@@ -142,3 +154,39 @@ async def middleware_garde_csrf(
             )
         return JSONResponse(status_code=403, content={"detail": _MESSAGE_CSRF})
     return await call_next(request)
+
+
+#: Politique de sécurité du contenu des pages HTML. Rien en ligne : ni
+#: script, ni gestionnaire `on…=`, ni attribut `style`, ni bloc `<style>`.
+#: `wasm-unsafe-eval` : PDF.js décode le JPEG 2000 en WebAssembly. `https:`
+#: en image et en connexion : tuiles IIIF et fichiers servis par Nakala ;
+#: `blob:` : le worker de PDF.js. Rejouée dans Chromium par
+#: tests/e2e/test_e2e_regles.py.
+POLITIQUE_CSP = (
+    "default-src 'self'; "
+    "script-src 'self' 'wasm-unsafe-eval'; "
+    "style-src 'self'; "
+    "img-src 'self' data: blob: https:; "
+    "connect-src 'self' https:; "
+    "worker-src 'self' blob:; "
+    "font-src 'self' data:; "
+    "object-src 'none'; base-uri 'self'; form-action 'self'"
+)
+
+#: Pages de documentation de FastAPI (Swagger UI, ReDoc) : servies avec un
+#: script en ligne et des ressources d'un CDN, elles ne tiendraient pas sous
+#: la politique. Hors interface, réservées au développement.
+_CHEMINS_SANS_CSP: frozenset[str] = frozenset(
+    {"/docs", "/docs/oauth2-redirect", "/redoc"}
+)
+
+
+async def middleware_csp(
+    request: Request,
+    call_next: Callable[[Request], Awaitable[Response]],
+) -> Response:
+    reponse = await call_next(request)
+    est_html = reponse.headers.get("content-type", "").startswith("text/html")
+    if est_html and request.url.path not in _CHEMINS_SANS_CSP:
+        reponse.headers.setdefault("content-security-policy", POLITIQUE_CSP)
+    return reponse

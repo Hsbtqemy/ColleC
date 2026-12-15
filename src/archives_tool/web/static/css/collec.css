@@ -118,6 +118,15 @@
   --jalon-numerises: #60a5fa;
   --jalon-verifies: #3b82f6;
   --jalon-valides: var(--bleu-700);
+  /* Palette fermée des étiquettes : PALETTE_ETIQUETTES (services/etiquettes.py). */
+  --etiquette-rouge: #e24b4a;
+  --etiquette-orange: #ba7517;
+  --etiquette-vert: #639922;
+  --etiquette-bleu: #378add;
+  --etiquette-violet: #8b5cf6;
+  --etiquette-rose: #db2777;
+  --etiquette-sarcelle: #0d9488;
+  --etiquette-gris: #888780;
 
   /* Visionneuses : fonds sombres, hors palette. */
   --visionneuse-image: #1a1a1a;
@@ -3710,6 +3719,22 @@ summary.surtitre {
   border-radius: var(--arrondi-pastille);
 }
 
+/* Couleur d'une étiquette : une règle par couleur de la palette fermée,
+   choisie par data-couleur (la valeur hexadécimale stockée, casse
+   ignorée). Une couleur hors palette prend la couleur par défaut. */
+:is(.etiquette, .etiquette-apercu) {
+  background: var(--etiquette-bleu);
+}
+
+:is(.etiquette, .etiquette-apercu)[data-couleur="#e24b4a" i] { background: var(--etiquette-rouge); }
+:is(.etiquette, .etiquette-apercu)[data-couleur="#ba7517" i] { background: var(--etiquette-orange); }
+:is(.etiquette, .etiquette-apercu)[data-couleur="#639922" i] { background: var(--etiquette-vert); }
+:is(.etiquette, .etiquette-apercu)[data-couleur="#378add" i] { background: var(--etiquette-bleu); }
+:is(.etiquette, .etiquette-apercu)[data-couleur="#8b5cf6" i] { background: var(--etiquette-violet); }
+:is(.etiquette, .etiquette-apercu)[data-couleur="#db2777" i] { background: var(--etiquette-rose); }
+:is(.etiquette, .etiquette-apercu)[data-couleur="#0d9488" i] { background: var(--etiquette-sarcelle); }
+:is(.etiquette, .etiquette-apercu)[data-couleur="#888780" i] { background: var(--etiquette-gris); }
+
 .etiquette-retirer {
   width: 16px;
   height: 16px;
@@ -4754,6 +4779,11 @@ span.fonds-bascule[data-rattache="true"] {
   flex-shrink: 0;
 }
 
+/* Liens rendus par le filtre citation_html_safe (templating.py). */
+.citation-texte a {
+  color: var(--lien);
+}
+
 .citation-erreur {
   font-size: var(--texte-secondaire);
   font-style: italic;
@@ -5430,6 +5460,29 @@ span.fonds-bascule[data-rattache="true"] {
 .tag-libre {
   font-style: italic;
   color: var(--avert-texte);
+}
+
+/* --- Page d'erreur autonome (423 lecture seule, middleware.py) --- */
+
+.page-erreur {
+  max-width: 560px;
+  margin: var(--espace-48) auto;
+  padding: 0 var(--espace-24);
+}
+
+.page-erreur > .titre-etape {
+  margin-bottom: var(--espace-16);
+  color: var(--avert-texte);
+}
+
+/* --- Barres calculées en SVG ---
+   Une barre est un <svg> dont l'attribut width (ou height) porte la valeur
+   calculée : attribut de présentation, permis sous CSP stricte. Un <svg> à
+   largeur en pourcentage compterait pour sa taille intrinsèque par défaut
+   (300 px) dans le calcul des colonnes d'un tableau ; contain: inline-size
+   ramène la contribution du conteneur à zéro, comme un <div>. */
+:is(.avancement-barre, .jalon-barre, .jauge, .progression, .histogramme) {
+  contain: inline-size;
 }
 
 /* ========================================================================

@@ -12,9 +12,10 @@
   </p>
 </div>
 
-{# La couleur, choisie par l'utilisateur, reste une donnée en style=. #}
+{# La couleur vient de la palette fermée (services/etiquettes.py) : une
+   règle de collec.css par couleur, choisie par data-couleur. #}
 {% macro pastille(libelle, couleur) %}
-<span class="etiquette-apercu" style="background:{{ couleur }}">{{ libelle }}</span>
+<span class="etiquette-apercu" data-couleur="{{ couleur }}">{{ libelle }}</span>
 {% endmacro %}
 
 {# --- Liste --- #}

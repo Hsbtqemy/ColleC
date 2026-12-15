@@ -28,9 +28,11 @@
     {%- for key, label in _SEG -%}
       {%- set n = rep[key]|d(0) -%}
       {%- if n -%}
-        <div class="avancement-segment" data-etat="{{ key }}"
-             title="{{ label|capitalize }} · {{ '{:,}'.format(n)|replace(',', ' ') }}"
-             style="width:{{ (n / total * 100)|round(3) }}%"></div>
+        {#- Largeur : attribut width d'un <svg>, pas un style (CSP). -#}
+        <svg class="avancement-segment" data-etat="{{ key }}" role="img"
+             width="{{ (n / total * 100)|round(3) }}%" height="100%">
+          <title>{{ label|capitalize }} · {{ '{:,}'.format(n)|replace(',', ' ') }}</title>
+        </svg>
       {%- endif -%}
     {%- endfor -%}
     </div>

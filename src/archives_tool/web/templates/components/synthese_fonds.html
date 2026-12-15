@@ -125,7 +125,9 @@
             <td class="carto-repartition">
               <div class="carto-jauge">
                 <div class="jauge">
-                  <div class="jauge-remplissage"{% if e.est_miroir %} data-miroir{% endif %} style="width:{{ _ratio }}%"></div>
+                  {#- Largeur : attribut width d'un <svg>, pas un style (CSP). -#}
+                  <svg class="jauge-remplissage"{% if e.est_miroir %} data-miroir{% endif %} aria-hidden="true"
+                       width="{{ _ratio }}%" height="100%"></svg>
                 </div>
                 <span class="carto-compte">
                   {{ e.nb_items }}

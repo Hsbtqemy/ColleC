@@ -50,7 +50,9 @@
            aria-valuemin="0"
            aria-valuemax="{{ jalons.planifies }}">
         {%- if valeur > 0 -%}
-        <div class="jalon-remplissage" data-jalon="{{ cle }}" style="width:{{ pct }}%"></div>
+        {#- Largeur : attribut width d'un <svg>, pas un style (CSP). -#}
+        <svg class="jalon-remplissage" data-jalon="{{ cle }}" aria-hidden="true"
+             width="{{ pct }}%" height="100%"></svg>
         {%- endif -%}
       </div>
       <span class="text-sm text-gray-600 text-right font-variant-numeric tabular-nums">

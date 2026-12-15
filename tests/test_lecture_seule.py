@@ -112,7 +112,29 @@ def test_post_html_renvoie_page_html(config_lecture_seule: Path) -> None:
     assert resp.status_code == 423
     assert resp.headers["content-type"].startswith("text/html")
     assert "<title>Mode lecture seule" in resp.text
-    assert "javascript:history.back()" in resp.text
+    # Ni script ni style en ligne (CSP stricte) : le retour est un vrai lien.
+    assert "javascript:" not in resp.text
+    assert "<style" not in resp.text and "style=" not in resp.text
+    assert 'href="/"' in resp.text  # pas de Referer : retour à l'accueil
+
+
+def test_post_html_retour_vers_la_page_d_origine(config_lecture_seule: Path) -> None:
+    """Le lien retour reprend la page d'origine si elle est de la même
+    origine, et jamais un autre hôte."""
+    client = TestClient(app)
+    entete = {"Accept": "text/html"}
+    resp = client.post(
+        "/preferences/colonnes/items/1",
+        data={},
+        headers={**entete, "Referer": "http://testserver/fonds/HK?onglet=items"},
+    )
+    assert 'href="/fonds/HK?onglet=items"' in resp.text
+    resp = client.post(
+        "/preferences/colonnes/items/1",
+        data={},
+        headers={**entete, "Referer": "https://ailleurs.example/piege"},
+    )
+    assert 'href="/"' in resp.text and "ailleurs" not in resp.text
 
 
 def test_post_api_renvoie_json(config_lecture_seule: Path) -> None:

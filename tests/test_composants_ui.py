@@ -43,7 +43,9 @@ def test_avancement_compact(env) -> None:
         {"valide": 10, "brouillon": 3},
     )
     assert "avancement-barre-compacte" in out
-    assert 'data-etat="valide"' in out and "width:76.923%" in out
+    # Largeur en attribut de présentation d'un <svg>, pas en style= (CSP).
+    assert 'data-etat="valide"' in out and 'width="76.923%"' in out
+    assert "style=" not in out
 
 
 def test_avancement_detaille_avec_legende(env) -> None:

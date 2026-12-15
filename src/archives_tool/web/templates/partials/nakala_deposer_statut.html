@@ -17,11 +17,12 @@
 
   {# Barre de progression #}
   {%- set pct = (100 * etat.faits / etat.total) if etat.total > 0 else 0 -%}
-  {# Largeur calculée : seule valeur restée en style=. #}
+{# Largeur calculée : attribut width d'un <svg>, attribut de présentation
+     et non style (permis sous CSP stricte, cf. composants-ui.md). #}
   <div class="progression">
-    <div class="progression-remplissage"
+    <svg class="progression-remplissage" aria-hidden="true"
          data-statut="{% if etat.statut == 'echec' %}echec{% elif arret %}termine{% else %}en_cours{% endif %}"
-         style="width:{{ pct|round(1) }}%"></div>
+         width="{{ pct|round(1) }}%" height="100%"></svg>
   </div>
   <p class="text-sm mb-2 text-gray-700">
     <strong>{{ etat.faits }} / {{ etat.total }}</strong>

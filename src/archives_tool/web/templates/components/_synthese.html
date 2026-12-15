@@ -9,7 +9,8 @@
      colonnes(synthese)          : agrégats · échantillon · à finir et activité.
 
    Styles : composant « Synthèse » de collec.css. La hauteur d'une barre de
-   l'histogramme est la seule valeur calculée en style=.
+   l'histogramme, calculée, est l'attribut height d'un <svg> : un attribut de
+   présentation, pas un style (permis sous CSP stricte).
    --------------------------------------------------------------------------- #}
 
 {% from 'components/panneau_fichiers.html' import vignette_placeholder %}
@@ -50,8 +51,9 @@
         {% if b.count and h >= 25 %}
           <span class="histogramme-compte">{{ b.count }}</span>
         {% endif %}
-        <div class="histogramme-barre"{% if not b.count %} data-vide{% endif %} style="height:{{ h }}%"
-             aria-label="{{ b.annee_debut }}{% if b.annee_fin != b.annee_debut %}–{{ b.annee_fin }}{% endif %} : {{ b.count }}"></div>
+        <svg class="histogramme-barre"{% if not b.count %} data-vide{% endif %} role="img"
+             width="100%" height="{{ h }}%"
+             aria-label="{{ b.annee_debut }}{% if b.annee_fin != b.annee_debut %}–{{ b.annee_fin }}{% endif %} : {{ b.count }}"></svg>
       </div>
     {% endfor %}
   </div>

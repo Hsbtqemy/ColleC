@@ -442,6 +442,11 @@ kbd {
   white-space: nowrap;
   border-width: 0;
 }
+/* Zone de texte invisible du repli « copier » (copier.js). */
+.copie-tampon {
+  position: fixed;
+  opacity: 0;
+}
 .fixed {
   position: fixed;
 }
@@ -1844,7 +1849,17 @@ aside.panneau-fichiers[data-pinned="true"] .panneau-fichiers-label-vertical {
 }
 
 /* Couche texte de PDF.js : spans transparents au-dessus du canevas
-   (sélection, recherche du navigateur). */
+   (sélection, recherche du navigateur). L'échelle (--scale-factor) est
+   posée par visionneuse_pdf.js. */
+.visionneuse-pdf-textlayer {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  line-height: 1;
+  pointer-events: auto;
+  user-select: text;
+}
+
 .visionneuse-pdf-textlayer span,
 .visionneuse-pdf-textlayer br {
   position: absolute;
@@ -4079,6 +4094,12 @@ textarea.champ-texte {
 
 .bouton-destructif:not([aria-disabled="true"]):hover {
   background: var(--rouge-900);
+}
+
+/* Inactif tant que la cote recopiée diffère (zone_suppression.js). */
+.zone-suppression-formulaire button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
 }
 
 /* --- Pages d'administration : référentiels, journal, contrôles ---

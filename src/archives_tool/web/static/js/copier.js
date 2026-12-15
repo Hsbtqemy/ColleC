@@ -26,8 +26,7 @@
       var ta = document.createElement("textarea");
       ta.value = texte;
       ta.setAttribute("readonly", "");
-      ta.style.position = "fixed";
-      ta.style.opacity = "0";
+      ta.className = "copie-tampon";
       document.body.appendChild(ta);
       ta.select();
       document.execCommand("copy");

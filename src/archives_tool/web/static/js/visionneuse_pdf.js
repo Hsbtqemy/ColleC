@@ -131,9 +131,8 @@
 
         const textLayerDiv = document.createElement("div");
         textLayerDiv.className = "visionneuse-pdf-textlayer";
-        textLayerDiv.style.cssText =
-          "position:absolute;inset:0;overflow:hidden;line-height:1.0;" +
-          "pointer-events:auto;user-select:text;";
+        // Échelle calculée : seule propriété posée ici, le reste est dans
+        // collec.css (.visionneuse-pdf-textlayer).
         textLayerDiv.style.setProperty("--scale-factor", viewport.scale);
 
         // Insère canvas + text layer (ordre : canvas dessous, text dessus)
@@ -177,7 +176,6 @@
         pageWrapper.className = "visionneuse-pdf-page";
         pageWrapper.dataset.pageNum = i;
         pageWrapper.dataset.rendered = "0";
-        pageWrapper.style.position = "relative";
         // Hauteur estimée pour que le scroll total soit ~correct
         // avant render — évite que les pages se rendant fassent
         // sauter la position scroll des suivantes.

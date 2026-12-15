@@ -35,16 +35,16 @@
     // chaine HTML — anti-injection defensive (si jamais quelqu'un
     // refactor src_brut pour inclure du user data).
     viz.replaceChildren();
+    // Mêmes classes que le gabarit « Aucun aperçu disponible »
+    // (components/visionneuse_osd.html) : un seul aspect pour les deux cas.
     const wrap = document.createElement("div");
-    wrap.style.cssText = "display:flex;flex-direction:column;align-items:center;" +
-      "justify-content:center;height:100%;padding:24px;color:#fff;" +
-      "background:#1a1a1a;border-radius:6px;text-align:center;";
+    wrap.className = "visionneuse-vide";
 
     const p = document.createElement("p");
-    p.style.cssText = "font-size:14px;margin-bottom:14px;max-width:360px;";
+    p.className = "visionneuse-message";
     p.appendChild(document.createTextNode("Impossible d'afficher l'aperçu de "));
     const strong = document.createElement("strong");
-    strong.style.fontFamily = "monospace";
+    strong.className = "font-mono";
     strong.textContent = nom;
     p.appendChild(strong);
     p.appendChild(document.createTextNode("."));
@@ -52,8 +52,7 @@
 
     const a = document.createElement("a");
     a.href = telecharger;
-    a.style.cssText = "padding:6px 14px;font-size:13px;background:#fff;" +
-      "color:#1a1a1a;border-radius:4px;text-decoration:none;";
+    a.className = "bouton bouton-principal mt-3";
     a.textContent = "Télécharger";
     wrap.appendChild(a);
 

@@ -21,9 +21,7 @@
 
     function rafraichir() {
       var match = input.value === attendue;
-      bouton.disabled = !match;
-      bouton.style.opacity = match ? "1" : "0.5";
-      bouton.style.cursor = match ? "pointer" : "not-allowed";
+      bouton.disabled = !match;  // aspect inactif : collec.css (:disabled)
     }
     input.addEventListener("input", rafraichir);
     rafraichir();

@@ -1683,8 +1683,9 @@ aside.panneau-fichiers[data-pinned="true"] .panneau-fichiers-label-vertical {
   border-radius: var(--arrondi-grand);
 }
 
-/* Transcription flottante, en bas à gauche de la visionneuse (liseuse). */
-.transcription-lecture {
+/* Transcription flottante, en bas à gauche de la visionneuse (liseuse en
+   lecture, visionneuse de catalogage en édition). */
+.transcription-flottante {
   position: absolute;
   bottom: var(--espace-8);
   left: var(--espace-8);
@@ -1700,7 +1701,7 @@ aside.panneau-fichiers[data-pinned="true"] .panneau-fichiers-label-vertical {
   border-radius: var(--arrondi-grand);
 }
 
-.transcription-lecture > summary {
+.transcription-flottante > summary {
   padding: var(--espace-6) var(--espace-12);
   font-size: var(--texte-mini);
   font-weight: 500;
@@ -1711,10 +1712,13 @@ aside.panneau-fichiers[data-pinned="true"] .panneau-fichiers-label-vertical {
   cursor: pointer;
 }
 
-.transcription-lecture-texte {
+.transcription-corps {
   max-height: 38vh;
   padding: 0 var(--espace-12) var(--espace-12);
   overflow: auto;
+}
+
+.transcription-texte {
   white-space: pre-wrap;
 }
 
@@ -3755,6 +3759,171 @@ summary.surtitre {
 
 .etiquettes-aide a {
   color: var(--state-info);
+}
+
+/* --- Visionneuse de catalogage : fichiers, cartouche, visionneuse --- */
+
+.barre-actions-repartie {
+  justify-content: space-between;
+}
+
+.position-page {
+  padding: 0 var(--espace-8);
+  font-size: var(--texte-courant);
+  font-variant-numeric: tabular-nums;
+  color: var(--gris-700);
+}
+
+.layout-catalogage {
+  display: flex;
+  gap: var(--espace-16);
+  height: calc(100vh - 240px);
+  min-height: 520px;
+}
+
+.zone-cartouche {
+  flex: 0 0 460px;
+  height: 100%;
+}
+
+.zone-visionneuse {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+}
+
+.transcription-pastille {
+  color: var(--state-ok);
+}
+
+.champ-transcription {
+  width: 100%;
+  padding: var(--espace-6);
+  font-family: inherit;
+  font-size: var(--texte-secondaire);
+  resize: vertical;
+  border: 1px solid var(--trait-fort);
+  border-radius: var(--arrondi);
+}
+
+.transcription-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: var(--espace-6);
+}
+
+/* Annotations : bouton « Annoter », outils, liste flottante. Tous posés
+   sur l'image, d'où les fonds translucides. */
+.annoter-barre {
+  position: absolute;
+  top: var(--espace-8);
+  right: var(--espace-8);
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: var(--espace-8);
+  font-size: var(--texte-secondaire);
+}
+
+.bouton-flottant {
+  display: inline-flex;
+  align-items: center;
+  padding: var(--espace-4) var(--espace-12);
+  color: var(--gris-700);
+  cursor: pointer;
+  background: rgb(255 255 255 / 0.92);
+  -webkit-backdrop-filter: blur(4px);
+  backdrop-filter: blur(4px);
+  border: 1px solid rgb(0 0 0 / 0.2);
+  border-radius: var(--arrondi);
+}
+
+.annoter-outils {
+  display: flex;
+  align-items: center;
+  gap: var(--espace-4);
+  padding: var(--espace-2);
+  background: rgb(255 255 255 / 0.92);
+  -webkit-backdrop-filter: blur(4px);
+  backdrop-filter: blur(4px);
+  border: 1px solid var(--trait-fort);
+  border-radius: var(--arrondi);
+}
+
+.annoter-outil {
+  padding: var(--espace-2) var(--espace-8);
+  font-size: var(--texte-secondaire);
+  line-height: var(--interligne-titre);
+  color: var(--gris-700);
+  cursor: pointer;
+  background: transparent;
+  border: 0;
+  border-radius: var(--arrondi);
+}
+
+/* Masqué tant qu'il n'y a pas d'annotation : annotations_osd.js bascule
+   data-vide. */
+.panneau-annotations {
+  position: absolute;
+  top: 48px;
+  right: var(--espace-8);
+  z-index: 9;
+  display: none;
+  flex-direction: column;
+  width: 240px;
+  max-height: calc(100% - 56px);
+  overflow: hidden;
+  font-size: var(--texte-secondaire);
+  color: var(--gris-700);
+  background: rgb(255 255 255 / 0.94);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+  border: 1px solid var(--trait-fort);
+  border-radius: var(--arrondi-grand);
+}
+
+.panneau-annotations[data-vide="0"] {
+  display: flex;
+}
+
+/* Sans bouton « Annoter » au-dessus (lecture seule). */
+.panneau-annotations-haut {
+  top: var(--espace-8);
+}
+
+.panneau-annotations-tete {
+  padding: var(--espace-6) var(--espace-12);
+  background: rgb(0 0 0 / 0.02);
+  border-bottom: 1px solid var(--trait);
+}
+
+.panneau-annotations-liste {
+  flex: 1;
+  overflow-y: auto;
+}
+
+.annotation-ligne {
+  padding: var(--espace-6) var(--espace-12);
+  line-height: var(--interligne);
+  cursor: pointer;
+  border-bottom: 1px solid var(--trait-leger);
+}
+
+.annotation-ligne:hover {
+  background: rgb(55 138 221 / 0.06);
+}
+
+.annotation-numero {
+  margin-right: var(--espace-6);
+  font-size: var(--texte-mini);
+  font-variant-numeric: tabular-nums;
+  color: var(--gris-400);
+}
+
+.annotation-libelle-vide {
+  font-style: italic;
+  color: var(--gris-400);
 }
 
 /* ========================================================================

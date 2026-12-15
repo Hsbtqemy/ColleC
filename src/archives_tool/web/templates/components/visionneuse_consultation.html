@@ -75,11 +75,11 @@
 {%- if transcription_lecture and fichier and fichier.description_externe %}
 <details data-transcription-lecture="{{ fichier.id }}"
          {% if fichier.extension in _EXTENSIONS_OSD %}open{% endif %}
-         class="transcription-lecture">
+         class="transcription-flottante">
   <summary>
     Transcription du scan
   </summary>
-  <div class="transcription-lecture-texte">{{ fichier.description_externe }}</div>
+  <div class="transcription-corps transcription-texte">{{ fichier.description_externe }}</div>
 </details>
 {%- endif %}
 {%- endmacro %}

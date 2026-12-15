@@ -178,12 +178,10 @@
     if (annotations.length === 0) {
       // Masque le panneau quand vide pour ne pas occuper l'espace.
       panneau.dataset.vide = "1";
-      panneau.style.display = "none";
       liste.innerHTML = "";
       return;
     }
     panneau.dataset.vide = "0";
-    panneau.style.display = "flex";
 
     // Tri par création (l'ordre `getAnnotations` n'est pas garanti).
     // On utilise `created` si présent, sinon l'ordre d'insertion.
@@ -197,25 +195,17 @@
     liste.innerHTML = "";
     triees.forEach(function (annotation, idx) {
       const item = document.createElement("li");
-      item.style.cssText =
-        "padding:6px 10px;border-bottom:1px solid rgba(0,0,0,0.05);cursor:pointer;line-height:1.4;";
+      item.className = "annotation-ligne";
       item.dataset.annotationId = annotation.id || "";
       const { texte, type } = libelleAnnotation(annotation);
       const numero = document.createElement("span");
-      numero.style.cssText =
-        "color:#9ca3af;font-variant-numeric:tabular-nums;margin-right:6px;font-size:11px;";
+      numero.className = "annotation-numero";
       numero.textContent = String(idx + 1).padStart(2, "0");
       const lib = document.createElement("span");
-      lib.style.cssText = type === "vide" ? "color:#9ca3af;font-style:italic;" : "color:#374151;";
+      if (type === "vide") lib.className = "annotation-libelle-vide";
       lib.textContent = texte;
       item.appendChild(numero);
       item.appendChild(lib);
-      item.addEventListener("mouseenter", function () {
-        item.style.background = "rgba(55, 138, 221, 0.06)";
-      });
-      item.addEventListener("mouseleave", function () {
-        item.style.background = "";
-      });
       item.addEventListener("click", function () {
         // Sélectionne l'annotation et zoome dessus. `selectAnnotation`
         // ouvre aussi le popup d'édition (cf. spec Annotorious 2.x).

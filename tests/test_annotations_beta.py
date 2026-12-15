@@ -258,8 +258,12 @@ def test_bouton_annoter_masque_sur_pdf(base_demo: Path) -> None:
     assert resp.status_code == 200
     # HK-001-01.tif est une image — bouton Annoter présent
     assert "data-annoter-toggle=" in resp.text
-    # Bouton en haut-droite (évite collision contrôles OSD haut-gauche)
-    assert "right:8px" in resp.text
+    # Bouton en haut-droite (évite collision contrôles OSD haut-gauche) :
+    # la position est portée par .annoter-barre dans la feuille.
+    assert 'class="annoter-barre"' in resp.text
+    feuille = client.get("/static/css/collec.css").text
+    bloc = feuille.split(".annoter-barre {", 1)[1].split("}", 1)[0]
+    assert "right: var(--espace-8)" in bloc
 
 
 def test_panneau_annotations_rendu_sur_image(base_demo: Path) -> None:

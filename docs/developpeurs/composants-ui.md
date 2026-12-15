@@ -152,6 +152,21 @@ Composants nouveaux : `.carte`, `.tableau-compact`, `.barre-actions`,
 `.zone-suppression`. Un champ en erreur porte `aria-invalid="true"`, que
 la feuille met en forme.
 
+Lot 5 (2026-12-15) : l'administration — vocabulaires, étiquettes,
+journal, contrôles, champs de collection, pages et aperçus Nakala,
+assistant d'import, ShareDocs et aperçu d'enrichissement. Le bloc
+`<style>` du suivi ShareDocs (rayures de la barre, roue d'attente,
+mouvement réduit) est passé dans la feuille ; `anomalies.js` masque par
+l'attribut `hidden` au lieu d'écrire un style. Composants nouveaux :
+`.tableau-liste`, `.pastille` (ton en `data-ton`), `.carte-action`,
+`.compteur`, `.details-liste`, `.progression` (statut en `data-statut`),
+`.cadre`, `.etapes-assistant`, `.carte-etape`, `.liste-fichiers`,
+`.zone-creation`. Un `display` posé par une classe l'emporte sur
+l'attribut `hidden` : une zone qui se masque par `hidden` ne pose son
+`display` que sous `:not([hidden])`. Il ne reste en `style=` que huit
+valeurs : largeurs et hauteurs de barres calculées, couleur d'une
+étiquette.
+
 **Question ouverte** : une valeur calculée en `style=` exige encore
 `style-src 'unsafe-inline'` sous CSP. La lever demandera de poser ces
 valeurs autrement (crans de classes, `<meter>`, ou JavaScript) ; à

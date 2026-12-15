@@ -9,14 +9,21 @@ statut: à venir
 gabarits (mesure du 2026-12-10) ; `output.css` 29 Ko ; les variables CSS existent déjà
 dans `input.css` (lot B-hyg-1).
 
-**Arrêté sur** — lot 4 fait (`e5b9c0b`, `cd46b9c`, `908805f`, 15 décembre) : fiche
-item, visionneuse de catalogage (annotations comprises, sans style écrit en
-JavaScript) et formulaires d'édition ; cliquet des `style=` à 759. Lot 3 (`ac564a1`,
-`cea8346`, `e45f8d4`) : pages de lecture. Lot 2 (`8a3576f`) : échelle harmonisée et
-page de lecture d'un item. Lot 1 (`4ed245f`) : `collec.css` remplace Tailwind.
-Suite : l'administration (vocabulaires, ShareDocs, champs de collection, Nakala,
-import, contrôle) ; les styles écrits en JavaScript qui restent
-(`visionneuse_pdf.js`, `visionneuse_osd.js`) ; `.btn` à fondre dans `.bouton`.
+**Arrêté sur** — lot 5 fait (`6846789`, `d60cec1`, `1bfd137`, `9366b90`, 15
+décembre) : l'administration (référentiels, journal, contrôles, Nakala, assistant
+d'import, ShareDocs, enrichissement) ; cliquet des `style=` à 8, toutes des largeurs
+ou hauteurs calculées sauf la couleur d'une étiquette, donnée de l'utilisateur
+(décision du lot 4). Le message de `1bfd137` annonce « 299 -> 118 » : le compte réel
+était 126. Corrigé au passage : les champs « Créer… » de ShareDocs restaient
+affichés malgré `hidden`. Lot 4 (`e5b9c0b`, `cd46b9c`, `908805f`) : fiche item,
+visionneuse de catalogage, formulaires d'édition. Lot 3 (`ac564a1`, `cea8346`,
+`e45f8d4`) : pages de lecture. Lot 2 (`8a3576f`) : échelle harmonisée et page de
+lecture d'un item. Lot 1 (`4ed245f`) : `collec.css` remplace Tailwind.
+Suite : les styles écrits en JavaScript (20 écritures `.style.` :
+`visionneuse_pdf.js` 12, `visionneuse_osd.js` 4, `copier.js` 2,
+`zone_suppression.js` 2), à trier entre valeurs calculées et styles à passer en
+classes ; la règle `.btn` de la feuille, que plus aucun gabarit n'emploie, à retirer ;
+la question CSP des valeurs calculées (`composants-ui.md`, question ouverte).
 
 ## Reste
 
@@ -28,8 +35,11 @@ import, contrôle) ; les styles écrits en JavaScript qui restent
 ### Styles en ligne
 - [x] Un test compte les attributs `style=` des gabarits et échoue si le compte
   remonte
-- [ ] Les styles en ligne restants ne portent que des valeurs calculées (largeurs de
-  barres, positions)
+- [x] Les styles en ligne restants des gabarits ne portent que des valeurs calculées
+  (largeurs et hauteurs de barres) ou la couleur d'une étiquette choisie par
+  l'utilisateur : 8 `style=`, cliquet à 8
+- [ ] Les scripts n'écrivent plus de style que pour des valeurs calculées : aucun
+  `.style.` de `static/js/` ne pose une couleur, une marge ou un `display`
 
 ## Contexte
 

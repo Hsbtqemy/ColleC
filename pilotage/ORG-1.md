@@ -1,6 +1,6 @@
 ---
 chantier: ORG-1
-statut: à venir
+statut: interrompu
 ---
 
 # ORG-1 — organisation et Nakala
@@ -9,15 +9,22 @@ statut: à venir
 collections imbriquées, projection à plat vers Nakala, rapatriement de n'importe quel
 fonds, deux couches. Le schéma (`parent_id`, colonnes retirées) se fait dans REF-4.
 
+**Arrêté sur** — lot « Organisation » (`fc7df4e`, 15 décembre) : arbre des
+collections, périmètre calculé, titre Nakala. Suite 2257, e2e 36. Sonde apitest du
+rattachement faite (résultats dans Contexte), script pas encore versionné. Suite : le
+dépôt.
+
 ## Reste
 
 ### Organisation
-- [ ] Les services donnent les ancêtres et descendants d'une collection et ses comptes
+- [x] Les services donnent les ancêtres et descendants d'une collection et ses comptes
   directs et totaux (test sur un arbre à trois niveaux)
-- [ ] La page du fonds montre l'arbre des collections ; on choisit le parent d'une
+- [x] La page du fonds montre l'arbre des collections ; on choisit le parent d'une
   collection, un cycle est refusé
-- [ ] À la création d'une collection, le titre Nakala proposé est « Fonds / Série –
+- [x] À la création d'une collection, le titre Nakala proposé est « Fonds / Série –
   Sous-série », modifiable
+- [x] Le contenu d'une collection inclut ses sous-collections (page, comptes, exports,
+  contrôles, recherche) ; ajouter et retirer restent directs (tests)
 
 ### Dépôt et synchronisation
 - [ ] Au dépôt, un item reçoit toutes ses collections Nakala d'un coup, ancêtres
@@ -38,8 +45,23 @@ fonds, deux couches. Le schéma (`parent_id`, colonnes retirées) se fait dans R
 - [ ] La mise à jour d'un fonds tiers ne fait que tirer, avec un aperçu, et ne touche
   pas la couche ColleC
 - [ ] L'import (assistant et profils) vise une collection, pas seulement le fonds
+- [ ] Une collection créée par rapatriement reçoit le titre Nakala lu dans
+  `titre_nakala` : un push suivant ne le recalcule pas
 
 ## Contexte
+
+Titre Nakala (décidé avec Hugo le 15 décembre) : colonne `titre_nakala` facultative ;
+vide, le dépôt calcule « Fonds / Série – Sous-série » depuis les titres locaux ;
+rempli, il est envoyé tel quel. Le contenu d'une collection inclut ses
+sous-collections partout où on le lit (validé le 15 décembre).
+
+Sonde apitest du 15 décembre (rattacher une donnée **publiée**) :
+`POST /datas/{id}/collections` rattache à plusieurs collections d'un coup, sans
+nouvelle version ; `DELETE /datas/{id}/collections` détache seulement les DOI donnés.
+Les deux sont **tout ou rien et pas idempotents** : une collection déjà rattachée (ou
+pas rattachée, au détachement) dans le lot → 500, rien n'est fait. Il faut donc relire
+`collectionsIds` et n'envoyer que la différence. Nakala laisse supprimer une collection
+qui contient des données publiées (elles sont détachées sans bruit).
 
 Dépend de REF-4. Questions ouvertes au § 8 de la note : unité de rapatriement d'un fonds
 tiers, cotes des items tiers, lecture des droits par l'API Nakala, colonnes de périodique

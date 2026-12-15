@@ -63,7 +63,7 @@ pour consultation (§ 5).
 | Colonnes de périodique du fonds | **Retirées** aussi (décidé le 2026-12-11) : `editeur`, `lieu_edition`, `periodicite`, `issn`. Un fonds de presse contient plusieurs titres ; l'identité d'une publication vit sur l'item. `date_debut` / `date_fin` restent : c'est la période du fonds. |
 | Suppression d'un parent | **Refusée** tant que la collection a des sous-collections (décidé le 2026-12-11), avec un message qui les nomme : on les déplace ou les supprime d'abord. Rien ne se réorganise sans qu'on le voie. |
 | La miroir | **Ni parent ni enfant.** Elle correspond à la collection Nakala du fonds (§ 4) : une collection sans parent est déjà « sous le fonds », c'est-à-dire sous elle. |
-| Titres Nakala | **Libres.** À la création d'une collection, ColleC propose « Fonds / Série – Sous-série » calculé depuis l'arbre ; modifiable. |
+| Titres Nakala | **Libres.** À la création d'une collection, ColleC propose « Fonds / Série – Sous-série » calculé depuis l'arbre ; modifiable. **Précisé le 2026-12-15** : colonne `titre_nakala` facultative ; vide, le titre est recalculé à chaque dépôt (il suit renommages et déplacements) ; rempli, il est envoyé tel quel. Une collection rapatriée devra recevoir le titre Nakala lu, pour qu'un push ne le recalcule pas. |
 
 ## 4. Pousser l'organisation vers Nakala
 

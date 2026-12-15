@@ -98,6 +98,7 @@ CHECK constraint : au moins une source doit exister
 ```
 Fonds (1) ──< (N) Item
 Fonds (1) ──< (N) Collection
+Collection (0..1) ──< (N) Collection  (parent_id : sous-collections)
 Collection (N) >──< (M) Item via ItemCollection
 Item (1) ──< (N) Fichier
 Fonds (1) ──< (N) CollaborateurFonds
@@ -109,9 +110,12 @@ dans les composeurs de pages (`api/services/pages/`) pour
 
 ## Migrations
 
-Alembic gère les migrations. Depuis REF-4, une seule migration de
-départ (`alembic/versions/depart_ref4_schema_de_depart.py`) crée le
-schéma ; l'historique d'avant reste au tag `avant-refondation`.
+Alembic gère les migrations. Depuis REF-4, une migration de départ
+(`alembic/versions/depart_ref4_schema_de_depart.py`) crée le schéma ;
+l'historique d'avant reste au tag `avant-refondation`. Les migrations
+suivantes s'enchaînent sur elle (`org1_titre_nakala` : titre Nakala d'une
+collection, ORG-1). Une base en retard est refusée avec la commande à
+lancer : `uv run alembic -x db=<chemin> upgrade head`.
 
 Une base créée avant REF-4 ne se migre pas : l'application et la CLI
 la refusent avec un message (`archives_tool.db.verifier_schema`, signe

@@ -5,9 +5,8 @@ Note interne, exclue du site. Ces sections ont été déplacées **telles quelle
 reflètent l'état du dépôt au tag `avant-refondation`.
 
 !!! warning "Sections périmées"
-    - **Hiérarchie archivistique** : `Collection.parent_id` a été retiré en V0.9.0
-      (modèle Fonds / Collection / Item, cf. `guide/concepts.md`). La section décrit
-      l'ancien modèle.
+    - **Hiérarchie archivistique** : révisée (structure-projet.md) ; la section
+      renvoie aux règles actuelles.
     - **Identité simplifiée** : complétée depuis par la table `Utilisateur` (phase 1,
       juin 2026) ; la refondation prévoit une identité fournie par un proxy (REF-6).
     - Les mentions du login HMAC et de la V1.0 sont remplacées par la note
@@ -285,6 +284,17 @@ migration de départ (REF-4) avec d'autres règles : parent facultatif et unique
 dans le même fonds ; seule l'appartenance directe d'un item est enregistrée,
 celle aux ancêtres se calcule ; collections sœurs pour les découpages qui se
 croisent ; pas d'héritage de métadonnées (principe 8).
+
+**Mise en œuvre (ORG-1, 2026-12-15)** : le **périmètre** d'une collection
+(elle et ses sous-collections, `api/services/arbre_collections.py`, CTE
+récursive) est ce que lisent la page, les comptes, les filtres, la synthèse,
+les exports, les contrôles, la recherche, le renommage, les dérivés, les
+annotations et le tableau de bord. Restent sur l'appartenance directe : les
+écritures (ajouter, retirer : le bouton « − » n'est que sur les items
+rattachés directement), les champs personnalisés, le journal. Titre Nakala :
+colonne `titre_nakala` facultative ; vide, le dépôt envoie « Fonds / Série –
+Sous-série » calculé depuis les titres locaux (il suit renommages et
+déplacements) ; rempli, il est envoyé tel quel ; la miroir garde son titre.
 
 En complément, certaines collections expriment aussi une hiérarchie
 **interne** dans la cote elle-même (exemple : fonds avec cote type

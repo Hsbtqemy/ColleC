@@ -46,7 +46,16 @@ tag `avant-refondation`. Elle est **figée** : elle n'importe ni les
 modèles ni le SQL de `archives_tool.db`. Un changement de schéma = une
 nouvelle migration, et `tests/test_migration.py` vérifie que la chaîne
 entière donne le même schéma que `Base.metadata` (colonnes, types, clés,
-index, contraintes, objets FTS).
+index, contraintes, objets FTS), qu'elle part de `depart_ref4` et reste
+linéaire. Première migration suivante : `org1_titre_nakala` (ORG-1),
+un `ALTER TABLE` direct qui ne recopie pas la table et laisse donc les
+triggers FTS en place.
+
+Une base en retard d'une migration est refusée à l'ouverture, avec la
+commande à lancer (`BaseAMettreAJour`, liste `_COLONNES_POSTERIEURES` de
+`archives_tool.db` : y ajouter la colonne de chaque nouvelle migration).
+Alembic vise `data/archives.db` (`alembic.ini`) ; pour une autre base :
+`uv run alembic -x db=<chemin> upgrade head`.
 
 Trois règles pour une nouvelle migration :
 

@@ -190,14 +190,25 @@ sans saisie locale) est mise de côté et se re-rapatrie.
 ## 8. Questions ouvertes
 
 - ~~Les colonnes de périodique du **fonds**~~ : retirées (§ 3, 2026-12-11).
-- Titres et descriptions **multilingues** : Nakala les accepte (Por Favor :
-  titre espagnol, description française ; d'autres fonds ont un titre en deux
-  langues), ColleC n'en garde qu'un. Rapatrier puis repousser perdrait l'autre
-  langue.
-- Convention de cote pour plusieurs titres dans un même fonds (la cote d'item
-  est unique par fonds) : un préfixe par titre ?
-- **Unité de rapatriement d'un fonds tiers** : une collection Nakala, plusieurs
-  choisies, ou tout ce qu'un déposant a publié ? Et la cote des items d'un
-  fonds tiers (Nakala n'en donne pas) : dérivée de l'identifiant ?
-- **Droits** : comment l'API Nakala dit-elle qu'on peut écrire sur une donnée,
-  et que faire d'un fonds où l'on a les droits sur une partie seulement ?
+Tranchées le 2026-12-15 :
+
+- **Unité de rapatriement d'un fonds tiers** : une ou plusieurs collections
+  Nakala choisies (DOI collés) ; un seul fonds ColleC les reçoit, chacune
+  devient une collection à plat. Ni « tout un déposant », ni une collection
+  par fonds imposée.
+- **Cote des items rapatriés** : un préfixe choisi au rapatriement (par
+  défaut la cote de la collection cible, `PF`) suivi de l'identifiant du DOI :
+  `PF-abcdef12`. Unique dans le fonds, stable aux mises à jour, et dit à quel
+  titre l'item appartient ; c'est aussi la convention pour plusieurs titres
+  dans un même fonds (un préfixe par titre).
+- **Droits** : par donnée. Chaque item est modifiable ou en lecture seule
+  (couche Nakala) selon les droits de la clé sur sa donnée ; le push ne vise
+  que les modifiables, les autres ne font que tirer ; un fonds peut mêler les
+  deux. Source : les drapeaux `isOwner` / `isEditor` / `isDepositor` /
+  `isAdmin` de `GET /datas/{id}`, relatifs à la clé (`nakala-savoir-api.md`) ;
+  lequel vaut « peut modifier » est **à vérifier sur apitest** avant de coder.
+- **Titres et descriptions multilingues** : toutes les langues sont gardées,
+  affichées et **modifiables** dans l'interface, et repoussées sans perte
+  (Por Favor : titre espagnol, description française). C'est la décision la
+  plus lourde (formulaires, recherche, exports) : elle peut faire l'objet
+  d'un lot à part.

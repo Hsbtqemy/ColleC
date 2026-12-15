@@ -47,6 +47,13 @@ Dépôt (`50496bc`), Organisation (`fc7df4e`). Suite : le rapatriement.
 - [ ] L'import (assistant et profils) vise une collection, pas seulement le fonds
 - [ ] Une collection créée par rapatriement reçoit le titre Nakala lu dans
   `titre_nakala` : un push suivant ne le recalcule pas
+- [ ] Un rapatriement reçoit une ou plusieurs collections Nakala choisies dans un même
+  fonds ; leurs items ont pour cote un préfixe choisi suivi de l'identifiant du DOI
+  (`PF-abcdef12`)
+- [ ] Le drapeau de droits qui vaut « peut modifier » est vérifié sur apitest ; chaque
+  item est modifiable ou en lecture seule selon les droits sur sa donnée
+- [ ] Titres et descriptions multilingues : toutes les langues sont lues, affichées,
+  modifiables et repoussées sans perte (test aller-retour sur un titre en deux langues)
 
 ## Contexte
 
@@ -65,6 +72,8 @@ pas rattachée, au détachement) dans le lot → 500, rien n'est fait. Il faut d
 `collectionsIds` et n'envoyer que la différence. Nakala laisse supprimer une collection
 qui contient des données publiées (elles sont détachées sans bruit).
 
-Dépend de REF-4. Questions ouvertes au § 8 de la note : unité de rapatriement d'un fonds
-tiers, cotes des items tiers, lecture des droits par l'API Nakala, colonnes de périodique
-du fonds, titres multilingues.
+Rapatriement (décidé avec Hugo le 15 décembre, § 8 de la note) : collections choisies
+dans un même fonds ; cote = préfixe + identifiant du DOI ; droits par donnée ; toutes
+les langues modifiables.
+
+Dépend de REF-4.

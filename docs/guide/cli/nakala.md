@@ -166,6 +166,16 @@ un autre fonds, ou une collection cible qui porte un autre DOI, est refusée
 avant toute écriture. Items en erreur (cote déjà prise, métadonnées
 invalides) collectés sans arrêter la boucle.
 
+Le rapatriement lit aussi les droits de la clé : un item dont la clé ne peut
+pas modifier la donnée (celle d'un autre déposant, non partagée en édition)
+est en **lecture seule sur Nakala**. Sa couche Nakala (titre, description,
+date, langue, type, DOI, créateurs, sujets…) ne change plus que par une mise
+à jour tirée de Nakala ; l'état, le numéro, les notes et l'organisation
+restent modifiables. `pousser`, `publier`, `pousser-fichiers` le refusent ;
+`deposer-collection`, `pousser-collection`, `publier-collection` et
+`synchroniser-organisation` le laissent de côté. Chacune de ces commandes
+liste ces items (ligne `⊘`, clé JSON `lecture_seule`).
+
 ### `rafraichir-collection`
 
 Boucle `rafraichir` sur tous les items liés. Items sans pendant

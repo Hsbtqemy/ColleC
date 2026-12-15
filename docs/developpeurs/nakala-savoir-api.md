@@ -137,7 +137,7 @@ découverts en live et qui structurent tout le reste :
 | `GET /datas/{id}` | Lire un dépôt | renvoie `metas`, `files`, `status`, `identifier`, `version` (+ ~16 autres champs, cf. §4) |
 | `GET /collections/{id}` | Lire une collection | `metas`, `status` (`private`/`public`), `uri`, droits, feature site web |
 | `GET /collections/{id}/datas?page=N&limit=M` | Lister les données d'une collection (paginé) | renvoie **déjà les `files` complets → pas de N+1** |
-| `POST /users/datas/{scope}` | Lister ce que la clé voit | **POST qui lit**, corps `{}` ; `scope` = readable/owned/deposited |
+| `POST /users/datas/{scope}` | Lister ce que la clé voit | **POST qui lit** ; pagination **dans le corps** `{page, limit}` (en paramètres d'URL elle est ignorée : toujours la page 1, vérifié 2026-12-15) ; réponse `{totalRecords, data}` ; `scope` = readable/owned/deposited/shared/editable… |
 | `POST /users/collections/{scope}` | Idem pour les collections | idem |
 | `GET /data/{id}/{fileId}` | Télécharger le binaire d'un fichier | `{fileId}` = sha1 |
 
@@ -483,7 +483,7 @@ dépôts publics apitest (2026-06-15) :
 | `relations` | relations inter-données (**vide sur 30/30 sondés — rare**, car gated par la publication, cf. §6) |
 | `fileEmbargoed` | booléen niveau-donnée : ≥ 1 fichier sous embargo (1/30 sondés) |
 | `owner` / `depositor` | objet user `{id (UUID), name, type, username, givenname, surname, photo}` |
-| `isAdmin`/`isDepositor`/`isEditor`/`isOwner` | **droits relatifs à l'appelant** (tous `false` avec une clé non-propriétaire) |
+| `isAdmin`/`isDepositor`/`isEditor`/`isOwner` | **droits relatifs à l'appelant**, **cumulatifs** : tous `true` sur une donnée possédée, seul `isEditor` sur une donnée partagée en édition, tous `false` sur la donnée publique d'un autre compte. « Peut modifier » ⇔ `isOwner` ou `isAdmin` ou `isEditor` ⇔ présence dans la portée `editable` (sonde `scripts/explorer_droits_nakala.py`, 2026-12-15). Absents du listing `/collections/{id}/datas` |
 | `lastModerator` / `lastModerationDate` / `lastModerationRequestDate` / `moderationRequester` | workflow de **modération** Nakala (null hors modération) |
 
 **3 projections de donnée distinctes** (même donnée, champs différents selon
@@ -512,6 +512,7 @@ sous-liste `users`), `depositor`, droits `isXxx`, `haveData` /
 |---|---|
 | `/collections/{id}/datas`, `/datas/{id}/versions` | `{data, currentPage, lastPage, limit, total}` |
 | `/search` | `{datas, totalResults}` (clé `datas` au pluriel, pas de curseur de page) |
+| `POST /users/datas/{scope}` | `{totalRecords, data}` ; `{page, limit}` dans le corps |
 
 **Trois hôtes Nakala distincts** : `api[test].nakala.fr` (API REST),
 `[test.]nakala.fr` (UI web humaine — cible des `uri` de collection et des
@@ -1086,6 +1087,12 @@ de non-régression (`tests/test_nakala_vocabulaires_integration.py`).
   `journaliser_push_fichiers` insère un snapshot avant/après dans la **même
   transaction** que les mutations DB. Consultation : `archives-tool montrer
   push-nakala`.
+- **Droits par donnée** (ORG-1, 2026-12-15) : le listing d'une collection
+  ne porte pas les drapeaux `isXxx`, et lire chaque donnée coûterait un appel
+  par item. Le rapatriement lit donc une fois la portée `editable`
+  (`external/nakala/droits.py`, pagination **dans le corps**) et en déduit
+  `Item.nakala_modifiable` ; `readable` ne sert pas, il ne liste que les
+  données qui portent un droit explicite. Sans clé : rien n'est modifiable.
 - **Erreurs `validationErrors` surfacées** (T3) : `detail_erreur_nakala`
   annexe le détail par champ d'un 422 au message des deux clients.
 

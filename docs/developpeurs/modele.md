@@ -113,8 +113,9 @@ dans les composeurs de pages (`api/services/pages/`) pour
 Alembic gère les migrations. Depuis REF-4, une migration de départ
 (`alembic/versions/depart_ref4_schema_de_depart.py`) crée le schéma ;
 l'historique d'avant reste au tag `avant-refondation`. Les migrations
-suivantes s'enchaînent sur elle (`org1_titre_nakala` : titre Nakala d'une
-collection, ORG-1). Une base en retard est refusée avec la commande à
+suivantes s'enchaînent sur elle (ORG-1 : `org1_titre_nakala`, titre Nakala
+d'une collection ; `org1_nakala_modifiable`, droit de la clé sur la donnée
+d'un item). Une base en retard est refusée avec la commande à
 lancer : `uv run alembic -x db=<chemin> upgrade head`.
 
 Une base créée avant REF-4 ne se migre pas : l'application et la CLI

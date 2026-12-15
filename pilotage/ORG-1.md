@@ -9,11 +9,13 @@ statut: interrompu
 collections imbriquées, projection à plat vers Nakala, rapatriement de n'importe quel
 fonds, deux couches. Le schéma (`parent_id`, colonnes retirées) se fait dans REF-4.
 
-**Arrêté sur** — lot « Rapatriement, cibles » (`7219d0f`, 15 décembre) : une ou
-plusieurs collections Nakala rapatriées vers des collections d'un fonds, cotes
-« préfixe-identifiant », titre Nakala gardé. Suite 2303. Lots précédents :
-Synchronisation (`fb5fafc`), Dépôt (`50496bc`), Organisation (`fc7df4e`). Suite : les
-droits par donnée (sonde apitest faite, lecture seule).
+**Arrêté sur** — lot « Droits par donnée » (`d4f3663`, 15 décembre) : chaque item
+rapatrié est modifiable ou en lecture seule selon la portée `editable` de la clé ; la
+couche Nakala d'un item en lecture seule est figée (formulaire, édition en ligne,
+service) et toute écriture vers Nakala la refuse ou la laisse de côté. Suite 2331.
+Lots précédents : Rapatriement, cibles (`7219d0f`), Synchronisation (`fb5fafc`), Dépôt
+(`50496bc`), Organisation (`fc7df4e`). Suite : la mise à jour d'un fonds tiers (tirer
+seulement, avec aperçu).
 
 ## Reste
 
@@ -41,8 +43,9 @@ droits par donnée (sonde apitest faite, lecture seule).
   presse)
 - [ ] On rapatrie le fonds public d'un autre déposant ; ses collections arrivent à plat
   et on peut l'organiser localement sans que rien ne soit poussé
-- [ ] La lecture seule s'applique par fonds et par couche : sans droits sur Nakala, les
-  métadonnées sont en lecture seule, l'organisation et l'index restent modifiables
+- [x] La lecture seule s'applique par donnée et par couche : sans droits sur la donnée,
+  sa couche Nakala est figée (formulaire, édition en ligne, service), l'état, les
+  notes et l'organisation restent modifiables ; la page du fonds le signale
 - [ ] La mise à jour d'un fonds tiers ne fait que tirer, avec un aperçu, et ne touche
   pas la couche ColleC
 - [ ] L'import (assistant et profils) vise une collection, pas seulement le fonds
@@ -51,7 +54,7 @@ droits par donnée (sonde apitest faite, lecture seule).
 - [x] Un rapatriement reçoit une ou plusieurs collections Nakala choisies dans un même
   fonds ; leurs items ont pour cote un préfixe choisi suivi de l'identifiant du DOI
   (`PF-abcdef12`)
-- [ ] Le drapeau de droits qui vaut « peut modifier » est vérifié sur apitest ; chaque
+- [x] Le drapeau de droits qui vaut « peut modifier » est vérifié sur apitest ; chaque
   item est modifiable ou en lecture seule selon les droits sur sa donnée
 - [ ] Titres et descriptions multilingues : toutes les langues sont lues, affichées,
   modifiables et repoussées sans perte (test aller-retour sur un titre en deux langues)
@@ -75,6 +78,11 @@ qui contient des données publiées (elles sont détachées sans bruit).
 
 Rapatriement (décidé avec Hugo le 15 décembre, § 8 de la note) : collections choisies
 dans un même fonds ; cote = préfixe + identifiant du DOI ; droits par donnée ; toutes
-les langues modifiables.
+les langues modifiables. La lecture seule « par fonds » de la note d'origine devient,
+avec les droits par donnée, une lecture seule par item ; la page du fonds la résume.
+
+Sonde apitest des droits (15 décembre, `scripts/explorer_droits_nakala.py`) : drapeaux
+cumulatifs ; « peut modifier » ⇔ `isOwner`, `isAdmin` ou `isEditor` ⇔ présence dans
+la portée `editable`. Le listing d'une collection ne porte pas les drapeaux.
 
 Dépend de REF-4.

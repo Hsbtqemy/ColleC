@@ -47,9 +47,9 @@ modèles ni le SQL de `archives_tool.db`. Un changement de schéma = une
 nouvelle migration, et `tests/test_migration.py` vérifie que la chaîne
 entière donne le même schéma que `Base.metadata` (colonnes, types, clés,
 index, contraintes, objets FTS), qu'elle part de `depart_ref4` et reste
-linéaire. Première migration suivante : `org1_titre_nakala` (ORG-1),
-un `ALTER TABLE` direct qui ne recopie pas la table et laisse donc les
-triggers FTS en place.
+linéaire. Migrations suivantes : `org1_titre_nakala` puis
+`org1_nakala_modifiable` (ORG-1), des `ALTER TABLE` directs qui ne recopient
+pas la table et laissent donc les triggers FTS en place.
 
 Une base en retard d'une migration est refusée à l'ouverture, avec la
 commande à lancer (`BaseAMettreAJour`, liste `_COLONNES_POSTERIEURES` de

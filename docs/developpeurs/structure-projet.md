@@ -153,12 +153,30 @@ Conséquences :
 - la lecture seule, aujourd'hui un réglage **global** (`est_lecture_seule`),
   devient aussi une propriété **par fonds et par couche** ;
 - au rapatriement, ColleC doit savoir si l'utilisateur a les droits
-  d'écriture sur les données (à vérifier sur apitest : comment l'API le dit) ;
+  d'écriture sur les données (vérifié sur apitest le 2026-12-15, voir plus
+  bas) ;
 - pour un fonds tiers, la synchronisation est **à sens unique** (tirer) ; un
   changement sur Nakala est montré en aperçu avant d'écraser la copie locale,
   et ne touche jamais la couche ColleC ;
 - pour un fonds à soi, l'organisation suit le § 4 (projection poussée) ; pour
   un fonds tiers, elle reste locale.
+
+**Mise en œuvre (ORG-1, 2026-12-15)** : les droits se tiennent **par
+item**, dans `Item.nakala_modifiable` (vrai, faux, ou vide pour un item non
+lié ou jamais lu, traité comme modifiable). Le rapatriement le pose depuis la
+portée `editable` de la clé (`external/nakala/droits.py`, une lecture paginée
+par rapatriement) ; un dépôt par ColleC le met à vrai. La couche Nakala d'un
+item (`api/services/couche_nakala.py`) : titre, description, date, langue,
+type COAR, DOI, et les clés de `metadonnees` remplies depuis Nakala
+(créateurs, auteurs, sujets, licence, langues, `dcterms_*`). Sur un item en
+lecture seule, le formulaire la montre figée, l'édition en ligne la refuse
+(403), le service ignore ce qu'un formulaire y change ; seule une mise à jour
+tirée de Nakala l'écrit. Pousser, publier, rattacher et pousser des fichiers
+la refusent (`LectureSeuleNakala`) ; les lots de collection et la
+synchronisation de l'organisation laissent ces items de côté et les listent
+dans leur aperçu. La page du fonds le signale, et retire déposer, pousser,
+publier et synchroniser quand aucun item n'est modifiable. La couche ColleC
+(état, numéro, notes, organisation) reste modifiable.
 
 Le texte, l'index de personnes et les annotations sont détaillés dans
 [`texte-index-annotation.md`](texte-index-annotation.md).
@@ -205,8 +223,11 @@ Tranchées le 2026-12-15 :
   (couche Nakala) selon les droits de la clé sur sa donnée ; le push ne vise
   que les modifiables, les autres ne font que tirer ; un fonds peut mêler les
   deux. Source : les drapeaux `isOwner` / `isEditor` / `isDepositor` /
-  `isAdmin` de `GET /datas/{id}`, relatifs à la clé (`nakala-savoir-api.md`) ;
-  lequel vaut « peut modifier » est **à vérifier sur apitest** avant de coder.
+  `isAdmin` de `GET /datas/{id}`, relatifs à la clé (`nakala-savoir-api.md`).
+  Vérifié sur apitest le 2026-12-15 (`scripts/explorer_droits_nakala.py`) :
+  la clé peut modifier une donnée si `isOwner`, `isAdmin` ou `isEditor` est
+  vrai, ce qui revient à sa présence dans la portée `editable` de
+  `POST /users/datas/{scope}` ; `isDepositor` seul ne suffit pas.
 - **Titres et descriptions multilingues** : toutes les langues sont gardées,
   affichées et **modifiables** dans l'interface, et repoussées sans perte
   (Por Favor : titre espagnol, description française). C'est la décision la

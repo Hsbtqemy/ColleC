@@ -10,6 +10,13 @@ Opérations couvertes :
 - `creer_depot`       → `POST /datas` (status + files[] + metas[]) → DOI
 - `creer_collection`  → `POST /collections` (status + metas[] + datas[]) → DOI
 - `rattacher_a_collection` → `POST /datas/{id}/collections`
+- `lire_collections_depot` / `rattacher_aux_collections` /
+  `detacher_des_collections` → appartenances d'un dépôt (ORG-1). Sondé sur
+  apitest le 2026-12-15 (`scripts/explorer_rattachement_collections_nakala.py`) :
+  valable sur un dépôt publié, sans nouvelle version ; rattacher et détacher
+  sont **tout ou rien et pas idempotents** (une collection déjà rattachée, ou
+  pas rattachée, dans le lot → 500, rien n'est fait) : n'envoyer que la
+  différence avec `lire_collections_depot`.
 - `supprimer_depot` / `supprimer_upload` → cleanup (dépôt pending / orphelin)
 
 Réversibilité : un dépôt `pending` est supprimable (pas de DOI DataCite
@@ -277,11 +284,44 @@ class NakalaEcritureClient:
 
     def rattacher_a_collection(self, depot_id: str, collection_id: str) -> None:
         """Rattache un dépôt existant à une collection (POST, additif)."""
+        self.rattacher_aux_collections(depot_id, [collection_id])
+
+    def lire_collections_depot(self, depot_id: str) -> list[str]:
+        """Les collections d'un dépôt (`collectionsIds` de `GET /datas/{id}`),
+        lues avec la clé : un dépôt privé ou `pending` n'est pas public."""
+        reponse = self._requete("GET", f"/datas/{depot_id}")
+        self._verifier_statut(reponse, contexte=f"GET /datas/{depot_id}")
+        return list(reponse.json().get("collectionsIds") or [])
+
+    def rattacher_aux_collections(
+        self, depot_id: str, collections_ids: list[str]
+    ) -> None:
+        """Rattache un dépôt à des collections (`POST /datas/{id}/collections`).
+        Tout ou rien : aucune ne doit déjà contenir le dépôt."""
+        if not collections_ids:
+            return
         reponse = self._requete(
-            "POST", f"/datas/{depot_id}/collections", json=[collection_id]
+            "POST", f"/datas/{depot_id}/collections", json=list(collections_ids)
         )
         self._verifier_statut(
-            reponse, contexte=f"rattacher {depot_id} → collection {collection_id}"
+            reponse,
+            contexte=f"rattacher {depot_id} → {', '.join(collections_ids)}",
+        )
+
+    def detacher_des_collections(
+        self, depot_id: str, collections_ids: list[str]
+    ) -> None:
+        """Détache un dépôt des collections données, et d'elles seules
+        (`DELETE /datas/{id}/collections`). Tout ou rien : toutes doivent
+        contenir le dépôt."""
+        if not collections_ids:
+            return
+        reponse = self._requete(
+            "DELETE", f"/datas/{depot_id}/collections", json=list(collections_ids)
+        )
+        self._verifier_statut(
+            reponse,
+            contexte=f"détacher {depot_id} de {', '.join(collections_ids)}",
         )
 
     def ajouter_fichier(

@@ -413,3 +413,55 @@ def test_detail_erreur_corps_non_json() -> None:
 
     rep = httpx.Response(500, text="Internal Server Error (plain text)")
     assert detail_erreur_nakala(rep) == "Internal Server Error (plain text)"
+
+
+def test_appartenances_d_un_depot() -> None:
+    """ORG-1 : lire `collectionsIds`, rattacher et détacher par lot ; un lot
+    vide n'émet aucune requête."""
+    import json
+
+    vus: list[tuple[str, str, object]] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        corps = json.loads(request.content) if request.content else None
+        vus.append((request.method, request.url.path, corps))
+        if request.method == "GET":
+            return httpx.Response(200, json={"collectionsIds": ["10.34847/nkl.a"]})
+        return httpx.Response(200, json={})
+
+    with _client(handler) as c:
+        assert c.lire_collections_depot("10.34847/nkl.d1") == ["10.34847/nkl.a"]
+        c.rattacher_aux_collections(
+            "10.34847/nkl.d1", ["10.34847/nkl.b", "10.34847/nkl.c"]
+        )
+        c.detacher_des_collections("10.34847/nkl.d1", ["10.34847/nkl.a"])
+        c.rattacher_aux_collections("10.34847/nkl.d1", [])
+        c.detacher_des_collections("10.34847/nkl.d1", [])
+    assert vus == [
+        ("GET", "/datas/10.34847/nkl.d1", None),
+        (
+            "POST",
+            "/datas/10.34847/nkl.d1/collections",
+            ["10.34847/nkl.b", "10.34847/nkl.c"],
+        ),
+        ("DELETE", "/datas/10.34847/nkl.d1/collections", ["10.34847/nkl.a"]),
+    ]
+
+
+def test_rattacher_un_lot_deja_rattache_leve() -> None:
+    """Nakala répond 500 si une collection du lot contient déjà le dépôt
+    (sonde du 2026-12-15) : l'erreur remonte, l'appelant n'envoie que la
+    différence."""
+    from archives_tool.external.nakala.client import ErreurNakala
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(
+            500,
+            json={"code": 500, "message": "Data X is already in collection Y."},
+        )
+
+    with (
+        _client(handler) as c,
+        pytest.raises(ErreurNakala, match="already in collection"),
+    ):
+        c.rattacher_aux_collections("10.34847/nkl.d1", ["10.34847/nkl.a"])

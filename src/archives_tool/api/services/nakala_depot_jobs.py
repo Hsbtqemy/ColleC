@@ -107,6 +107,8 @@ class EtatJobDepot:
     # le rapport renvoyé par ``deposer_collection``). Avant ça, vides.
     deposes: list[str] = field(default_factory=list)  # cotes
     sautes: list[str] = field(default_factory=list)
+    # Déjà déposés, rattachés à des collections Nakala (ORG-1).
+    rattaches: list[str] = field(default_factory=list)
     non_deposables: list[str] = field(default_factory=list)
     erreurs: list[tuple[str, str]] = field(default_factory=list)
     collection_doi: str | None = None  # connu après le 1er coup de POST /collections
@@ -325,6 +327,7 @@ def executer_depot_collection(
                 etat.collection_creee = rapport.collection_creee
                 etat.deposes = [r.cote for r in rapport.deposes]
                 etat.sautes = list(rapport.sautes)
+                etat.rattaches = [r.cote for r in rapport.rattaches]
                 etat.non_deposables = list(rapport.non_deposables)
                 etat.erreurs = list(rapport.erreurs)
     except BaseException as exc:

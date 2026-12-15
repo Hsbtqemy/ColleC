@@ -51,6 +51,12 @@
       <div class="compteur-valeur">{{ etat.sautes|length }}</div>
       <div class="text-xs text-gray-500">sauté(s)</div>
     </div>
+    {%- if etat.rattaches %}
+    <div class="compteur">
+      <div class="compteur-valeur" data-ton="succes">{{ etat.rattaches|length }}</div>
+      <div class="text-xs text-gray-500">rattaché(s)</div>
+    </div>
+    {%- endif %}
     <div class="compteur">
       <div class="compteur-valeur" data-ton="avert">{{ etat.non_deposables|length }}</div>
       <div class="text-xs text-gray-500">non-déposable(s)</div>

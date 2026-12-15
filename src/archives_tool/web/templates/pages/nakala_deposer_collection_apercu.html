@@ -1,7 +1,9 @@
 {# Aperçu (dry-run) du dépôt d'une collection sur Nakala.
 
    Variables :
-   - rapport : RapportDepotCollection (deposes/sautes/non_deposables/erreurs)
+   - rapport : RapportDepotCollection (deposes/sautes/rattaches/
+     non_deposables/erreurs). `rattaches` (ORG-1) : items déjà déposés à
+     rattacher aux collections Nakala où ils manquent.
    - cote : cote de la collection
    - fonds : cote du fonds parent (ou "")
    - collection_titre : libellé humain
@@ -46,6 +48,21 @@
   <ul>
     {% for r in rapport.deposes[:200] %}
     <li><code>{{ r.cote }}</code> — {{ r.nb_fichiers }} fichier(s)</li>
+    {% endfor %}
+  </ul>
+</details>
+{% endif %}
+
+{% if rapport.rattaches %}
+<details class="details-liste mb-4">
+  <summary data-ton="succes">{{ rapport.rattaches|length }} item(s) déjà déposé(s) à rattacher</summary>
+  <p class="text-sm text-gray-500">
+    Chacun reçoit les collections Nakala de son arbre où il manque encore ;
+    aucune n'est retirée.
+  </p>
+  <ul>
+    {% for r in rapport.rattaches[:200] %}
+    <li><code>{{ r.cote }}</code> → {{ r.manquantes | join(', ') }}</li>
     {% endfor %}
   </ul>
 </details>
@@ -102,14 +119,15 @@
 </p>
 {% endif %}
 
-{% if total == 0 %}
+{% set a_rattacher = rapport.rattaches|length %}
+{% if total == 0 and a_rattacher == 0 %}
 <p class="text-sm text-gray-500">Rien à déposer (collection vide ou tous items non-déposables / déjà déposés).</p>
 {% elif not est_lecture_seule() %}
 <form method="post" action="/nakala/deposer-collection" data-envoi-unique>
   <input type="hidden" name="cote" value="{{ cote }}">
   <input type="hidden" name="fonds" value="{{ fonds }}">
   <button type="submit" class="bouton bouton-valider">
-    Déposer sur Nakala ({{ total }} item(s) — réserver les DOI)
+    Déposer sur Nakala ({{ total }} item(s) — réserver les DOI{% if a_rattacher %} ; {{ a_rattacher }} à rattacher{% endif %})
   </button>
   <span data-envoi-indicateur hidden class="indicateur-envoi">
     Lancement…

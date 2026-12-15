@@ -135,6 +135,22 @@ class _FakeWriteClient:
     def supprimer_upload(self, sha1):
         pass
 
+    # Appartenances Nakala (ORG-1) : état simulé par DOI de dépôt.
+    def lire_collections_depot(self, depot_id):
+        return list(getattr(self, "appartenances", {}).get(depot_id, []))
+
+    def rattacher_aux_collections(self, depot_id, collections_ids):
+        self.__dict__.setdefault("rattachements", []).append(
+            (depot_id, list(collections_ids))
+        )
+        app = self.__dict__.setdefault("appartenances", {})
+        app.setdefault(depot_id, []).extend(collections_ids)
+
+    def detacher_des_collections(self, depot_id, collections_ids):
+        self.__dict__.setdefault("detachements", []).append(
+            (depot_id, list(collections_ids))
+        )
+
     def fermer(self) -> None:
         pass
 
@@ -174,6 +190,30 @@ def test_get_apercu_renvoie_200_avec_rapport(
     assert "à déposer" in r.text
     assert "AS-001" in r.text
     assert "/nakala/deposer-collection" in r.text  # form action
+
+
+def test_get_apercu_annonce_les_rattachements(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """ORG-1 : un item déjà déposé n'est plus seulement « sauté » ; l'aperçu
+    annonce son rattachement à la collection que le dépôt va créer, et le
+    bouton reste proposé même s'il n'y a rien à déposer."""
+    from archives_tool.models import Item
+
+    client = _client(tmp_path, monkeypatch)
+    engine = creer_engine(tmp_path / "test.db")
+    with creer_session_factory(engine)() as s:
+        s.scalar(
+            select(Item).where(Item.cote == "AS-001")
+        ).doi_nakala = "10.34847/nkl.deja"
+        s.commit()
+    engine.dispose()
+    r = client.get("/nakala/deposer-collection?cote=AS&fonds=AS")
+    assert r.status_code == 200
+    assert "1 item(s) déjà déposé(s) à rattacher" in r.text
+    assert "(collection à créer)" in r.text
+    assert "1 à rattacher" in r.text
 
 
 def test_get_apercu_sans_api_key_redirige_vers_erreur(

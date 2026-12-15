@@ -98,6 +98,22 @@ class _ClientEcritureStub:
     def supprimer_upload(self, sha1):
         self.supprimes.append(sha1)
 
+    # Appartenances Nakala (ORG-1) : état simulé par DOI de dépôt.
+    def lire_collections_depot(self, depot_id):
+        return list(getattr(self, "appartenances", {}).get(depot_id, []))
+
+    def rattacher_aux_collections(self, depot_id, collections_ids):
+        self.__dict__.setdefault("rattachements", []).append(
+            (depot_id, list(collections_ids))
+        )
+        app = self.__dict__.setdefault("appartenances", {})
+        app.setdefault(depot_id, []).extend(collections_ids)
+
+    def detacher_des_collections(self, depot_id, collections_ids):
+        self.__dict__.setdefault("detachements", []).append(
+            (depot_id, list(collections_ids))
+        )
+
     def fermer(self) -> None:
         self.ferme = True
 

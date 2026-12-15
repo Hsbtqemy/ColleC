@@ -65,6 +65,27 @@ def filtre_perimetre(collection_id: int) -> ColumnElement[bool]:
     return Item.id.in_(items_du_perimetre(collection_id))
 
 
+def collections_et_ancetres_de_item(db: Session, item_id: int) -> list[Collection]:
+    """Les collections d'un item, directes et calculées : ses collections
+    directes et tous leurs ancêtres (une requête, CTE récursive montante)."""
+    depart = (
+        select(ItemCollection.collection_id.label("id"))
+        .where(ItemCollection.item_id == item_id)
+        .cte("montee", recursive=True)
+    )
+    suite = (
+        select(Collection.parent_id)
+        .join(depart, Collection.id == depart.c.id)
+        .where(Collection.parent_id.is_not(None))
+    )
+    ids = select(depart.union(suite).c.id)
+    return list(
+        db.scalars(
+            select(Collection).where(Collection.id.in_(ids)).order_by(Collection.id)
+        ).all()
+    )
+
+
 # ---------------------------------------------------------------------------
 # Ancêtres et descendants
 # ---------------------------------------------------------------------------

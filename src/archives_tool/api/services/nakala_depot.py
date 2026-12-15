@@ -29,7 +29,11 @@ from typing import Any
 
 from sqlalchemy import select
 
-from archives_tool.api.services.arbre_collections import titre_nakala_effectif
+from archives_tool.api.services.arbre_collections import (
+    collections_et_ancetres_de_item,
+    filtre_perimetre,
+    titre_nakala_effectif,
+)
 from archives_tool.api.services.nakala import mettre_en_cache_depot
 from archives_tool.api.services.vocabulaires import type_coar_pour_nakala
 from archives_tool.external.nakala.client import ClientLectureNakala, ErreurNakala
@@ -215,6 +219,26 @@ class RapportDepot:
     fichiers: list[str] = field(default_factory=list)
     metas: list[dict[str, Any]] = field(default_factory=list)
     avertissements: list[str] = field(default_factory=list)
+    # Collections Nakala données au dépôt (ORG-1) : toutes celles de l'item,
+    # ancêtres compris, qui ont un DOI.
+    collections: list[str] = field(default_factory=list)
+
+
+def collections_nakala_voulues(
+    db: Any, item: Item, *, en_plus: str | None = None
+) -> list[str]:
+    """DOI des collections Nakala où l'item doit figurer : ses collections
+    directes et tous leurs ancêtres (appartenance calculée, ORG-1), pour
+    celles qui sont déposées ; plus `en_plus` (la collection en cours de
+    dépôt). Trié, sans doublon."""
+    dois = {
+        c.doi_nakala
+        for c in collections_et_ancetres_de_item(db, item.id)
+        if c.doi_nakala
+    }
+    if en_plus:
+        dois.add(en_plus)
+    return sorted(dois)
 
 
 def _fichiers_locaux(
@@ -259,7 +283,10 @@ def deposer_item(
 ) -> RapportDepot:
     """Crée un dépôt Nakala depuis un Item ColleC.
 
-    - Item déjà déposé (`doi_nakala`) → `deja_depose=True`, rien fait.
+    - Item déjà déposé (`doi_nakala`) → `deja_depose=True`, rien fait (le
+      rattachement à ses collections passe par `rattacher_item`).
+    - Le dépôt reçoit d'un coup toutes les collections Nakala de l'item
+      (`collections_nakala_voulues`), plus `collection_doi`.
     - Aucun fichier local → `DepotImpossible`.
     - métadonnées insuffisantes → `MetaInvalide` (preflight).
     - dry-run (défaut) → renvoie le plan (metas, fichiers, avertissements)
@@ -285,6 +312,9 @@ def deposer_item(
     slugs = item_vers_slugs(item, licence_defaut=licence_defaut)
     metas = slugs_vers_metas(slugs)
     metas, avertissements = preflight_appliquer(metas)  # peut lever MetaInvalide
+    # Toutes les collections Nakala de l'item d'un coup (ORG-1) : directes,
+    # ancêtres, miroir, et la collection en cours de dépôt.
+    collections_ids = collections_nakala_voulues(db, item, en_plus=collection_doi)
 
     if dry_run:
         logger.info(
@@ -302,6 +332,7 @@ def deposer_item(
             fichiers=[nom for _, nom, _ in locaux],
             metas=metas,
             avertissements=avertissements,
+            collections=collections_ids,
         )
 
     # Réel : upload des fichiers puis création du dépôt.
@@ -343,7 +374,7 @@ def deposer_item(
             metas=metas,
             files=uploades,
             status=statut,
-            collections_ids=[collection_doi] if collection_doi else None,
+            collections_ids=collections_ids or None,
         )
     except ErreurNakala:
         # Cleanup best-effort des uploads orphelins (le POST a échoué après upload).
@@ -386,6 +417,7 @@ def deposer_item(
         fichiers=[nom for _, nom, _ in locaux],
         metas=metas,
         avertissements=avertissements,
+        collections=collections_ids,
     )
 
 
@@ -423,6 +455,63 @@ def collection_vers_metas(collection: Collection) -> list[dict[str, Any]]:
     return slugs_vers_metas(slugs)
 
 
+#: Libellé, en dry-run, de la collection Nakala que le dépôt va créer (elle
+#: n'a pas encore de DOI) dans la liste des rattachements prévus.
+COLLECTION_A_CREER = "(collection à créer)"
+
+
+@dataclass
+class RapportRattachement:
+    """Rattachement d'un item déjà déposé à ses collections Nakala (ORG-1).
+    `manquantes` : celles où il n'est pas encore ; rattachées si `applique`."""
+
+    cote: str
+    doi: str
+    manquantes: list[str] = field(default_factory=list)
+    applique: bool = False
+
+
+def rattacher_item(
+    db: Any,
+    client: NakalaEcritureClient,
+    item: Item,
+    *,
+    collection_doi: str | None = None,
+    collection_a_creer: bool = False,
+    dry_run: bool = True,
+) -> RapportRattachement:
+    """Rattache un item déjà déposé à celles de ses collections Nakala où il
+    n'est pas encore (directes, ancêtres, `collection_doi`).
+
+    Relit d'abord ses `collectionsIds` sur Nakala : rattacher est tout ou
+    rien et pas idempotent (sonde du 2026-12-15), on n'envoie donc que la
+    différence. N'ajoute jamais de détachement : c'est la synchronisation,
+    avec aperçu, qui les propose. En dry-run, `collection_a_creer` ajoute
+    au plan la collection que le dépôt va créer."""
+    if not item.doi_nakala:
+        raise DepotImpossible(f"Item {item.cote!r} n'est pas déposé.")
+    voulues = collections_nakala_voulues(db, item, en_plus=collection_doi)
+    actuelles = set(client.lire_collections_depot(item.doi_nakala))
+    manquantes = [d for d in voulues if d not in actuelles]
+    rapport = RapportRattachement(
+        cote=item.cote, doi=item.doi_nakala, manquantes=manquantes
+    )
+    if dry_run:
+        if collection_a_creer:
+            rapport.manquantes.append(COLLECTION_A_CREER)
+        return rapport
+    if manquantes:
+        client.rattacher_aux_collections(item.doi_nakala, manquantes)
+        rapport.applique = True
+        logger.info(
+            "rattachement item cote=%s doi=%s collections=%s",
+            item.cote,
+            item.doi_nakala,
+            ",".join(manquantes),
+        )
+    return rapport
+
+
 @dataclass
 class RapportDepotCollection:
     """Résultat agrégé d'un `deposer_collection`."""
@@ -433,6 +522,8 @@ class RapportDepotCollection:
     collection_creee: bool = False
     deposes: list[RapportDepot] = field(default_factory=list)
     sautes: list[str] = field(default_factory=list)  # déjà déposés
+    # Déjà déposés et rattachés (ou à rattacher) à des collections (ORG-1).
+    rattaches: list[RapportRattachement] = field(default_factory=list)
     non_deposables: list[str] = field(default_factory=list)  # aucun fichier local
     erreurs: list[tuple[str, str]] = field(default_factory=list)
 
@@ -455,9 +546,11 @@ def deposer_collection(
     - Collection déjà déposée (`doi_nakala`) → réutilisée (pas recréée).
     - Dry-run (défaut) : ne crée rien ; renvoie le plan par item.
     - Réel : `POST /collections` → pose `Collection.doi_nakala`, puis
-      `deposer_item` par item déposable en rattachant. Items déjà déposés →
-      `sautes` ; sans fichier local → `non_deposables` ; échec mapping/Nakala
-      → `erreurs` (n'arrête pas le lot).
+      `deposer_item` par item déposable, qui reçoit toutes ses collections
+      Nakala. Items déjà déposés → `sautes`, et rattachés à celles de leurs
+      collections où ils manquent (`rattaches`, ORG-1) ; sans fichier local
+      → `non_deposables` ; échec mapping/Nakala → `erreurs` (n'arrête pas
+      le lot).
 
     ``progress`` (D1 backlog dépôt UI) : callback optionnel
     ``(cote, index_1based, total)`` appelé une fois par item APRÈS son
@@ -489,7 +582,13 @@ def deposer_collection(
         collection_doi=collection.doi_nakala,
     )
 
-    total = len(collection.items)
+    # Le périmètre : items directs et ceux des sous-collections (ORG-1).
+    items = list(
+        db.scalars(
+            select(Item).where(filtre_perimetre(collection.id)).order_by(Item.cote)
+        ).all()
+    )
+    total = len(items)
     logger.info(
         "depot collection START cote=%s dry_run=%s nb_items=%d doi_existant=%s",
         collection.cote,
@@ -514,7 +613,7 @@ def deposer_collection(
             statut_collection,
         )
 
-    for index, item in enumerate(collection.items, start=1):
+    for index, item in enumerate(items, start=1):
         try:
             r = deposer_item(
                 db,
@@ -534,6 +633,22 @@ def deposer_collection(
         else:
             if r.deja_depose:
                 rapport.sautes.append(item.cote)
+                # ORG-1 : déjà déposé → rattaché à ses collections au lieu
+                # d'être seulement sauté.
+                try:
+                    rr = rattacher_item(
+                        db,
+                        client,
+                        item,
+                        collection_doi=rapport.collection_doi,
+                        collection_a_creer=dry_run and not rapport.collection_doi,
+                        dry_run=dry_run,
+                    )
+                except ErreurNakala as exc:
+                    rapport.erreurs.append((item.cote, str(exc)))
+                else:
+                    if rr.manquantes:
+                        rapport.rattaches.append(rr)
             else:
                 rapport.deposes.append(r)
         # Progression : fire UNE fois par item, apres son traitement.

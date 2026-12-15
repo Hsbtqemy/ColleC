@@ -50,6 +50,22 @@ class _FakeWriteClient:
     def supprimer_upload(self, sha1):
         self.supprimes.append(sha1)
 
+    # Appartenances Nakala (ORG-1) : état simulé par DOI de dépôt.
+    def lire_collections_depot(self, depot_id):
+        return list(getattr(self, "appartenances", {}).get(depot_id, []))
+
+    def rattacher_aux_collections(self, depot_id, collections_ids):
+        self.__dict__.setdefault("rattachements", []).append(
+            (depot_id, list(collections_ids))
+        )
+        app = self.__dict__.setdefault("appartenances", {})
+        app.setdefault(depot_id, []).extend(collections_ids)
+
+    def detacher_des_collections(self, depot_id, collections_ids):
+        self.__dict__.setdefault("detachements", []).append(
+            (depot_id, list(collections_ids))
+        )
+
 
 @pytest.fixture
 def db_path(tmp_path: Path) -> Path:
@@ -1068,6 +1084,8 @@ def test_deposer_collection_progress_2e_run_tout_saute(
         item = s.scalar(select(Item).where(Item.cote == "AS-001"))
         item.doi_nakala = "10.34847/nkl.itemDEJA"
         s.commit()
+        # Déjà rattaché sur Nakala à la miroir : rien à rattacher (ORG-1).
+        client.appartenances = {"10.34847/nkl.itemDEJA": ["10.34847/nkl.colDEJA"]}
         appels: list[tuple[str, int, int]] = []
         rapport = deposer_collection(
             s,
@@ -1081,6 +1099,8 @@ def test_deposer_collection_progress_2e_run_tout_saute(
     # 2e run : aucune ecriture client
     assert client.collections == []
     assert client.depot_cree is None
+    assert getattr(client, "rattachements", []) == []
+    assert rapport.rattaches == []
     # La collection n'est pas re-creee (DOI deja pose)
     assert rapport.collection_creee is False
     assert rapport.collection_doi == "10.34847/nkl.colDEJA"

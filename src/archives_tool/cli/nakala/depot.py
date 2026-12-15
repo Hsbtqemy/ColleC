@@ -219,6 +219,15 @@ def cmd_nakala_deposer_collection(
                         for r in rapport.deposes
                     ],
                     "sautes": list(rapport.sautes),
+                    "rattaches": [
+                        {
+                            "cote": r.cote,
+                            "doi": r.doi,
+                            "collections": list(r.manquantes),
+                            "applique": r.applique,
+                        }
+                        for r in rapport.rattaches
+                    ],
                     "non_deposables": list(rapport.non_deposables),
                     "erreurs": [
                         {"cote": c, "detail": detail} for c, detail in rapport.erreurs
@@ -237,9 +246,12 @@ def cmd_nakala_deposer_collection(
     typer.echo(
         f"[{mode}] Collection {collection.cote} → {cible} : "
         f"{len(rapport.deposes)} déposé(s), {len(rapport.sautes)} déjà déposé(s), "
+        f"{len(rapport.rattaches)} rattaché(s), "
         f"{len(rapport.non_deposables)} sans fichier local, "
         f"{len(rapport.erreurs)} erreur(s)."
     )
+    for r in rapport.rattaches:
+        typer.echo(f"  ↳ {r.cote} → {', '.join(r.manquantes)}")
     for c, detail in rapport.erreurs:
         typer.echo(f"  ✗ {c} : {detail}", err=True)
     if not no_dry_run:

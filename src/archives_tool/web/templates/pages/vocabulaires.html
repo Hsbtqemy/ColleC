@@ -15,7 +15,7 @@
     <a href="/" class="hover:underline">Tableau de bord</a> ›
     <span>Vocabulaires</span>
   </p>
-  <h1 class="text-2xl font-medium mt-2">Vocabulaires personnalisés</h1>
+  <h1 class="titre-page mt-2">Vocabulaires personnalisés</h1>
   <p class="text-sm text-gray-500 mt-1">
     Listes de valeurs contrôlées propres à ce chantier (tags
     personnages, typologies internes, etc.). Distincts des
@@ -24,60 +24,55 @@
   </p>
 </header>
 
-<section style="margin-bottom:36px;">
-  <h2 style="font-size:11px;font-weight:500;color:#9ca3af;letter-spacing:.04em;text-transform:uppercase;margin-bottom:12px;">
+<section class="section-page">
+  <h2 class="surtitre">
     Vocabulaires définis ({{ vocabulaires | length }})
   </h2>
 
   {% if not vocabulaires %}
-    <p class="text-sm text-gray-500 italic"
-       style="padding:24px;border:1px dashed rgba(0,0,0,0.10);border-radius:4px;text-align:center;">
+    <p class="liste-vide">
       Aucun vocabulaire défini. Créez-en un ci-dessous pour structurer
       les valeurs d'un champ personnalisé.
     </p>
   {% else %}
-    <table class="w-full" style="font-size:13px;border-collapse:collapse;">
+    <table class="tableau-liste">
       <thead>
-        <tr style="border-bottom:1px solid rgba(0,0,0,0.10);text-align:left;color:#6b7280;font-weight:500;">
-          <th style="padding:8px 10px;">Code</th>
-          <th style="padding:8px 10px;">Libellé</th>
-          <th style="padding:8px 10px;text-align:right;">Valeurs</th>
-          <th style="padding:8px 10px;">Portée</th>
-          <th style="padding:8px 10px;">Description</th>
-          <th style="padding:8px 10px;text-align:right;">Actions</th>
+        <tr>
+          <th>Code</th>
+          <th>Libellé</th>
+          <th class="cellule-nombre">Valeurs</th>
+          <th>Portée</th>
+          <th>Description</th>
+          <th class="cellule-actions">Actions</th>
         </tr>
       </thead>
       <tbody>
         {% for v in vocabulaires %}
         {% set nb_fonds = v.fonds_rattaches | length %}
-        <tr style="border-bottom:1px solid rgba(0,0,0,0.06);">
-          <td style="padding:8px 10px;" class="font-mono">{{ v.code }}</td>
-          <td style="padding:8px 10px;">{{ v.libelle }}</td>
-          <td style="padding:8px 10px;text-align:right;color:#6b7280;">
+        <tr>
+          <td class="font-mono">{{ v.code }}</td>
+          <td>{{ v.libelle }}</td>
+          <td class="cellule-nombre cellule-attenuee">
             {{ v.valeurs | length }}
           </td>
-          <td style="padding:8px 10px;">
+          <td>
             {% if nb_fonds == 0 %}
-              <span style="display:inline-block;padding:1px 8px;font-size:11px;
-                           background:#f3f4f6;color:#6b7280;border-radius:10px;"
+              <span class="pastille"
                     title="Visible dans l'autocomplete de tous les fonds">
                 global
               </span>
             {% else %}
-              <span style="display:inline-block;padding:1px 8px;font-size:11px;
-                           background:#dbeafe;color:#1e40af;border-radius:10px;"
+              <span class="pastille" data-ton="info"
                     title="{{ v.fonds_rattaches | map(attribute='cote') | join(', ') }}">
                 {{ nb_fonds }} fonds
               </span>
             {% endif %}
           </td>
-          <td style="padding:8px 10px;color:#6b7280;">
+          <td class="cellule-attenuee">
             {{ v.description or '—' }}
           </td>
-          <td style="padding:8px 10px;text-align:right;">
-            <a href="/vocabulaires/{{ v.id }}"
-               class="rounded hover:bg-gray-50"
-               style="padding:3px 8px;font-size:12px;border:1px solid rgba(0,0,0,0.10);color:#374151;">
+          <td class="cellule-actions">
+            <a href="/vocabulaires/{{ v.id }}" class="bouton bouton-compact">
               Détail
             </a>
           </td>
@@ -89,12 +84,12 @@
 </section>
 
 {% if not est_lecture_seule() %}
-<section style="border-top:1px solid rgba(0,0,0,0.08);padding-top:24px;">
-  <h2 style="font-size:11px;font-weight:500;color:#9ca3af;letter-spacing:.04em;text-transform:uppercase;margin-bottom:12px;">
+<section class="section-separee">
+  <h2 class="surtitre">
     Créer un nouveau vocabulaire
   </h2>
 
-  <form method="post" action="/vocabulaires/creer" style="max-width:680px;">
+  <form method="post" action="/vocabulaires/creer" class="formulaire">
     {# Libellé d'abord pour ordre de lecture naturel, code dessous
        avec auto-slug depuis le libellé (data-slug-depuis, formulaires.js). #}
     {{ champ('libelle', 'Libellé', formulaire.libelle,
@@ -123,16 +118,11 @@
               help_text='Optionnel — préfixe URI pour formaliser les valeurs comme URI canoniques.',
               mono=true) }}
 
-    <div class="flex items-center justify-end gap-2"
-         style="border-top:1px solid rgba(0,0,0,0.08);padding-top:16px;margin-top:8px;">
-      <a href="/"
-         class="inline-flex items-center gap-1.5 rounded hover:bg-gray-50"
-         style="padding:6px 14px;font-size:13px;color:#374151;border:1px solid rgba(0,0,0,0.10);">
+    <div class="formulaire-pied">
+      <a href="/" class="bouton">
         Retour au tableau de bord
       </a>
-      <button type="submit"
-              class="inline-flex items-center gap-1.5 rounded"
-              style="padding:6px 14px;font-size:13px;background:#1f1f1f;color:white;border:1px solid #1f1f1f;">
+      <button type="submit" class="bouton bouton-principal">
         Créer le vocabulaire
       </button>
     </div>
@@ -140,8 +130,7 @@
 
 </section>
 {% else %}
-<p class="text-sm text-amber-700 italic"
-   style="padding:12px 16px;background:#fef3c7;border:1px solid #fde68a;border-radius:4px;">
+<p class="message message-avert italic">
   Création désactivée (mode lecture seule).
 </p>
 {% endif %}

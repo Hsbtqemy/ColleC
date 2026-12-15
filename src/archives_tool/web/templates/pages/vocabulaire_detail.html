@@ -21,9 +21,9 @@
     <a href="/vocabulaires" class="hover:underline">Vocabulaires</a> ›
     <span class="font-mono">{{ vocabulaire.code }}</span>
   </p>
-  <h1 class="text-2xl font-medium mt-2">
+  <h1 class="titre-page mt-2">
     {{ vocabulaire.libelle }}
-    <span class="font-mono text-gray-500 ml-2" style="font-size:14px;">{{ vocabulaire.code }}</span>
+    <span class="code-titre">{{ vocabulaire.code }}</span>
   </h1>
   {% if vocabulaire.description %}
     <p class="text-sm text-gray-700 mt-1">{{ vocabulaire.description }}</p>
@@ -32,15 +32,14 @@
 
 {# Bandeau d'erreur globale (suppression refusée par ex.) #}
 {% if erreurs_vocab and '_global' in erreurs_vocab %}
-  <p class="text-sm text-red-700"
-     style="padding:12px 16px;background:#fee;border:1px solid #fcc;border-radius:4px;margin-bottom:24px;">
+  <p class="message message-erreur">
     {{ erreurs_vocab['_global'] }}
   </p>
 {% endif %}
 
 {# ---- Bloc 1 : Modification du vocabulaire ---- #}
-<section style="margin-bottom:36px;max-width:680px;">
-  <h2 style="font-size:11px;font-weight:500;color:#9ca3af;letter-spacing:.04em;text-transform:uppercase;margin-bottom:12px;">
+<section class="section-page formulaire">
+  <h2 class="surtitre">
     Métadonnées du vocabulaire
   </h2>
 
@@ -54,16 +53,13 @@
                  formulaire_vocab.description_interne, lignes=2) }}
     {{ champ('uri_base', 'URI de base', formulaire_vocab.uri_base, mono=true) }}
 
-    <div class="flex items-center justify-end gap-2"
-         style="border-top:1px solid rgba(0,0,0,0.08);padding-top:16px;">
+    <div class="formulaire-pied">
       {% if est_lecture_seule() %}
-        <span style="padding:6px 14px;font-size:13px;color:#92400e;font-style:italic;">
+        <span class="mention-lecture-seule">
           Enregistrement désactivé (mode lecture seule)
         </span>
       {% else %}
-        <button type="submit"
-                class="inline-flex items-center gap-1.5 rounded"
-                style="padding:6px 14px;font-size:13px;background:#1f1f1f;color:white;border:1px solid #1f1f1f;">
+        <button type="submit" class="bouton bouton-principal">
           Enregistrer les métadonnées
         </button>
       {% endif %}
@@ -73,55 +69,48 @@
 
 {# ---- Bloc 1.5 : Fonds rattachés (T3 scoping) ---- #}
 {% if tous_les_fonds is defined %}
-<section style="margin-bottom:36px;max-width:680px;">
-  <h2 style="font-size:11px;font-weight:500;color:#9ca3af;letter-spacing:.04em;text-transform:uppercase;margin-bottom:6px;">
+<section class="section-page formulaire">
+  <h2 class="surtitre">
     Fonds rattachés
     {% if ids_fonds_rattaches %}
       ({{ ids_fonds_rattaches | length }})
     {% else %}
-      <span style="text-transform:none;letter-spacing:0;font-size:11px;color:#6b7280;font-style:italic;">
+      <span class="surtitre-precision italic">
         — global (visible sur tous les fonds)
       </span>
     {% endif %}
   </h2>
-  <p class="text-sm text-gray-500" style="margin-bottom:12px;font-size:12px;">
+  <p class="section-aide">
     Restreindre ce vocabulaire à certains fonds. Sans aucune coche,
     il reste visible dans l'autocomplete d'annotations de tous les
     fonds (défaut). Coché : visible uniquement dans les fonds
     sélectionnés.
   </p>
   {% if not tous_les_fonds %}
-    <p class="text-sm text-gray-500 italic"
-       style="padding:16px;border:1px dashed rgba(0,0,0,0.10);border-radius:4px;">
+    <p class="liste-vide">
       Aucun fonds dans cette base. Créez d'abord un fonds via l'import
       ou l'UI pour pouvoir le rattacher ici.
     </p>
   {% else %}
-    <ul style="list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:6px;">
+    <ul class="grille-fonds">
       {% for f in tous_les_fonds %}
       {% set rattache = f.id in ids_fonds_rattaches %}
       <li>
         {% if est_lecture_seule() %}
-          <span style="display:flex;align-items:center;gap:8px;padding:6px 10px;
-                       border:1px solid rgba(0,0,0,0.08);border-radius:4px;
-                       background:{% if rattache %}#eef6ff{% else %}white{% endif %};">
-            <span style="font-family:monospace;font-size:11px;color:#6b7280;min-width:50px;">{{ f.cote }}</span>
-            <span style="flex:1;font-size:12px;color:#374151;">{{ f.titre }}</span>
-            {% if rattache %}<span style="color:#1e40af;font-size:11px;">✓</span>{% endif %}
+          <span class="fonds-bascule"{% if rattache %} data-rattache="true"{% endif %}>
+            <span class="fonds-bascule-cote">{{ f.cote }}</span>
+            <span class="fonds-bascule-titre">{{ f.titre }}</span>
+            {% if rattache %}<span class="fonds-bascule-signe">✓</span>{% endif %}
           </span>
         {% else %}
-          <div style="display:flex;gap:4px;">
+          <div class="grille-fonds-ligne">
             <form method="post"
-                  action="/vocabulaires/{{ vocabulaire.id }}/fonds/{{ f.cote }}/{% if rattache %}detacher{% else %}attacher{% endif %}"
-                  style="margin:0;flex:1;">
-              <button type="submit"
-                      title="{% if rattache %}Détacher du fonds {{ f.cote }}{% else %}Rattacher au fonds {{ f.cote }}{% endif %}"
-                      style="width:100%;display:flex;align-items:center;gap:8px;padding:6px 10px;
-                             border:1px solid {% if rattache %}#93c5fd{% else %}rgba(0,0,0,0.10){% endif %};border-radius:4px;
-                             background:{% if rattache %}#dbeafe{% else %}white{% endif %};cursor:pointer;text-align:left;">
-                <span style="font-family:monospace;font-size:11px;color:#6b7280;min-width:50px;">{{ f.cote }}</span>
-                <span style="flex:1;font-size:12px;color:#374151;">{{ f.titre }}</span>
-                <span style="font-size:11px;color:{% if rattache %}#1e40af{% else %}#9ca3af{% endif %};">
+                  action="/vocabulaires/{{ vocabulaire.id }}/fonds/{{ f.cote }}/{% if rattache %}detacher{% else %}attacher{% endif %}">
+              <button type="submit" class="fonds-bascule"{% if rattache %} data-rattache="true"{% endif %}
+                      title="{% if rattache %}Détacher du fonds {{ f.cote }}{% else %}Rattacher au fonds {{ f.cote }}{% endif %}">
+                <span class="fonds-bascule-cote">{{ f.cote }}</span>
+                <span class="fonds-bascule-titre">{{ f.titre }}</span>
+                <span class="fonds-bascule-signe">
                   {% if rattache %}✓{% else %}+{% endif %}
                 </span>
               </button>
@@ -133,9 +122,7 @@
                  aux annotations existantes). #}
               <a href="/vocabulaires/{{ vocabulaire.id }}/fonds/{{ f.cote }}/enrichir"
                  title="Enrichir rétroactivement les annotations existantes du fonds {{ f.cote }} avec les URIs de ce vocabulaire."
-                 style="display:flex;align-items:center;padding:6px 10px;
-                        border:1px solid rgba(0,0,0,0.10);border-radius:4px;
-                        background:white;color:#374151;font-size:11px;text-decoration:none;">
+                 class="bouton bouton-compact">
                 ⤴ Enrichir
               </a>
             {% endif %}
@@ -149,27 +136,26 @@
 {% endif %}
 
 {# ---- Bloc 2 : Valeurs ---- #}
-<section style="margin-bottom:36px;">
-  <h2 style="font-size:11px;font-weight:500;color:#9ca3af;letter-spacing:.04em;text-transform:uppercase;margin-bottom:12px;">
+<section class="section-page">
+  <h2 class="surtitre">
     Valeurs contrôlées ({{ vocabulaire.valeurs | length }})
   </h2>
 
   {% if not vocabulaire.valeurs %}
-    <p class="text-sm text-gray-500 italic"
-       style="padding:24px;border:1px dashed rgba(0,0,0,0.10);border-radius:4px;text-align:center;">
+    <p class="liste-vide">
       Aucune valeur. Ajoutez-en une via le formulaire ci-dessous.
     </p>
   {% else %}
-    <table class="w-full" style="font-size:13px;border-collapse:collapse;">
+    <table class="tableau-liste">
       <thead>
-        <tr style="border-bottom:1px solid rgba(0,0,0,0.10);text-align:left;color:#6b7280;font-weight:500;">
-          <th style="padding:8px 10px;">Code</th>
-          <th style="padding:8px 10px;">Libellé</th>
-          <th style="padding:8px 10px;">URI</th>
-          <th style="padding:8px 10px;text-align:right;">Ordre</th>
-          <th style="padding:8px 10px;">État</th>
+        <tr>
+          <th>Code</th>
+          <th>Libellé</th>
+          <th>URI</th>
+          <th class="cellule-nombre">Ordre</th>
+          <th>État</th>
           {% if not est_lecture_seule() %}
-            <th style="padding:8px 10px;text-align:right;">Actions</th>
+            <th class="cellule-actions">Actions</th>
           {% endif %}
         </tr>
       </thead>
@@ -184,29 +170,27 @@
            Mêmes 5 champs que le formulaire d'ajout, mis en grille pour
            tenir sur 1-2 lignes. Erreurs Pydantic ré-affichées sous le
            form. #}
-        <tr style="background:#f0f9ff;border-bottom:1px solid #bfdbfe;">
-          <td colspan="6" style="padding:10px;">
+        <tr class="ligne-edition">
+          <td colspan="6">
             <form method="post"
                   action="/vocabulaires/{{ vocabulaire.id }}/valeurs/{{ v.id }}/modifier"
-                  style="display:grid;grid-template-columns:140px 1fr 1.4fr 70px auto;gap:8px;align-items:center;">
+                  class="formulaire-ligne">
               <input type="text" name="code" value="{{ formulaire_valeur.code }}"
                      placeholder="Code" required
-                     style="font-family:monospace;font-size:13px;padding:5px 8px;border:1px solid rgba(0,0,0,0.20);border-radius:3px;background:white;">
+                     class="champ-texte font-mono">
               <input type="text" name="libelle" value="{{ formulaire_valeur.libelle }}"
                      placeholder="Libellé" required
-                     style="font-size:13px;padding:5px 8px;border:1px solid rgba(0,0,0,0.20);border-radius:3px;background:white;">
+                     class="champ-texte">
               <input type="text" name="uri" value="{{ formulaire_valeur.uri }}"
                      placeholder="URI canonique (optionnel)"
-                     style="font-family:monospace;font-size:12px;padding:5px 8px;border:1px solid rgba(0,0,0,0.20);border-radius:3px;background:white;">
+                     class="champ-texte font-mono">
               <input type="number" name="ordre" value="{{ formulaire_valeur.ordre }}"
-                     style="font-size:13px;padding:5px 8px;border:1px solid rgba(0,0,0,0.20);border-radius:3px;background:white;text-align:right;">
-              <div style="display:flex;gap:6px;align-items:center;">
-                <button type="submit"
-                        style="padding:5px 12px;font-size:12px;background:#1f1f1f;color:white;border:1px solid #1f1f1f;border-radius:3px;cursor:pointer;">
+                     class="champ-texte text-right">
+              <div class="groupe-actions">
+                <button type="submit" class="bouton bouton-compact bouton-principal">
                   Enregistrer
                 </button>
-                <a href="/vocabulaires/{{ vocabulaire.id }}"
-                   style="padding:5px 10px;font-size:12px;border:1px solid rgba(0,0,0,0.10);color:#374151;border-radius:3px;text-decoration:none;background:white;">
+                <a href="/vocabulaires/{{ vocabulaire.id }}" class="bouton bouton-compact">
                   Annuler
                 </a>
               </div>
@@ -214,10 +198,10 @@
                  mais on le préserve quand l'utilisateur sauvegarde. #}
               <textarea name="description_interne" rows="1"
                         placeholder="Description interne (optionnelle)"
-                        style="grid-column:1 / -1;font-size:12px;padding:5px 8px;border:1px solid rgba(0,0,0,0.20);border-radius:3px;background:white;font-family:inherit;resize:vertical;">{{ formulaire_valeur.description_interne }}</textarea>
+                        class="champ-texte formulaire-ligne-pleine">{{ formulaire_valeur.description_interne }}</textarea>
             </form>
             {% if erreurs_valeur %}
-              <p style="font-size:12px;color:var(--state-err);margin:8px 0 0 0;">
+              <p class="champ-erreur">
                 {% for champ, msg in erreurs_valeur.items() %}
                   <strong>{{ champ }}</strong> : {{ msg }}{% if not loop.last %} · {% endif %}
                 {% endfor %}
@@ -226,58 +210,47 @@
           </td>
         </tr>
         {% else %}
-        <tr style="border-bottom:1px solid rgba(0,0,0,0.06);
-                   {% if not v.actif %}opacity:0.55;{% endif %}">
-          <td style="padding:8px 10px;" class="font-mono">{{ v.code }}</td>
-          <td style="padding:8px 10px;">{{ v.libelle }}</td>
-          <td style="padding:8px 10px;color:#6b7280;font-family:monospace;font-size:12px;">
+        <tr{% if not v.actif %} data-actif="false"{% endif %}>
+          <td class="font-mono">{{ v.code }}</td>
+          <td>{{ v.libelle }}</td>
+          <td class="cellule-mono cellule-attenuee">
             {{ v.uri or '—' }}
           </td>
-          <td style="padding:8px 10px;text-align:right;color:#6b7280;">{{ v.ordre or 0 }}</td>
-          <td style="padding:8px 10px;">
+          <td class="cellule-nombre cellule-attenuee">{{ v.ordre or 0 }}</td>
+          <td>
             {% if v.actif %}
-              <span style="color:var(--state-ok);">actif</span>
+              <span class="etat-valeur">actif</span>
             {% else %}
-              <span style="color:#9ca3af;font-style:italic;">déprécié</span>
+              <span class="etat-valeur" data-etat="deprecie">déprécié</span>
             {% endif %}
           </td>
           {% if not est_lecture_seule() %}
-          <td style="padding:8px 10px;text-align:right;">
-            <div class="inline-flex items-center gap-1">
+          <td class="cellule-actions">
+            <div class="groupe-actions">
               <a href="/vocabulaires/{{ vocabulaire.id }}?modifier={{ v.id }}"
                  title="Modifier le code, libellé, URI, ordre ou description de cette valeur."
-                 class="rounded hover:bg-gray-50"
-                 style="padding:3px 8px;font-size:12px;border:1px solid rgba(0,0,0,0.10);color:#374151;text-decoration:none;">
+                 class="bouton bouton-compact">
                 Modifier
               </a>
               {% if v.actif %}
                 <form method="post"
-                      action="/vocabulaires/{{ vocabulaire.id }}/valeurs/{{ v.id }}/deprecier"
-                      style="display:inline;">
-                  <button type="submit"
-                          class="rounded hover:bg-gray-50"
-                          style="padding:3px 8px;font-size:12px;border:1px solid rgba(0,0,0,0.10);color:#92400e;">
+                      action="/vocabulaires/{{ vocabulaire.id }}/valeurs/{{ v.id }}/deprecier">
+                  <button type="submit" class="bouton bouton-compact bouton-avert">
                     Déprécier
                   </button>
                 </form>
               {% else %}
                 <form method="post"
-                      action="/vocabulaires/{{ vocabulaire.id }}/valeurs/{{ v.id }}/reactiver"
-                      style="display:inline;">
-                  <button type="submit"
-                          class="rounded hover:bg-gray-50"
-                          style="padding:3px 8px;font-size:12px;border:1px solid rgba(0,0,0,0.10);color:var(--state-info);">
+                      action="/vocabulaires/{{ vocabulaire.id }}/valeurs/{{ v.id }}/reactiver">
+                  <button type="submit" class="bouton bouton-compact bouton-info">
                     Réactiver
                   </button>
                 </form>
               {% endif %}
               <form method="post"
                     action="/vocabulaires/{{ vocabulaire.id }}/valeurs/{{ v.id }}/supprimer"
-                    style="display:inline;"
                     data-confirmer="Supprimer cette valeur ? Les items qui la portent en métadonnées conserveront leur valeur brute.">
-                <button type="submit"
-                        class="rounded hover:bg-red-50"
-                        style="padding:3px 8px;font-size:12px;border:1px solid rgba(0,0,0,0.10);color:var(--state-err);">
+                <button type="submit" class="bouton bouton-compact bouton-danger">
                   Supprimer
                 </button>
               </form>
@@ -294,8 +267,8 @@
 
 {# ---- Bloc 3 : Ajouter une valeur ---- #}
 {% if not est_lecture_seule() %}
-<section style="margin-bottom:36px;max-width:680px;">
-  <h2 style="font-size:11px;font-weight:500;color:#9ca3af;letter-spacing:.04em;text-transform:uppercase;margin-bottom:12px;">
+<section class="section-page formulaire">
+  <h2 class="surtitre">
     Ajouter une valeur
   </h2>
 
@@ -319,11 +292,8 @@
               type='number',
               help_text='Position dans le dropdown. Laisser 0 pour ajouter en fin.') }}
 
-    <div class="flex items-center justify-end"
-         style="border-top:1px solid rgba(0,0,0,0.08);padding-top:16px;margin-top:8px;">
-      <button type="submit"
-              class="inline-flex items-center gap-1.5 rounded"
-              style="padding:6px 14px;font-size:13px;background:#1f1f1f;color:white;border:1px solid #1f1f1f;">
+    <div class="formulaire-pied">
+      <button type="submit" class="bouton bouton-principal">
         Ajouter la valeur
       </button>
     </div>
@@ -333,8 +303,8 @@
 
 {# ---- Bloc 4 : Suppression du vocabulaire ---- #}
 {% if not est_lecture_seule() %}
-<section style="margin-bottom:36px;border-top:1px solid rgba(0,0,0,0.08);padding-top:16px;">
-  <h2 style="font-size:11px;font-weight:500;color:#9ca3af;letter-spacing:.04em;text-transform:uppercase;margin-bottom:12px;">
+<section class="section-page section-separee">
+  <h2 class="surtitre">
     Suppression du vocabulaire
   </h2>
   {# data-confirmer (formulaires.js) : message en attribut échappé par
@@ -342,9 +312,7 @@
   <form method="post"
         action="/vocabulaires/{{ vocabulaire.id }}/supprimer"
         data-confirmer="Supprimer définitivement le vocabulaire « {{ vocabulaire.libelle }} » et toutes ses valeurs ? Refusé si encore référencé par un champ personnalisé.">
-    <button type="submit"
-            class="inline-flex items-center gap-1.5 rounded hover:bg-red-50"
-            style="padding:6px 14px;font-size:13px;border:1px solid rgba(0,0,0,0.10);color:var(--state-err);">
+    <button type="submit" class="bouton bouton-danger">
       Supprimer le vocabulaire
     </button>
   </form>

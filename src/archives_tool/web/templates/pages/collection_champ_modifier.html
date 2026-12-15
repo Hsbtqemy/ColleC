@@ -28,7 +28,7 @@
        class="hover:underline">Champs personnalisés</a> ›
     <span class="font-mono">{{ champ.cle }}</span>
   </p>
-  <h1 class="text-2xl font-medium mt-2">
+  <h1 class="titre-page mt-2">
     Modifier <span class="font-mono text-gray-700 ml-1">{{ champ.cle }}</span>
   </h1>
   <p class="text-sm text-gray-500 mt-1">{{ champ.libelle }}</p>
@@ -39,23 +39,20 @@
    changer (avec propagation aux items). #}
 <form method="post"
       action="/collection/{{ collection.cote }}/champs/{{ champ.id }}/modifier{{ fonds_q }}"
-      style="max-width:680px;margin-bottom:36px;">
+      class="formulaire section-page">
 
-  <section style="margin-bottom:28px;">
-    <h2 style="font-size:11px;font-weight:500;color:#9ca3af;letter-spacing:.04em;text-transform:uppercase;margin-bottom:12px;">
+  <section class="formulaire-section">
+    <h2 class="surtitre">
       Attributs
     </h2>
 
-    <div style="margin-bottom:14px;">
-      <label style="display:block;font-size:12px;font-weight:500;color:#374151;margin-bottom:4px;">
+    <div class="champ-groupe">
+      <label class="champ-libelle">
         Clé
       </label>
       <input type="text" value="{{ champ.cle }}" disabled
-             class="w-full font-mono"
-             style="padding:6px 10px;font-size:13px;
-                    border:1px solid rgba(0,0,0,0.08);border-radius:4px;
-                    background:#f9fafb;color:#6b7280;">
-      <p style="font-size:12px;color:#9ca3af;margin-top:4px;">
+             class="champ-texte font-mono">
+      <p class="champ-aide">
         Pour renommer la clé (avec propagation aux items), utiliser
         le bloc « Renommer » plus bas.
       </p>
@@ -79,15 +76,12 @@
     {{ champ_form('ordre', 'Ordre', formulaire.ordre, type='number') }}
 
     {# V0.9.4 lot 3b : vocabulaire associe (cf. /vocabulaires). #}
-    <div style="margin-bottom:14px;">
-      <label for="champ-valeurs_controlees_id"
-             style="display:block;font-size:12px;font-weight:500;color:#374151;margin-bottom:4px;">
+    <div class="champ-groupe">
+      <label for="champ-valeurs_controlees_id" class="champ-libelle">
         Vocabulaire associé
       </label>
       <select id="champ-valeurs_controlees_id" name="valeurs_controlees_id"
-              class="w-full"
-              style="padding:6px 10px;font-size:13px;
-                     border:1px solid rgba(0,0,0,0.16);border-radius:4px;background:#fff;">
+              class="champ-texte">
         <option value="">— aucun (saisie libre) —</option>
         {% for v in vocabulaires_disponibles %}
           <option value="{{ v.id }}"
@@ -96,7 +90,7 @@
           </option>
         {% endfor %}
       </select>
-      <p style="font-size:12px;color:#9ca3af;margin-top:4px;">
+      <p class="champ-aide">
         Optionnel — gérer les vocabulaires depuis
         <a href="/vocabulaires" class="underline">/vocabulaires</a>.
       </p>
@@ -108,21 +102,16 @@
                  formulaire.description_interne, lignes=3) }}
   </section>
 
-  <div class="flex items-center justify-end gap-2"
-       style="border-top:1px solid rgba(0,0,0,0.08);padding-top:16px;">
-    <a href="/collection/{{ collection.cote }}/champs{{ fonds_q }}"
-       class="inline-flex items-center gap-1.5 rounded hover:bg-gray-50"
-       style="padding:6px 14px;font-size:13px;color:#374151;border:1px solid rgba(0,0,0,0.10);">
+  <div class="formulaire-pied">
+    <a href="/collection/{{ collection.cote }}/champs{{ fonds_q }}" class="bouton">
       {% if est_lecture_seule() %}Retour{% else %}Annuler{% endif %}
     </a>
     {% if est_lecture_seule() %}
-      <span style="padding:6px 14px;font-size:13px;color:#92400e;font-style:italic;">
+      <span class="mention-lecture-seule">
         Enregistrement désactivé (mode lecture seule)
       </span>
     {% else %}
-      <button type="submit"
-              class="inline-flex items-center gap-1.5 rounded"
-              style="padding:6px 14px;font-size:13px;background:#1f1f1f;color:white;border:1px solid #1f1f1f;">
+      <button type="submit" class="bouton bouton-principal">
         Enregistrer les attributs
       </button>
     {% endif %}
@@ -136,36 +125,31 @@
 {% if not est_lecture_seule() %}
 <form method="post"
       action="/collection/{{ collection.cote }}/champs/{{ champ.id }}/renommer{{ fonds_q }}"
-      style="max-width:680px;margin-bottom:36px;
-             border:1px solid rgba(0,0,0,0.08);
-             border-radius:4px;padding:20px;background:#fafafa;">
+      class="formulaire encart section-page">
 
-  <h2 style="font-size:11px;font-weight:500;color:#9ca3af;letter-spacing:.04em;text-transform:uppercase;margin-bottom:6px;">
+  <h2 class="surtitre mb-2">
     Renommer la clé
   </h2>
-  <p style="font-size:12px;color:#6b7280;margin-bottom:14px;">
+  <p class="section-aide">
     Change la clé structurelle ET déplace les valeurs existantes
     dans <code>Item.metadonnees</code> sur tous les items de la
     collection. Opération transactionnelle, sans perte de données.
   </p>
 
   {% set en_erreur = 'cle' in erreurs %}
-  <div style="margin-bottom:14px;">
-    <label for="champ-nouvelle_cle"
-           style="display:block;font-size:12px;font-weight:500;color:#374151;margin-bottom:4px;">
+  <div class="champ-groupe">
+    <label for="champ-nouvelle_cle" class="champ-libelle">
       Nouvelle clé
     </label>
     <input id="champ-nouvelle_cle" type="text" name="nouvelle_cle"
            value="{{ tentative_renommage or '' }}"
            placeholder="{{ champ.cle }}"
-           class="w-full font-mono"
-           style="padding:6px 10px;font-size:13px;
-                  border:1px solid {% if en_erreur %}var(--state-err){% else %}rgba(0,0,0,0.16){% endif %};
-                  border-radius:4px;background:#fff;">
+           class="champ-texte font-mono"
+           {% if en_erreur %}aria-invalid="true"{% endif %}>
     {% if en_erreur %}
-      <p style="font-size:12px;color:var(--state-err);margin-top:4px;">{{ erreurs['cle'] }}</p>
+      <p class="champ-erreur">{{ erreurs['cle'] }}</p>
     {% else %}
-      <p style="font-size:12px;color:#9ca3af;margin-top:4px;">
+      <p class="champ-aide">
         Minuscules, chiffres et underscores uniquement. Doit être
         unique sur cette collection.
       </p>
@@ -173,9 +157,7 @@
   </div>
 
   <div class="flex items-center justify-end">
-    <button type="submit"
-            class="inline-flex items-center gap-1.5 rounded"
-            style="padding:6px 14px;font-size:13px;background:#92400e;color:white;border:1px solid #92400e;">
+    <button type="submit" class="bouton bouton-attention">
       Renommer et propager aux items
     </button>
   </div>
@@ -184,32 +166,26 @@
 
 {# Bloc 3 : opérations spéciales (déprécier, supprimer). #}
 {% if not est_lecture_seule() %}
-<section style="max-width:680px;border-top:1px solid rgba(0,0,0,0.08);padding-top:16px;">
-  <h2 style="font-size:11px;font-weight:500;color:#9ca3af;letter-spacing:.04em;text-transform:uppercase;margin-bottom:12px;">
+<section class="formulaire section-separee">
+  <h2 class="surtitre">
     Cycle de vie
   </h2>
-  <div class="flex items-center gap-2">
+  <div class="ligne-actions">
     {% if champ.actif %}
       <form method="post"
-            action="/collection/{{ collection.cote }}/champs/{{ champ.id }}/deprecier{{ fonds_q }}"
-            style="display:inline;">
-        <button type="submit"
-                class="inline-flex items-center gap-1.5 rounded hover:bg-amber-50"
-                style="padding:6px 14px;font-size:13px;border:1px solid rgba(0,0,0,0.10);color:#92400e;">
+            action="/collection/{{ collection.cote }}/champs/{{ champ.id }}/deprecier{{ fonds_q }}">
+        <button type="submit" class="bouton bouton-avert">
           Déprécier ce champ
         </button>
       </form>
-      <p style="font-size:12px;color:#6b7280;">
+      <p class="section-aide">
         Le retire du cartouche formel ; les valeurs en
         <code>metadonnees</code> sont préservées.
       </p>
     {% else %}
       <form method="post"
-            action="/collection/{{ collection.cote }}/champs/{{ champ.id }}/reactiver{{ fonds_q }}"
-            style="display:inline;">
-        <button type="submit"
-                class="inline-flex items-center gap-1.5 rounded hover:bg-blue-50"
-                style="padding:6px 14px;font-size:13px;border:1px solid rgba(0,0,0,0.10);color:var(--state-info);">
+            action="/collection/{{ collection.cote }}/champs/{{ champ.id }}/reactiver{{ fonds_q }}">
+        <button type="submit" class="bouton bouton-info">
           Réactiver ce champ
         </button>
       </form>

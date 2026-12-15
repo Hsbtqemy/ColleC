@@ -4080,6 +4080,440 @@ textarea.champ-texte {
   background: var(--rouge-900);
 }
 
+/* --- Pages d'administration : référentiels, journal, contrôles ---
+   .section-page : bloc d'une page ; .section-separee : filet au-dessus.
+   .titre-section : titre de bloc en clair (journal, contrôles).
+   .tableau-liste : liste d'enregistrements à filets ; -borde : encadrée. */
+
+.section-page {
+  margin-bottom: var(--espace-32);
+}
+
+.section-separee {
+  padding-top: var(--espace-24);
+  border-top: 1px solid var(--trait);
+}
+
+.section-page > .surtitre,
+.section-separee > .surtitre {
+  margin-bottom: var(--espace-12);
+}
+
+.section-aide {
+  margin-bottom: var(--espace-12);
+  font-size: var(--texte-secondaire);
+  color: var(--gris-500);
+}
+
+.titre-section {
+  margin-bottom: var(--espace-12);
+  font-size: var(--texte-sous-titre);
+  font-weight: 500;
+}
+
+/* Cote ou code à côté du titre de page. */
+.code-titre {
+  margin-left: var(--espace-8);
+  font-family: var(--police-mono);
+  font-size: var(--texte-lecture);
+  font-weight: 400;
+  color: var(--gris-500);
+}
+
+.liste-vide {
+  padding: var(--espace-24);
+  font-size: var(--texte-courant);
+  font-style: italic;
+  color: var(--gris-500);
+  text-align: center;
+  border: 1px dashed var(--trait);
+  border-radius: var(--arrondi);
+}
+
+.tableau-liste {
+  width: 100%;
+  font-size: var(--texte-courant);
+  border-collapse: collapse;
+}
+
+.tableau-liste-borde {
+  border: 1px solid var(--trait);
+}
+
+.tableau-liste thead tr {
+  color: var(--gris-500);
+  border-bottom: 1px solid var(--trait);
+}
+
+.tableau-liste th {
+  padding: var(--espace-8) var(--espace-12);
+  font-size: var(--texte-secondaire);
+  font-weight: 500;
+  text-align: left;
+}
+
+.tableau-liste tbody tr {
+  border-bottom: 1px solid var(--trait-leger);
+}
+
+.tableau-liste tbody tr[data-actif="false"] {
+  opacity: 0.6;
+}
+
+.tableau-liste td {
+  padding: var(--espace-8) var(--espace-12);
+  vertical-align: middle;
+}
+
+.tableau-liste .cellule-nombre {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.tableau-liste .cellule-attenuee {
+  color: var(--gris-500);
+}
+
+.tableau-liste .cellule-alerte {
+  color: var(--erreur-texte);
+}
+
+.tableau-liste .cellule-mono {
+  font-family: var(--police-mono);
+  font-size: var(--texte-secondaire);
+}
+
+.tableau-liste .cellule-actions {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.groupe-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--espace-4);
+}
+
+/* Ligne de tableau passée en formulaire (modification sur place). */
+.tableau-liste tbody tr.ligne-edition {
+  background: var(--info-fond);
+  border-bottom-color: var(--info-bord);
+}
+
+.tableau-liste .ligne-edition > td {
+  padding: var(--espace-12);
+}
+
+.formulaire-ligne {
+  display: grid;
+  grid-template-columns: 140px 1fr 1.4fr 72px auto;
+  gap: var(--espace-8);
+  align-items: center;
+}
+
+.formulaire-ligne-pleine {
+  grid-column: 1 / -1;
+}
+
+/* Pastille de statut ; data-ton : info, erreur, avert, succes. */
+.pastille {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--espace-6);
+  padding: var(--espace-2) var(--espace-8);
+  font-size: var(--texte-mini);
+  color: var(--gris-500);
+  background: var(--gris-100);
+  border-radius: var(--arrondi-pastille);
+}
+
+.pastille-grande {
+  padding: var(--espace-4) var(--espace-12);
+  font-size: var(--texte-courant);
+  font-variant-numeric: tabular-nums;
+}
+
+.pastille[data-ton="info"] {
+  color: var(--info-texte);
+  background: var(--bleu-100);
+}
+
+.pastille[data-ton="erreur"] {
+  color: var(--erreur-texte);
+  background: var(--rouge-100);
+}
+
+.pastille[data-ton="avert"] {
+  color: var(--avert-texte);
+  background: var(--ambre-100);
+}
+
+.pastille[data-ton="succes"] {
+  color: var(--succes-texte);
+  background: var(--vert-100);
+}
+
+.pastille-point {
+  width: 7px;
+  height: 7px;
+  background: currentColor;
+  border-radius: var(--arrondi-pastille);
+}
+
+/* État d'une valeur ou d'un champ : actif ou déprécié. */
+.etat-valeur {
+  color: var(--state-ok);
+}
+
+.etat-valeur[data-etat="deprecie"] {
+  font-style: italic;
+  color: var(--gris-400);
+}
+
+/* Boutons à ton : déprécier, réactiver, renommer en propageant. */
+.bouton-avert {
+  color: var(--avert-texte);
+}
+
+.bouton-info {
+  color: var(--info-texte);
+}
+
+.bouton-attention {
+  color: var(--blanc);
+  background: var(--avert-texte);
+  border-color: var(--avert-texte);
+}
+
+.bouton-attention:not([aria-disabled="true"]):hover {
+  background: var(--ambre-700);
+}
+
+.ligne-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--espace-8);
+}
+
+.ligne-actions > .section-aide {
+  margin-bottom: 0;
+}
+
+.champ-texte.champ-auto {
+  width: auto;
+}
+
+.champ-compact.champ-etroit {
+  width: 160px;
+}
+
+/* --- Vocabulaire : fonds rattachés --- */
+
+.grille-fonds {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: var(--espace-6);
+}
+
+.grille-fonds-ligne {
+  display: flex;
+  gap: var(--espace-4);
+}
+
+.grille-fonds-ligne > form {
+  flex: 1;
+}
+
+/* « Enrichir » : plus petit que .bouton-compact, pour laisser la place
+   au titre du fonds. */
+.grille-fonds-ligne > .bouton {
+  padding: var(--espace-6) var(--espace-8);
+  font-size: var(--texte-mini);
+}
+
+.fonds-bascule {
+  display: flex;
+  align-items: center;
+  gap: var(--espace-8);
+  width: 100%;
+  padding: var(--espace-6) var(--espace-12);
+  text-align: left;
+  background: var(--blanc);
+  border: 1px solid var(--trait);
+  border-radius: var(--arrondi);
+}
+
+button.fonds-bascule {
+  cursor: pointer;
+}
+
+button.fonds-bascule[data-rattache="true"] {
+  background: var(--bleu-100);
+  border-color: var(--bleu-300);
+}
+
+span.fonds-bascule[data-rattache="true"] {
+  background: var(--bleu-50);
+}
+
+.fonds-bascule-cote {
+  min-width: 48px;
+  font-family: var(--police-mono);
+  font-size: var(--texte-mini);
+  color: var(--gris-500);
+}
+
+.fonds-bascule-titre {
+  flex: 1;
+  font-size: var(--texte-secondaire);
+  color: var(--gris-700);
+}
+
+.fonds-bascule-signe {
+  font-size: var(--texte-mini);
+  color: var(--gris-400);
+}
+
+[data-rattache="true"] > .fonds-bascule-signe {
+  color: var(--info-texte);
+}
+
+/* --- Étiquettes --- */
+
+.etiquette-apercu {
+  display: inline-flex;
+  align-items: center;
+  padding: var(--espace-2) var(--espace-12);
+  font-size: var(--texte-secondaire);
+  color: var(--blanc);
+  border-radius: var(--arrondi-pastille);
+}
+
+.formulaire-en-ligne {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--espace-6);
+  margin-right: var(--espace-16);
+}
+
+/* --- Contrôles de cohérence --- */
+
+.barre-filtre {
+  display: flex;
+  align-items: center;
+  gap: var(--espace-8);
+  margin-bottom: var(--espace-20);
+  font-size: var(--texte-courant);
+}
+
+.bilan-titre {
+  font-size: var(--texte-lecture);
+  font-weight: 500;
+}
+
+.bilan-perimetre {
+  margin-top: var(--espace-4);
+  font-size: var(--texte-secondaire);
+  color: var(--gris-500);
+}
+
+.bilan-note {
+  margin-top: var(--espace-12);
+  padding-top: var(--espace-12);
+  font-size: var(--texte-secondaire);
+  color: var(--gris-500);
+  border-top: 1px solid var(--trait-leger);
+}
+
+.controles-liste {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-12);
+}
+
+/* data-severite : erreur, avertissement, info. */
+.controle {
+  padding: var(--espace-12) var(--espace-16);
+  background: var(--blanc);
+  border: 1px solid var(--trait);
+  border-left: 3px solid var(--state-info);
+  border-radius: var(--arrondi-grand);
+}
+
+.controle[data-severite="erreur"] {
+  border-left-color: var(--state-err);
+}
+
+.controle[data-severite="avertissement"] {
+  border-left-color: var(--state-warn);
+}
+
+.controle-entete {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--espace-8);
+}
+
+.controle-titre {
+  display: flex;
+  align-items: center;
+  gap: var(--espace-8);
+}
+
+.controle-libelle {
+  font-size: var(--texte-lecture);
+  font-weight: 500;
+}
+
+.controle-id {
+  font-family: var(--police-mono);
+  font-size: var(--texte-mini);
+  color: var(--gris-400);
+}
+
+.controle-compte {
+  font-size: var(--texte-secondaire);
+  font-variant-numeric: tabular-nums;
+  color: var(--gris-500);
+}
+
+.controle-exemples {
+  font-size: var(--texte-secondaire);
+  color: var(--gris-500);
+}
+
+.controle-exemples > li {
+  padding: var(--espace-2) 0;
+}
+
+.controle-exemples-suite {
+  font-style: italic;
+  color: var(--gris-400);
+}
+
+.puce {
+  color: var(--gris-400);
+}
+
+.controles-passes {
+  margin-top: var(--espace-12);
+}
+
+.controle-passe {
+  display: flex;
+  align-items: center;
+  gap: var(--espace-8);
+  padding: var(--espace-4) 0;
+  font-size: var(--texte-courant);
+  color: var(--gris-700);
+}
+
+.coche-ok {
+  color: var(--state-ok);
+}
+
 /* ========================================================================
    États
 

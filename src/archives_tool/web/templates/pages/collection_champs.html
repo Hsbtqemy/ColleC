@@ -25,7 +25,7 @@
        class="hover:underline font-mono">{{ collection.cote }}</a> ›
     <span>Champs personnalisés</span>
   </p>
-  <h1 class="text-2xl font-medium mt-2">Champs personnalisés</h1>
+  <h1 class="titre-page mt-2">Champs personnalisés</h1>
   <p class="text-sm text-gray-500 mt-1">
     Définitions structurelles pour cette collection. Les champs créés
     ici apparaissent dans la section « Champs personnalisés » du
@@ -35,71 +35,62 @@
   </p>
 </header>
 
-<section style="margin-bottom:36px;">
-  <h2 style="font-size:11px;font-weight:500;color:#9ca3af;letter-spacing:.04em;text-transform:uppercase;margin-bottom:12px;">
+<section class="section-page">
+  <h2 class="surtitre">
     Champs définis ({{ champs | length }})
   </h2>
 
   {% if not champs %}
-    <p class="text-sm text-gray-500 italic"
-       style="padding:24px;border:1px dashed rgba(0,0,0,0.10);border-radius:4px;text-align:center;">
+    <p class="liste-vide">
       Aucun champ personnalisé défini pour cette collection. Les clés
       libres de <code>metadonnees</code> restent affichées en clés
       libres dans le cartouche. Créez un champ structuré ci-dessous
       pour leur donner un libellé et un type.
     </p>
   {% else %}
-    <table class="w-full" style="font-size:13px;border-collapse:collapse;">
+    <table class="tableau-liste">
       <thead>
-        <tr style="border-bottom:1px solid rgba(0,0,0,0.10);text-align:left;color:#6b7280;font-weight:500;">
-          <th style="padding:8px 10px;">Clé</th>
-          <th style="padding:8px 10px;">Libellé</th>
-          <th style="padding:8px 10px;">Type</th>
-          <th style="padding:8px 10px;text-align:right;">Ordre</th>
-          <th style="padding:8px 10px;">État</th>
-          <th style="padding:8px 10px;text-align:right;">Actions</th>
+        <tr>
+          <th>Clé</th>
+          <th>Libellé</th>
+          <th>Type</th>
+          <th class="cellule-nombre">Ordre</th>
+          <th>État</th>
+          <th class="cellule-actions">Actions</th>
         </tr>
       </thead>
       <tbody>
         {% for c in champs %}
-        <tr style="border-bottom:1px solid rgba(0,0,0,0.06);
-                   {% if not c.actif %}opacity:0.55;{% endif %}">
-          <td style="padding:8px 10px;" class="font-mono">{{ c.cle }}</td>
-          <td style="padding:8px 10px;">{{ c.libelle }}</td>
-          <td style="padding:8px 10px;color:#6b7280;">{{ c.type }}</td>
-          <td style="padding:8px 10px;text-align:right;color:#6b7280;">{{ c.ordre }}</td>
-          <td style="padding:8px 10px;">
+        <tr{% if not c.actif %} data-actif="false"{% endif %}>
+          <td class="font-mono">{{ c.cle }}</td>
+          <td>{{ c.libelle }}</td>
+          <td class="cellule-attenuee">{{ c.type }}</td>
+          <td class="cellule-nombre cellule-attenuee">{{ c.ordre }}</td>
+          <td>
             {% if c.actif %}
-              <span style="color:var(--state-ok);">actif</span>
+              <span class="etat-valeur">actif</span>
             {% else %}
-              <span style="color:#9ca3af;font-style:italic;">déprécié</span>
+              <span class="etat-valeur" data-etat="deprecie">déprécié</span>
             {% endif %}
           </td>
-          <td style="padding:8px 10px;text-align:right;">
-            <div class="inline-flex items-center gap-1">
+          <td class="cellule-actions">
+            <div class="groupe-actions">
               <a href="/collection/{{ collection.cote }}/champs/{{ c.id }}/modifier{{ fonds_q }}"
-                 class="rounded hover:bg-gray-50"
-                 style="padding:3px 8px;font-size:12px;border:1px solid rgba(0,0,0,0.10);color:#374151;">
+                 class="bouton bouton-compact">
                 Modifier
               </a>
               {% if not est_lecture_seule() %}
                 {% if c.actif %}
                   <form method="post"
-                        action="/collection/{{ collection.cote }}/champs/{{ c.id }}/deprecier{{ fonds_q }}"
-                        style="display:inline;">
-                    <button type="submit"
-                            class="rounded hover:bg-gray-50"
-                            style="padding:3px 8px;font-size:12px;border:1px solid rgba(0,0,0,0.10);color:#92400e;">
+                        action="/collection/{{ collection.cote }}/champs/{{ c.id }}/deprecier{{ fonds_q }}">
+                    <button type="submit" class="bouton bouton-compact bouton-avert">
                       Déprécier
                     </button>
                   </form>
                 {% else %}
                   <form method="post"
-                        action="/collection/{{ collection.cote }}/champs/{{ c.id }}/reactiver{{ fonds_q }}"
-                        style="display:inline;">
-                    <button type="submit"
-                            class="rounded hover:bg-gray-50"
-                            style="padding:3px 8px;font-size:12px;border:1px solid rgba(0,0,0,0.10);color:var(--state-info);">
+                        action="/collection/{{ collection.cote }}/champs/{{ c.id }}/reactiver{{ fonds_q }}">
+                    <button type="submit" class="bouton bouton-compact bouton-info">
                       Réactiver
                     </button>
                   </form>
@@ -117,11 +108,8 @@
                    Cf. test_lot_c_audit garde-fou metadonnees survie. #}
                 <form method="post"
                       action="/collection/{{ collection.cote }}/champs/{{ c.id }}/supprimer{{ fonds_q }}"
-                      style="display:inline;"
                       data-confirmer="Supprimer définitivement le champ « {{ c.cle }} » ?&#10;&#10;Les valeurs déjà saisies sur les items SURVIVENT — elles retomberont en clé libre dans le cartouche. Réversible en recréant un champ avec la même clé.&#10;&#10;Préférer Déprécier dans la majorité des cas.">
-                  <button type="submit"
-                          class="rounded hover:bg-red-50"
-                          style="padding:3px 8px;font-size:12px;border:1px solid rgba(0,0,0,0.10);color:var(--state-err);">
+                  <button type="submit" class="bouton bouton-compact bouton-danger">
                     Supprimer
                   </button>
                 </form>
@@ -136,14 +124,14 @@
 </section>
 
 {% if not est_lecture_seule() %}
-<section style="border-top:1px solid rgba(0,0,0,0.08);padding-top:24px;">
-  <h2 style="font-size:11px;font-weight:500;color:#9ca3af;letter-spacing:.04em;text-transform:uppercase;margin-bottom:12px;">
+<section class="section-separee">
+  <h2 class="surtitre">
     Créer un nouveau champ
   </h2>
 
   <form method="post"
         action="/collection/{{ collection.cote }}/champs/creer{{ fonds_q }}"
-        style="max-width:680px;">
+        class="formulaire">
 
     {# V0.9.4 polish : libellé d'abord, clé en dessous avec auto-slug
        depuis le libellé via JS (script en bas du form). L'utilisateur
@@ -182,15 +170,12 @@
        Vocabulaire). Pertinent pour les types « liste » /
        « liste_multiple » — pour les autres types, l'association est
        stockee mais sans effet sur la saisie. #}
-    <div style="margin-bottom:14px;">
-      <label for="champ-valeurs_controlees_id"
-             style="display:block;font-size:12px;font-weight:500;color:#374151;margin-bottom:4px;">
+    <div class="champ-groupe">
+      <label for="champ-valeurs_controlees_id" class="champ-libelle">
         Vocabulaire associé
       </label>
       <select id="champ-valeurs_controlees_id" name="valeurs_controlees_id"
-              class="w-full"
-              style="padding:6px 10px;font-size:13px;
-                     border:1px solid rgba(0,0,0,0.16);border-radius:4px;background:#fff;">
+              class="champ-texte">
         <option value="">— aucun (saisie libre) —</option>
         {% for v in vocabulaires_disponibles %}
           <option value="{{ v.id }}"
@@ -199,7 +184,7 @@
           </option>
         {% endfor %}
       </select>
-      <p style="font-size:12px;color:#9ca3af;margin-top:4px;">
+      <p class="champ-aide">
         Optionnel — l'association n'a d'effet sur l'affichage que
         pour les types « liste » / « liste_multiple ». Gérer les
         vocabulaires depuis <a href="/vocabulaires" class="underline">/vocabulaires</a>.
@@ -215,16 +200,11 @@
                  help_text='Pour l\'équipe — documente pourquoi ce champ existe et comment le remplir.',
                  lignes=3) }}
 
-    <div class="flex items-center justify-end gap-2"
-         style="border-top:1px solid rgba(0,0,0,0.08);padding-top:16px;margin-top:8px;">
-      <a href="/collection/{{ collection.cote }}{{ fonds_q }}"
-         class="inline-flex items-center gap-1.5 rounded hover:bg-gray-50"
-         style="padding:6px 14px;font-size:13px;color:#374151;border:1px solid rgba(0,0,0,0.10);">
+    <div class="formulaire-pied">
+      <a href="/collection/{{ collection.cote }}{{ fonds_q }}" class="bouton">
         Retour à la collection
       </a>
-      <button type="submit"
-              class="inline-flex items-center gap-1.5 rounded"
-              style="padding:6px 14px;font-size:13px;background:#1f1f1f;color:white;border:1px solid #1f1f1f;">
+      <button type="submit" class="bouton bouton-principal">
         Créer le champ
       </button>
     </div>
@@ -232,8 +212,7 @@
 
 </section>
 {% else %}
-<p class="text-sm text-amber-700 italic"
-   style="padding:12px 16px;background:#fef3c7;border:1px solid #fde68a;border-radius:4px;">
+<p class="message message-avert italic">
   Création désactivée (mode lecture seule).
 </p>
 {% endif %}

@@ -23,25 +23,22 @@
 {{ bandeau_item(item, fonds, fiche.nb_fichiers, fiche.navigation, fiche.collections, q_surligne=q_surligne) }}
 
 {# Boutons en haut à droite : Nakala (si l'item est déposé) + visionneuse. #}
-<div class="flex items-center justify-end mb-3 gap-2" style="font-size:13px;">
+<div class="barre-actions">
   {% if item.doi_nakala %}
     {# Aperçus read-only (GET) ; les écritures sont bloquées en lecture seule. #}
     <a href="/nakala/pousser?cote={{ item.cote | urlencode }}&fonds={{ fonds.cote | urlencode }}"
-       class="inline-flex items-center gap-1.5 rounded hover:bg-gray-50"
-       style="padding:4px 12px;color:#374151;border:1px solid rgba(0,0,0,0.10);"
+       class="bouton"
        title="Pousser les métadonnées locales vers le dépôt Nakala">
       Pousser vers Nakala
     </a>
     <a href="/nakala/publier?cote={{ item.cote | urlencode }}&fonds={{ fonds.cote | urlencode }}"
-       class="inline-flex items-center gap-1.5 rounded hover:bg-red-50"
-       style="padding:4px 12px;color:#991b1b;border:1px solid #fecaca;"
+       class="bouton bouton-danger"
        title="Publier définitivement le dépôt sur Nakala (irréversible)">
       Publier
     </a>
   {% endif %}
   <a href="{{ visionneuse_url }}"
-     class="inline-flex items-center gap-1.5 rounded hover:bg-gray-50"
-     style="padding:4px 12px;color:#374151;border:1px solid rgba(0,0,0,0.10);">
+     class="bouton">
     Visionneuse →
   </a>
 </div>
@@ -49,11 +46,9 @@
 {# Étiquettes de chantier (Lot 4b) : marquage workflow glanceable, rendu
    serveur ; ajout/retrait en HTMX (swap de #section-etiquettes-item). #}
 <section class="mb-4" aria-labelledby="titre-etiquettes-item">
-  <div style="display:flex;align-items:baseline;gap:10px;">
-    <h2 id="titre-etiquettes-item"
-        style="font-size:11px;font-weight:500;color:#9ca3af;letter-spacing:.04em;
-               text-transform:uppercase;white-space:nowrap;">Étiquettes</h2>
-    <div style="flex:1;">
+  <div class="ligne-etiquettes">
+    <h2 id="titre-etiquettes-item" class="surtitre">Étiquettes</h2>
+    <div class="ligne-etiquettes-contenu">
       {% include "partials/item_etiquettes.html" %}
     </div>
   </div>
@@ -62,21 +57,18 @@
 {# Flash après un push/publication d'item (redirigé ici par /nakala/{pousser,publier}). #}
 {% set nakala_pousse = request.query_params.get('nakala_pousse') %}
 {% if nakala_pousse %}
-<div role="status" style="background:#ecfdf5;border:1px solid #a7f3d0;border-radius:6px;
-     padding:10px 14px;margin-bottom:14px;font-size:13px;color:#065f46;">
+<div role="status" class="message message-succes">
   ✓ Push Nakala : {{ nakala_pousse }} champ(s) poussé(s) vers le dépôt.
 </div>
 {% endif %}
 {% if request.query_params.get('nakala_publie') %}
-<div role="status" style="background:#ecfdf5;border:1px solid #a7f3d0;border-radius:6px;
-     padding:10px 14px;margin-bottom:14px;font-size:13px;color:#065f46;">
+<div role="status" class="message message-succes">
   ✓ Dépôt publié sur Nakala (DOI définitif minté).
 </div>
 {% endif %}
 {% set nakala_erreur = request.query_params.get('nakala_erreur') %}
 {% if nakala_erreur %}
-<div role="alert" style="background:#fef2f2;border:1px solid #fecaca;border-radius:6px;
-     padding:10px 14px;margin-bottom:14px;font-size:13px;color:#991b1b;">
+<div role="alert" class="message message-erreur">
   ⚠ {{ nakala_erreur }}
 </div>
 {% endif %}
@@ -88,17 +80,7 @@
      la cellule à la hauteur de la ligne (= max des 2 autres) et la
      vignette scroll en interne si son contenu dépasse.
    Sur mobile (< lg) : single column, tout coule naturellement. #}
-<style>
-  @media (min-width: 1024px) {
-    .fiche-col-vignettes {
-      min-height: 0;
-      max-height: 100%;
-      overflow-y: auto;
-    }
-  }
-</style>
-<div class="grid grid-cols-1 gap-4 lg:grid-cols-[1.4fr_1fr_220px] lg:items-stretch"
-     style="min-height: 520px;">
+<div class="fiche-grille grid grid-cols-1 gap-4 lg:grid-cols-[1.4fr_1fr_220px] lg:items-stretch">
 
   {# ----------------------------------------------------------------------
      Colonne 1 — ITEM (cartouche)
@@ -117,24 +99,21 @@
      Colonne 2 — FICHIERS (agrégats + liste détaillée + annotations)
      ---------------------------------------------------------------------- #}
   <div>
-    <div class="bg-white rounded-lg" style="border:1px solid rgba(0,0,0,0.08);">
+    <div class="carte">
 
       {# Header colonne — résumé format (mime regroupé) + badge embargo.
          Les empreintes pures (sha1/puid) vont dans « Détails techniques »
          repliés plus bas, pas ici. #}
       {% set rt = fiche.resume_technique_fichiers %}
-      <div style="padding:10px 14px;border-bottom:1px solid rgba(0,0,0,0.08);background:#f9fafb;">
-        <h2 style="font-size:12px;font-weight:500;color:#374151;">
+      <div class="carte-entete">
+        <h2 class="carte-titre">
           Fichiers · {{ fiche.nb_fichiers }}
           {% if rt.formats_texte %}
-            <span style="color:#9ca3af;font-weight:400;"> · {{ rt.formats_texte }}</span>
+            <span class="carte-titre-precision"> · {{ rt.formats_texte }}</span>
           {% endif %}
         </h2>
         {% if rt.embargo_texte %}
-          <div style="margin-top:6px;display:inline-flex;align-items:center;gap:4px;
-                      font-size:11px;padding:2px 8px;border-radius:10px;
-                      {% if rt.embargo_actif %}background:#fef3c7;color:#92400e;
-                      {% else %}background:#f3f4f6;color:#6b7280;{% endif %}">
+          <div class="pastille-embargo"{% if rt.embargo_actif %} data-actif="true"{% endif %}>
             ⏳ {{ rt.embargo_texte }}
           </div>
         {% endif %}
@@ -142,18 +121,18 @@
 
       {# Agrégats #}
       {% if fiche.agregats_fichier %}
-      <section style="padding:12px 14px;border-bottom:1px solid rgba(0,0,0,0.06);">
-        <h3 style="font-size:11px;font-weight:500;color:#9ca3af;letter-spacing:.04em;text-transform:uppercase;margin-bottom:10px;">
+      <section class="carte-section">
+        <h3 class="surtitre">
           Agrégats
         </h3>
         {% for ag in fiche.agregats_fichier %}
-          <div style="margin-bottom:12px;font-size:13px;">
-            <div style="color:#374151;font-weight:500;margin-bottom:3px;">
-              {{ ag.libelle }} <span style="color:#9ca3af;font-weight:400;">({{ ag.valeurs | length }})</span>
+          <div class="fiche-agregat">
+            <div class="fiche-agregat-libelle">
+              {{ ag.libelle }} <span class="agregat-compte">({{ ag.valeurs | length }})</span>
             </div>
-            <div style="color:#6b7280;font-size:12px;line-height:1.6;">
+            <div class="fiche-agregat-valeurs">
               {% for val, count in ag.valeurs -%}
-                {{ val }} <span style="color:#9ca3af;">({{ count }})</span>{% if not loop.last %} · {% endif %}
+                {{ val }} <span class="agregat-compte">({{ count }})</span>{% if not loop.last %} · {% endif %}
               {%- endfor %}
             </div>
           </div>
@@ -166,35 +145,35 @@
          (la liste pleine est accessible via détail fichier individuel). #}
       {% set _avec_meta = fiche.lignes_fichier | selectattr('a_meta_documentaires') | list %}
       {% if _avec_meta %}
-      <section style="padding:12px 14px;border-bottom:1px solid rgba(0,0,0,0.06);">
-        <h3 style="font-size:11px;font-weight:500;color:#9ca3af;letter-spacing:.04em;text-transform:uppercase;margin-bottom:10px;">
+      <section class="carte-section">
+        <h3 class="surtitre">
           Détail ({{ _avec_meta | length }} sur {{ fiche.nb_fichiers }})
         </h3>
-        <table style="width:100%;font-size:12px;border-collapse:collapse;">
+        <table class="tableau-compact">
           <thead>
-            <tr style="color:#9ca3af;border-bottom:1px solid rgba(0,0,0,0.08);">
-              <th style="text-align:left;padding:4px 6px;width:34px;">#</th>
-              <th style="text-align:left;padding:4px 6px;">Métadonnées</th>
+            <tr>
+              <th class="colonne-numero">#</th>
+              <th>Métadonnées</th>
             </tr>
           </thead>
           <tbody>
             {% for ligne in _avec_meta %}
-            <tr style="border-bottom:1px solid rgba(0,0,0,0.04);vertical-align:top;">
-              <td style="padding:6px;color:#6b7280;font-variant-numeric:tabular-nums;">
+            <tr>
+              <td class="cellule-numero">
                 {# `ligne.ordre` = numéro de page affiché (peut sauter
                    en cas de scans manquants) ;
                    `ligne.position` = index 1-based dans la liste
                    pour cibler le bon fichier dans la visionneuse. #}
                 <a href="{{ visionneuse_url }}&fichier_courant={{ ligne.position }}"
-                   style="color:var(--state-info);text-decoration:none;">
+                   class="lien-page">
                   {{ '%02d' | format(ligne.ordre) }}
                 </a>
               </td>
-              <td style="padding:6px;color:#374151;line-height:1.5;">
+              <td>
                 {% for cle, val in ligne.meta_extraits.items() %}
-                  <div style="margin-bottom:2px;">
-                    <span style="color:#9ca3af;font-size:11px;">{{ cle | replace('_', ' ') }}</span>
-                    <span style="margin-left:4px;">{{ val | truncate(80) }}</span>
+                  <div class="meta-extrait">
+                    <span class="meta-extrait-cle">{{ cle | replace('_', ' ') }}</span>
+                    <span>{{ val | truncate(80) }}</span>
                   </div>
                 {% endfor %}
               </td>
@@ -210,28 +189,27 @@
          mais hors de la lecture archivistique courante (d'où le <details>
          fermé). mime/embargo sont déjà résumés dans le header. #}
       {% if rt.a_technique %}
-      <section style="padding:10px 14px;border-bottom:1px solid rgba(0,0,0,0.06);">
+      <section class="carte-section">
         <details>
-          <summary style="cursor:pointer;font-size:11px;font-weight:500;color:#9ca3af;
-                          letter-spacing:.04em;text-transform:uppercase;">
+          <summary class="surtitre">
             Détails techniques ({{ rt.nb_total }} fichier{{ 's' if rt.nb_total > 1 else '' }})
           </summary>
-          <table style="width:100%;font-size:11px;border-collapse:collapse;margin-top:8px;">
+          <table class="tableau-compact tableau-compact-mini mt-2">
             <thead>
-              <tr style="color:#9ca3af;border-bottom:1px solid rgba(0,0,0,0.08);">
-                <th style="text-align:left;padding:4px 6px;width:30px;">#</th>
-                <th style="text-align:left;padding:4px 6px;">sha1 · puid · mime · embargo</th>
+              <tr>
+                <th class="colonne-numero">#</th>
+                <th>sha1 · puid · mime · embargo</th>
               </tr>
             </thead>
             <tbody>
               {% for l in rt.lignes %}
-              <tr style="border-bottom:1px solid rgba(0,0,0,0.04);vertical-align:top;">
-                <td style="padding:4px 6px;color:#9ca3af;font-variant-numeric:tabular-nums;">{{ '%02d' | format(l.ordre) }}</td>
-                <td style="padding:4px 6px;color:#6b7280;line-height:1.5;word-break:break-all;">
-                  {% if l.sha1 %}<span style="font-family:monospace;">{{ l.sha1 }}</span>{% endif %}
-                  {% if l.puid %}<span style="margin-left:6px;color:#9ca3af;">{{ l.puid }}</span>{% endif %}
-                  {% if l.mime_type %}<span style="margin-left:6px;color:#9ca3af;">{{ l.mime_type }}</span>{% endif %}
-                  {% if l.embargo %}<span style="margin-left:6px;color:#9ca3af;">embargo {{ l.embargo }}</span>{% endif %}
+              <tr>
+                <td class="cellule-numero">{{ '%02d' | format(l.ordre) }}</td>
+                <td class="cellule-empreintes">
+                  {% if l.sha1 %}<span class="empreinte">{{ l.sha1 }}</span>{% endif %}
+                  {% if l.puid %}<span class="empreinte-annexe">{{ l.puid }}</span>{% endif %}
+                  {% if l.mime_type %}<span class="empreinte-annexe">{{ l.mime_type }}</span>{% endif %}
+                  {% if l.embargo %}<span class="empreinte-annexe">embargo {{ l.embargo }}</span>{% endif %}
                 </td>
               </tr>
               {% endfor %}
@@ -245,36 +223,36 @@
          tous les fichiers de l'item (V0.9.7 γ-fiche). Vide tant
          qu'aucune annotation n'a été créée — l'utilisateur va sur
          la visionneuse pour annoter. #}
-      <section style="padding:12px 14px;">
-        <h3 style="font-size:11px;font-weight:500;color:#9ca3af;letter-spacing:.04em;text-transform:uppercase;margin-bottom:8px;">
+      <section class="carte-section">
+        <h3 class="surtitre">
           Annotations IIIF
           {% if fiche.tags_annotations %}
-            <span style="color:#6b7280;font-weight:400;">
+            <span class="surtitre-precision">
               · {{ fiche.tags_annotations | length }} tag{{ "s" if fiche.tags_annotations | length != 1 else "" }}
             </span>
           {% endif %}
         </h3>
         {% if fiche.tags_annotations %}
-          <ul style="margin:0;padding:0;list-style:none;font-size:12px;line-height:1.7;">
+          <ul class="liste-tags">
             {% for tag in fiche.tags_annotations %}
-              <li style="display:flex;align-items:baseline;gap:6px;">
+              <li>
                 {% if tag.uri %}
                   <a href="{{ tag.uri | url_safe }}" target="_blank" rel="noopener noreferrer"
-                     style="color:#374151;text-decoration:none;border-bottom:1px dotted #9ca3af;"
+                     class="lien-pointille"
                      title="Ouvrir l'autorité externe ({{ tag.uri }})">
                     {{ tag.libelle }}
                   </a>
                 {% else %}
-                  <span style="color:#374151;">{{ tag.libelle }}</span>
+                  <span>{{ tag.libelle }}</span>
                 {% endif %}
-                <span style="color:#9ca3af;font-variant-numeric:tabular-nums;">
+                <span class="liste-tags-compte">
                   ({{ tag.nb }})
                 </span>
               </li>
             {% endfor %}
           </ul>
         {% else %}
-          <p style="font-size:12px;color:#9ca3af;font-style:italic;margin:0;">
+          <p class="carte-vide">
             Aucune annotation. Utiliser le bouton « Annoter » de la
             visionneuse pour identifier les régions des images.
           </p>
@@ -290,55 +268,55 @@
          un modérateur Huma-Num ou en porte la trace (cf. savoir-api §6). #}
       {% set mod = fiche.moderation_nakala %}
       {% if mod %}
-      <section style="padding:12px 14px;border-top:1px solid rgba(0,0,0,0.06);">
-        <h3 style="font-size:11px;font-weight:500;color:#9ca3af;letter-spacing:.04em;text-transform:uppercase;margin-bottom:8px;">
+      <section class="carte-section">
+        <h3 class="surtitre">
           Modération Nakala
         </h3>
         {% if mod.est_moderee %}
-        <p style="font-size:12.5px;color:#166534;display:flex;align-items:center;gap:6px;margin:0;">
+        <p class="moderation" data-etat="validee">
           <span aria-hidden="true">✓</span>
           <span>Validé par un modérateur Nakala{% if mod.date %} le {{ mod.date }}{% endif %}{% if mod.moderateur %} · {{ mod.moderateur }}{% endif %}.</span>
         </p>
         {% else %}
-        <p style="font-size:12.5px;color:#6b7280;margin:0;">
+        <p class="moderation">
           Modération antérieure (statut revenu à « publié »){% if mod.date %} — {{ mod.date }}{% endif %}{% if mod.moderateur %} · {{ mod.moderateur }}{% endif %}.
         </p>
         {% endif %}
-        <p style="font-size:10.5px;color:#9ca3af;margin:4px 0 0;">
+        <p class="moderation-note">
           État relevé au dernier rapatriement ; ColleC ne modère pas (action réservée à Huma-Num).
         </p>
       </section>
       {% endif %}
-      <section style="padding:12px 14px;border-top:1px solid rgba(0,0,0,0.06);">
-        <h3 style="font-size:11px;font-weight:500;color:#9ca3af;letter-spacing:.04em;text-transform:uppercase;margin-bottom:8px;">
+      <section class="carte-section">
+        <h3 class="surtitre">
           Citation Nakala
         </h3>
         <div id="citation-nakala">
           <button type="button"
                   hx-get="/nakala/item/{{ item.cote | urlencode }}/citation?fonds={{ fonds.cote | urlencode }}"
                   hx-target="#citation-nakala" hx-swap="innerHTML"
-                  style="font-size:12px;color:#374151;background:#f3f4f6;border:1px solid rgba(0,0,0,0.1);border-radius:6px;padding:5px 10px;cursor:pointer;">
+                  class="bouton bouton-compact">
             Charger la citation
           </button>
-          <span style="font-size:11px;color:#9ca3af;margin-left:8px;">depuis Nakala (peut prendre quelques secondes)</span>
+          <span class="bouton-aide">depuis Nakala (peut prendre quelques secondes)</span>
         </div>
       </section>
 
       {# Synchronisation fichiers (P3+b) : diagnostic à la demande de l'état
          des fichiers locaux vs le dépôt Nakala (lecture seule, lazy — fait un
          appel réseau + recalcul SHA-1). Pré-visualise un push. #}
-      <section style="padding:12px 14px;border-top:1px solid rgba(0,0,0,0.06);">
-        <h3 style="font-size:11px;font-weight:500;color:#9ca3af;letter-spacing:.04em;text-transform:uppercase;margin-bottom:8px;">
+      <section class="carte-section">
+        <h3 class="surtitre">
           Synchronisation fichiers
         </h3>
         <div id="comparaison-fichiers-nakala">
           <button type="button"
                   hx-get="/nakala/item/{{ item.cote | urlencode }}/comparer-fichiers?fonds={{ fonds.cote | urlencode }}"
                   hx-target="#comparaison-fichiers-nakala" hx-swap="innerHTML"
-                  style="font-size:12px;color:#374151;background:#f3f4f6;border:1px solid rgba(0,0,0,0.1);border-radius:6px;padding:5px 10px;cursor:pointer;">
+                  class="bouton bouton-compact">
             Comparer avec Nakala
           </button>
-          <span style="font-size:11px;color:#9ca3af;margin-left:8px;">diagnostic (peut prendre quelques secondes)</span>
+          <span class="bouton-aide">diagnostic (peut prendre quelques secondes)</span>
         </div>
       </section>
       {% endif %}
@@ -350,10 +328,10 @@
      Colonne 3 — VIGNETTES (grille 2 colonnes, scrollable)
      ---------------------------------------------------------------------- #}
   <div class="fiche-col-vignettes">
-    <div class="bg-white rounded-lg" style="border:1px solid rgba(0,0,0,0.08);">
+    <div class="carte">
 
-      <div style="padding:10px 14px;border-bottom:1px solid rgba(0,0,0,0.08);background:#f9fafb;">
-        <h2 style="font-size:12px;font-weight:500;color:#374151;">
+      <div class="carte-entete">
+        <h2 class="carte-titre">
           Vignettes ({{ fiche.nb_fichiers }})
         </h2>
       </div>
@@ -365,17 +343,15 @@
           {% set _ = _meta_par_id.update({ligne.id: ligne}) %}
         {% endfor %}
 
-        <div class="grid grid-cols-2 gap-2" style="padding:10px;">
+        <div class="fiche-vignettes grid grid-cols-2 gap-2">
           {% for f in fiche.fichiers %}
             {% set _ligne = _meta_par_id.get(f.id) %}
             {% set _has_meta = _ligne and _ligne.a_meta_documentaires %}
             <a href="{{ visionneuse_url }}&fichier_courant={{ loop.index }}"
-               class="relative block rounded overflow-hidden hover:ring-2"
-               style="aspect-ratio:1;background:#f3f4f6;text-decoration:none;"
+               class="fiche-vignette"
                title="Page {{ f.ordre }} — {{ f.nom_fichier }}{% if _has_meta %} · méta documentaires{% endif %}">
               {% if f.source_image and f.source_image.vignette_url %}
-                <img src="{{ f.source_image.vignette_url }}" loading="lazy" alt="page {{ f.ordre }}"
-                     style="width:100%;height:100%;object-fit:cover;">
+                <img src="{{ f.source_image.vignette_url }}" loading="lazy" alt="page {{ f.ordre }}">
               {% else %}
                 {# Pas de vignette image : placeholder coloré par extension
                    (PDF rouge, audio orange, vidéo violet, etc.) — cohérent
@@ -383,17 +359,17 @@
                 {{ vignette_placeholder(f.extension, taille='carre') }}
               {% endif %}
               {% if _has_meta %}
-                <span style="position:absolute;top:3px;right:3px;background:var(--state-info);color:white;border-radius:50%;width:14px;height:14px;display:flex;align-items:center;justify-content:center;font-size:10px;line-height:1;"
+                <span class="fiche-vignette-badge"
                       aria-label="page avec metadonnees documentaires">✓</span>
               {% endif %}
-              <div style="position:absolute;bottom:0;left:0;right:0;background:rgba(255,255,255,0.88);padding:1px 4px;font-size:10px;color:#374151;text-align:center;font-variant-numeric:tabular-nums;">
+              <div class="fiche-vignette-numero">
                 {{ f.ordre }}
               </div>
             </a>
           {% endfor %}
         </div>
       {% else %}
-        <p style="padding:24px 12px;font-size:12px;color:#9ca3af;font-style:italic;text-align:center;">
+        <p class="carte-vide fiche-vignettes-vide">
           Aucun fichier rattaché à cet item.
         </p>
       {% endif %}
@@ -407,21 +383,21 @@
    (ModificationItem est alimenté par modifier_item — inline + page Modifier).
    Toujours présent, même en lecture seule (consultation pure). Pattern
    identique au lazy-load de la citation Nakala ci-dessus. #}
-<section class="mt-4 bg-white rounded-lg" style="border:1px solid rgba(0,0,0,0.08);"
+<section class="carte mt-4"
          aria-labelledby="titre-historique-item">
-  <div style="padding:10px 14px;border-bottom:1px solid rgba(0,0,0,0.08);background:#f9fafb;">
-    <h2 id="titre-historique-item" style="font-size:12px;font-weight:500;color:#374151;">
+  <div class="carte-entete">
+    <h2 id="titre-historique-item" class="carte-titre">
       Historique des modifications
     </h2>
   </div>
-  <div id="historique-item" style="padding:12px 14px;">
+  <div id="historique-item" class="carte-section">
     <button type="button"
             hx-get="/item/{{ item.cote | urlencode }}/historique?fonds={{ fonds.cote | urlencode }}"
             hx-target="#historique-item" hx-swap="innerHTML"
-            style="font-size:12px;color:#374151;background:#f3f4f6;border:1px solid rgba(0,0,0,0.1);border-radius:6px;padding:5px 10px;cursor:pointer;">
+            class="bouton bouton-compact">
       Afficher l'historique
     </button>
-    <span style="font-size:11px;color:#9ca3af;margin-left:8px;">qui a changé quoi, et quand</span>
+    <span class="bouton-aide">qui a changé quoi, et quand</span>
   </div>
 </section>
 {% endblock %}

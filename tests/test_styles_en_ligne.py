@@ -25,8 +25,9 @@ RACINE_GABARITS = (
 
 # 1 488 au relevé du 2026-12-14 (hors commentaires Jinja) ; lot 2 (page de
 # lecture d'un item) : 1 377 ; lot 3, fonds et synthèses : 1 218 ; collection,
-# tableau des items, filtres et colonnes : 1 107 ; recherche et accueil : 1 037.
-PLAFOND = 1037
+# tableau des items, filtres et colonnes : 1 107 ; recherche et accueil : 1 037 ;
+# lot 4, fiche item : 921.
+PLAFOND = 921
 
 _COMMENTAIRE_JINJA = re.compile(r"\{#.*?#\}", re.S)
 _ATTRIBUT_STYLE = re.compile(r"\bstyle=")

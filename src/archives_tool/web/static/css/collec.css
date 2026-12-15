@@ -58,6 +58,7 @@
   --vert-300: #86efac;
   --vert-900: #14532d;
   --ambre-50: #fffbeb;
+  --ambre-100: #fef3c7;
   --ambre-700: #b45309;
   --emeraude-50: #ecfdf5;
 
@@ -3350,6 +3351,410 @@ a.pagination-page:hover {
 
 .pagination-page[aria-hidden="true"] {
   color: var(--gris-300);
+}
+
+/* --- Barre d'actions d'une page (au-dessus du contenu) --- */
+
+.barre-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--espace-8);
+  margin-bottom: var(--espace-12);
+}
+
+/* --- Carte : bloc blanc bordé, en-tête gris, sections séparées ---
+   (fiche item : fichiers, vignettes, historique). */
+
+.carte {
+  background: var(--blanc);
+  border: 1px solid var(--trait);
+  border-radius: var(--arrondi-grand);
+}
+
+.carte-entete {
+  padding: var(--espace-12) var(--espace-16);
+  background: var(--gris-50);
+  border-bottom: 1px solid var(--trait);
+  border-radius: var(--arrondi-grand) var(--arrondi-grand) 0 0;
+}
+
+.carte-titre {
+  font-size: var(--texte-secondaire);
+  font-weight: 500;
+  color: var(--gris-700);
+}
+
+.carte-titre-precision {
+  font-weight: 400;
+  color: var(--gris-400);
+}
+
+.carte-section {
+  padding: var(--espace-12) var(--espace-16);
+}
+
+.carte-section + .carte-section {
+  border-top: 1px solid var(--trait-leger);
+}
+
+.carte-section > .surtitre {
+  margin-bottom: var(--espace-8);
+}
+
+summary.surtitre {
+  cursor: pointer;
+}
+
+.carte-vide {
+  font-size: var(--texte-secondaire);
+  font-style: italic;
+  color: var(--gris-400);
+}
+
+/* Aide à côté d'un bouton de chargement à la demande. */
+.bouton-aide {
+  margin-left: var(--espace-8);
+  font-size: var(--texte-mini);
+  color: var(--gris-400);
+}
+
+/* --- Fiche item --- */
+
+.fiche-grille {
+  min-height: 520px;
+}
+
+/* Sur écran large, la colonne des vignettes défile seule, à la hauteur
+   des deux autres. */
+@media (min-width: 1024px) {
+  .fiche-col-vignettes {
+    min-height: 0;
+    max-height: 100%;
+    overflow-y: auto;
+  }
+}
+
+.ligne-etiquettes {
+  display: flex;
+  align-items: baseline;
+  gap: var(--espace-12);
+}
+
+.ligne-etiquettes > .surtitre {
+  white-space: nowrap;
+}
+
+.ligne-etiquettes-contenu {
+  flex: 1 1 0%;
+}
+
+.pastille-embargo {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--espace-4);
+  margin-top: var(--espace-6);
+  padding: var(--espace-2) var(--espace-8);
+  font-size: var(--texte-mini);
+  color: var(--gris-500);
+  background: var(--gris-100);
+  border-radius: var(--arrondi-pastille);
+}
+
+.pastille-embargo[data-actif="true"] {
+  color: var(--avert-texte);
+  background: var(--ambre-100);
+}
+
+.fiche-agregat {
+  margin-bottom: var(--espace-12);
+  font-size: var(--texte-courant);
+}
+
+.fiche-agregat-libelle {
+  margin-bottom: var(--espace-4);
+  font-weight: 500;
+  color: var(--gris-700);
+}
+
+.fiche-agregat-libelle .agregat-compte {
+  font-weight: 400;
+}
+
+.fiche-agregat-valeurs {
+  font-size: var(--texte-secondaire);
+  line-height: var(--interligne-lecture);
+  color: var(--gris-500);
+}
+
+/* Petit tableau à filets (détail des fichiers, historique). */
+.tableau-compact {
+  width: 100%;
+  font-size: var(--texte-secondaire);
+  border-collapse: collapse;
+}
+
+.tableau-compact thead tr {
+  color: var(--gris-400);
+  border-bottom: 1px solid var(--trait);
+}
+
+.tableau-compact th {
+  padding: var(--espace-4) var(--espace-6);
+  text-align: left;
+}
+
+.tableau-compact tbody tr {
+  vertical-align: top;
+  border-bottom: 1px solid var(--trait-leger);
+}
+
+.tableau-compact td {
+  padding: var(--espace-6);
+  color: var(--gris-700);
+}
+
+.tableau-compact-mini {
+  font-size: var(--texte-mini);
+}
+
+.tableau-compact-mini td {
+  padding: var(--espace-4) var(--espace-6);
+}
+
+.tableau-compact .colonne-numero {
+  width: 32px;
+}
+
+.tableau-compact .cellule-numero {
+  font-variant-numeric: tabular-nums;
+  color: var(--gris-500);
+}
+
+.tableau-compact .cellule-attenuee {
+  color: var(--gris-500);
+}
+
+.tableau-compact-mini .cellule-numero,
+.tableau-compact .cellule-pale {
+  color: var(--gris-400);
+}
+
+.lien-page {
+  color: var(--state-info);
+}
+
+.meta-extrait {
+  margin-bottom: var(--espace-2);
+  line-height: var(--interligne);
+}
+
+.meta-extrait-cle {
+  margin-right: var(--espace-4);
+  font-size: var(--texte-mini);
+  color: var(--gris-400);
+}
+
+.tableau-compact .cellule-empreintes {
+  line-height: var(--interligne);
+  color: var(--gris-500);
+  word-break: break-all;
+}
+
+.empreinte {
+  font-family: var(--police-mono);
+}
+
+.empreinte-annexe {
+  margin-left: var(--espace-6);
+  color: var(--gris-400);
+}
+
+.liste-tags {
+  font-size: var(--texte-secondaire);
+  line-height: var(--interligne-lecture);
+  color: var(--gris-700);
+}
+
+.liste-tags > li {
+  display: flex;
+  align-items: baseline;
+  gap: var(--espace-6);
+}
+
+.liste-tags-compte {
+  font-variant-numeric: tabular-nums;
+  color: var(--gris-400);
+}
+
+.moderation {
+  font-size: var(--texte-courant);
+  color: var(--gris-500);
+}
+
+.moderation[data-etat="validee"] {
+  display: flex;
+  align-items: center;
+  gap: var(--espace-6);
+  color: var(--succes-texte);
+}
+
+.moderation-note {
+  margin-top: var(--espace-4);
+  font-size: var(--texte-mini);
+  color: var(--gris-400);
+}
+
+.fiche-vignettes {
+  padding: var(--espace-12);
+}
+
+.fiche-vignettes-vide {
+  padding: var(--espace-24) var(--espace-12);
+  text-align: center;
+}
+
+.fiche-vignette {
+  position: relative;
+  display: block;
+  aspect-ratio: 1;
+  overflow: hidden;
+  background: var(--gris-100);
+  border-radius: var(--arrondi);
+}
+
+.fiche-vignette:hover {
+  box-shadow: 0 0 0 2px var(--bleu-300);
+}
+
+.fiche-vignette > img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* Pastille ✓ : la page porte des métadonnées documentaires. */
+.fiche-vignette-badge {
+  position: absolute;
+  top: var(--espace-4);
+  right: var(--espace-4);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 14px;
+  height: 14px;
+  font-size: var(--texte-mini);
+  line-height: var(--interligne-serre);
+  color: var(--blanc);
+  background: var(--state-info);
+  border-radius: 50%;
+}
+
+.fiche-vignette-numero {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  padding: var(--espace-2) var(--espace-4);
+  font-size: var(--texte-mini);
+  font-variant-numeric: tabular-nums;
+  color: var(--gris-700);
+  text-align: center;
+  background: rgb(255 255 255 / 0.88);
+}
+
+/* --- Bandeau d'un item (fiche, visionneuse de catalogage) --- */
+
+.bandeau-item-ligne {
+  display: flex;
+  align-items: baseline;
+  gap: var(--espace-12);
+  margin-bottom: var(--espace-2);
+}
+
+.bandeau-item-titre {
+  line-height: var(--interligne-titre);
+}
+
+.pastille-collection {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--espace-6);
+  padding: var(--espace-4) var(--espace-8);
+  font-size: var(--texte-secondaire);
+  color: var(--gris-700);
+  background: var(--blanc);
+  border: 1px solid var(--trait);
+  border-radius: var(--arrondi);
+}
+
+.pastille-collection:hover {
+  background: var(--gris-50);
+}
+
+/* --- Étiquettes d'un item ---
+   Le fond vient de la couleur choisie pour l'étiquette (style=). */
+
+.etiquettes-liste {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--espace-6);
+  vertical-align: middle;
+}
+
+.etiquette {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--espace-4);
+  padding: var(--espace-2) var(--espace-4) var(--espace-2) var(--espace-12);
+  font-size: var(--texte-secondaire);
+  color: var(--blanc);
+  border-radius: var(--arrondi-pastille);
+}
+
+.etiquette-retirer {
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  font-size: var(--texte-secondaire);
+  line-height: var(--interligne-serre);
+  color: var(--blanc);
+  cursor: pointer;
+  background: rgb(255 255 255 / 0.28);
+  border: none;
+  border-radius: 50%;
+}
+
+.etiquettes-ajout {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--espace-6);
+  margin-left: var(--espace-8);
+  vertical-align: middle;
+}
+
+/* Liste déroulante et bouton compacts (ajout d'étiquette). */
+.champ-compact {
+  padding: var(--espace-4) var(--espace-6);
+  font-size: var(--texte-secondaire);
+  background: var(--blanc);
+  border: 1px solid var(--trait-fort);
+  border-radius: var(--arrondi);
+}
+
+.bouton-compact {
+  padding: var(--espace-4) var(--espace-12);
+  font-size: var(--texte-secondaire);
+}
+
+.etiquettes-aide {
+  margin-left: var(--espace-6);
+  font-size: var(--texte-mini);
+  color: var(--gris-400);
+}
+
+.etiquettes-aide a {
+  color: var(--state-info);
 }
 
 /* ========================================================================

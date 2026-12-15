@@ -26,13 +26,13 @@
 
   <div class="flex items-start justify-between mt-2 gap-4">
     <div class="min-w-0">
-      <div class="flex items-baseline gap-3" style="margin-bottom:2px;">
+      <div class="bandeau-item-ligne">
         <span class="font-mono text-sm text-gray-500">{{ item.cote }}</span>
         {# id : cible d'échange hors cible (htmx 4) quand l'état
            est modifié depuis le cartouche. #}
         <span id="badge-etat-item">{{ badge_etat(item.etat_catalogage) }}</span>
       </div>
-      <h1 class="text-2xl font-medium" style="line-height:1.25;">
+      <h1 class="bandeau-item-titre text-2xl font-medium">
         {{ (item.titre or '(sans titre)') | surligner_q(q_surligne) }}
       </h1>
       <p class="text-sm text-gray-500 mt-1 flex items-center flex-wrap gap-x-2 gap-y-1">
@@ -50,34 +50,29 @@
     <nav class="flex items-center gap-2 shrink-0" aria-label="Navigation entre items">
       {% if navigation.precedent %}
         <a href="/item/{{ navigation.precedent.cote }}?fonds={{ navigation.precedent.fonds_cote }}"
-           class="inline-flex items-center gap-1 rounded hover:bg-gray-50"
-           style="padding:5px 10px;font-size:13px;color:#374151;border:1px solid rgba(0,0,0,0.10);"
+           class="bouton"
            title="{{ navigation.precedent.titre or navigation.precedent.cote }}">
           <span aria-hidden="true">‹</span> Précédent
         </a>
       {% else %}
-        <span class="inline-flex items-center gap-1 rounded cursor-not-allowed"
-              style="padding:5px 10px;font-size:13px;color:#9ca3af;border:1px solid rgba(0,0,0,0.06);">
+        <span class="bouton" aria-disabled="true">
           <span aria-hidden="true">‹</span> Précédent
         </span>
       {% endif %}
       {% if navigation.suivant %}
         <a href="/item/{{ navigation.suivant.cote }}?fonds={{ navigation.suivant.fonds_cote }}"
-           class="inline-flex items-center gap-1 rounded hover:bg-gray-50"
-           style="padding:5px 10px;font-size:13px;color:#374151;border:1px solid rgba(0,0,0,0.10);"
+           class="bouton"
            title="{{ navigation.suivant.titre or navigation.suivant.cote }}">
           Suivant <span aria-hidden="true">›</span>
         </a>
       {% else %}
-        <span class="inline-flex items-center gap-1 rounded cursor-not-allowed"
-              style="padding:5px 10px;font-size:13px;color:#9ca3af;border:1px solid rgba(0,0,0,0.06);">
+        <span class="bouton" aria-disabled="true">
           Suivant <span aria-hidden="true">›</span>
         </span>
       {% endif %}
       {% if not est_lecture_seule() %}
       <a href="/item/{{ item.cote }}/modifier?fonds={{ fonds.cote }}"
-         class="inline-flex items-center gap-1 rounded hover:bg-gray-50"
-         style="padding:5px 10px;font-size:13px;color:#374151;border:1px solid rgba(0,0,0,0.10);">
+         class="bouton">
         Modifier
       </a>
       {% endif %}
@@ -89,9 +84,7 @@
       <span>Présent dans :</span>
       {% for c in collections %}
         <a href="/collection/{{ c.cote }}{% if c.fonds_cote %}?fonds={{ c.fonds_cote }}{% endif %}"
-           class="inline-flex items-center gap-1.5 rounded hover:bg-gray-50"
-           style="padding:3px 8px;font-size:12px;color:#374151;
-                  background:#fff;border:1px solid rgba(0,0,0,0.10);">
+           class="pastille-collection">
           {{ c.titre }}
           <span class="font-mono text-xs text-gray-500">{{ c.cote }}</span>
           {% if c.est_miroir %}

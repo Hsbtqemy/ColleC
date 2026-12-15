@@ -2,20 +2,16 @@
 {% block title %}Aperçu import ShareDocs · ColleC{% endblock %}
 
 {% block content %}
-{% set carte_style = "border:1px solid rgba(0,0,0,0.10);border-radius:8px;padding:18px 20px;margin-bottom:18px;" %}
-{% set bouton_style = "padding:7px 16px;font-size:13px;border-radius:5px;border:1px solid transparent;background:#1f2937;color:white;cursor:pointer;" %}
-
-<h1 class="text-2xl font-medium mb-2" style="color:#1f1f1f;letter-spacing:-0.02em;">Aperçu de l'import</h1>
+<h1 class="titre-page mb-2">Aperçu de l'import</h1>
 <p class="text-sm text-gray-500 mb-6">
   Vers l'item <strong>{{ item_cote }}</strong>{% if item_sera_cree %} <em>(sera créé)</em>{% endif %}
   (fonds <strong>{{ fonds_cote }}</strong>{% if fonds_sera_cree %} <em>, sera créé</em>{% endif %}),
-  racine <code style="font-family:monospace;">{{ racine }}</code>. Rien n'est encore
+  racine <code>{{ racine }}</code>. Rien n'est encore
   écrit — confirmez ci-dessous.
 </p>
 
 {% if fonds_sera_cree or item_sera_cree %}
-<div role="status" style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:6px;
-     padding:10px 14px;margin-bottom:16px;font-size:13px;color:#1e40af;">
+<div role="status" class="message message-info">
   À la confirmation :
   {% if fonds_sera_cree %}le fonds <strong>{{ fonds_cote }}</strong> (et sa collection miroir){% endif %}
   {%- if fonds_sera_cree and item_sera_cree %} et {% endif %}
@@ -25,22 +21,21 @@
 </div>
 {% endif %}
 
-<section style="{{ carte_style }}">
-  <p class="text-sm mb-3" style="color:#1f1f1f;">
+<section class="carte-action">
+  <p class="text-sm mb-3">
     <strong>{{ rapport.nb_retenus }}</strong> fichier(s) à importer ·
     {{ rapport.nb_sautes }} sauté(s).
   </p>
-  <ul style="list-style:none;margin:0;padding:0;">
+  <ul class="liste-fichiers">
     {% for f in rapport.fichiers %}
-    <li style="display:flex;align-items:center;gap:10px;padding:5px 0;
-               border-bottom:1px solid rgba(0,0,0,0.05);font-size:13px;">
+    <li>
       {% if f.retenu %}
-        <span style="color:#16a34a;">✓</span>
-        <span style="color:#1f1f1f;">{{ f.chemin_relatif }}</span>
+        <span class="texte-succes">✓</span>
+        <span>{{ f.chemin_relatif }}</span>
       {% else %}
-        <span style="color:#9ca3af;">—</span>
-        <span style="color:#6b7280;">{{ f.chemin_relatif }}</span>
-        <span style="margin-left:auto;color:#b45309;font-size:12px;">{{ f.raison }}</span>
+        <span class="text-gray-400">—</span>
+        <span class="text-gray-500">{{ f.chemin_relatif }}</span>
+        <span class="fichier-meta" data-ton="avert">{{ f.raison }}</span>
       {% endif %}
     </li>
     {% endfor %}
@@ -63,7 +58,7 @@
       <input type="hidden" name="fichiers" value="{{ f.chemin_distant }}">
       {% endif %}
     {% endfor %}
-    <button type="submit" style="{{ bouton_style }}">
+    <button type="submit" class="bouton bouton-principal">
       Confirmer l'import ({{ rapport.nb_retenus }})
     </button>
   </form>
@@ -73,6 +68,6 @@
   <span class="text-sm text-gray-500">Rien à importer (déjà présent ?).</span>
   {% endif %}
   <a href="/sharedocs?chemin={{ chemin | urlencode }}"
-     class="text-sm" style="color:#2563eb;text-decoration:none;">Retour au parcours</a>
+     class="text-sm lien-retour">Retour au parcours</a>
 </div>
 {% endblock %}

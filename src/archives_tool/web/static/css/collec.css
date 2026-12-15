@@ -4723,16 +4723,16 @@ span.fonds-bascule[data-rattache="true"] {
 
 .progression-remplissage {
   height: 100%;
-  background: var(--info-texte);
+  background-color: var(--info-texte);
   transition: width 0.3s;
 }
 
 .progression-remplissage[data-statut="termine"] {
-  background: var(--succes-texte);
+  background-color: var(--succes-texte);
 }
 
 .progression-remplissage[data-statut="echec"] {
-  background: var(--erreur-texte);
+  background-color: var(--erreur-texte);
 }
 
 /* --- Citation Nakala d'un item --- */
@@ -5240,6 +5240,198 @@ span.fonds-bascule[data-rattache="true"] {
 
 .etape[data-etat="future"] > .etape-numero {
   background: var(--gris-100);
+}
+
+/* --- ShareDocs ---
+   .barre-connexion : état de la connexion et bouton de déconnexion.
+   .fil-ariane : chemin du dossier parcouru ; aria-current sur le dernier.
+   .liste-fichiers : listing d'un dossier ou d'un aperçu d'import ;
+   .fichier-meta (taille, raison d'un saut) se cale à droite.
+   .rangee-cibles : fonds, item et racine côte à côte.
+   .zone-creation : champs « Créer… » révélés par sharedocs.js ; le display
+   n'est posé que sans [hidden], sinon il l'emporterait sur l'attribut.
+   .progression-active, .roue-attente : animations « travail en cours ». */
+
+.barre-connexion {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--espace-12);
+  margin-bottom: var(--espace-16);
+  color: var(--gris-600);
+}
+
+.fil-ariane {
+  margin-bottom: var(--espace-12);
+  color: var(--gris-500);
+}
+
+.fil-ariane a {
+  color: var(--lien);
+}
+
+.fil-ariane-separateur {
+  margin: 0 var(--espace-4);
+  color: var(--gris-400);
+}
+
+.fil-ariane [aria-current="page"] {
+  color: var(--gris-900);
+}
+
+.case-tout {
+  display: flex;
+  align-items: center;
+  gap: var(--espace-12);
+  margin-bottom: var(--espace-4);
+  padding: var(--espace-4) 0;
+  font-size: var(--texte-secondaire);
+  color: var(--gris-500);
+  border-bottom: 1px solid var(--trait);
+}
+
+.liste-fichiers > li {
+  display: flex;
+  align-items: center;
+  gap: var(--espace-12);
+  padding: var(--espace-6) 0;
+  font-size: var(--texte-courant);
+  border-bottom: 1px solid var(--trait-leger);
+}
+
+.liste-fichiers a {
+  color: var(--lien);
+}
+
+.fichier-signe-pale {
+  opacity: 0.5;
+}
+
+.fichier-meta {
+  margin-left: auto;
+  font-size: var(--texte-secondaire);
+  color: var(--gris-400);
+}
+
+.fichier-meta[data-ton="avert"] {
+  color: var(--ambre-700);
+}
+
+.rangee-cibles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--espace-16);
+  margin-bottom: var(--espace-12);
+}
+
+.rangee-cibles > div {
+  flex: 1;
+  min-width: 180px;
+}
+
+.rangee-cibles > .rangee-cibles-etroite {
+  min-width: 140px;
+}
+
+.zone-creation:not([hidden]) {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-6);
+  margin-top: var(--espace-6);
+}
+
+/* Import annulé ou annulation demandée. */
+.texte-annule {
+  color: var(--ambre-700);
+}
+
+.progression-remplissage[data-statut="annule"] {
+  background-color: var(--ambre-700);
+}
+
+/* Rayures défilantes : la barre bouge même quand le pourcentage stagne
+   (entre deux gros fichiers). Les couleurs de la barre passent par
+   background-color pour laisser l'image des rayures par-dessus. */
+@keyframes progression-rayures {
+  from {
+    background-position: 0 0;
+  }
+  to {
+    background-position: 40px 0;
+  }
+}
+
+.progression-active {
+  background-image: linear-gradient(
+    45deg,
+    rgba(255, 255, 255, 0.3) 25%,
+    transparent 25%,
+    transparent 50%,
+    rgba(255, 255, 255, 0.3) 50%,
+    rgba(255, 255, 255, 0.3) 75%,
+    transparent 75%,
+    transparent
+  );
+  background-size: 40px 40px;
+  animation: progression-rayures 1s linear infinite;
+}
+
+@keyframes roue-attente {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.roue-attente {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  margin-right: var(--espace-4);
+  vertical-align: -1px;
+  border: 2px solid var(--info-bord);
+  border-top-color: var(--info-texte);
+  border-radius: var(--arrondi-pastille);
+  animation: roue-attente 0.8s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .progression-active,
+  .roue-attente {
+    animation: none;
+  }
+}
+
+/* --- Enrichissement rétroactif (aperçu) --- */
+
+.titre-page-precision {
+  margin-left: var(--espace-8);
+  font-size: var(--texte-lecture);
+  font-weight: 400;
+  color: var(--gris-500);
+}
+
+.encart-texte {
+  font-size: var(--texte-lecture);
+  color: var(--gris-700);
+}
+
+.encart-note {
+  margin-top: var(--espace-6);
+  font-size: var(--texte-secondaire);
+  color: var(--gris-500);
+}
+
+.resume-apercu {
+  margin-bottom: var(--espace-16);
+  font-size: var(--texte-lecture);
+  color: var(--info-texte);
+}
+
+/* Tag libre d'annotation, avant son remplacement par la valeur contrôlée. */
+.tag-libre {
+  font-style: italic;
+  color: var(--avert-texte);
 }
 
 /* ========================================================================

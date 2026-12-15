@@ -837,7 +837,7 @@ def test_statut_en_cours_a_le_polling(client_import: TestClient) -> None:
     r = client_import.get(f"/sharedocs/importer/statut/{job_id}")
     assert r.status_code == 200
     assert 'hx-trigger="every 2s"' in r.text  # polling actif
-    assert "sd-barre-active" in r.text  # indicateur visuel « en cours »
+    assert "progression-active" in r.text  # indicateur visuel « en cours »
 
 
 def test_statut_termine_arrete_le_polling(client_import: TestClient) -> None:
@@ -853,7 +853,7 @@ def test_statut_termine_arrete_le_polling(client_import: TestClient) -> None:
     r = client_import.get(f"/sharedocs/importer/statut/{job_id}")
     assert r.status_code == 200
     assert "hx-trigger" not in r.text  # polling arrêté
-    assert "sd-barre-active" not in r.text  # plus d'animation quand terminé
+    assert "progression-active" not in r.text  # plus d'animation quand terminé
     assert "Import terminé" in r.text
 
 
@@ -905,7 +905,7 @@ def test_statut_annule_arrete_polling_et_affiche(client_import: TestClient) -> N
     r = client_import.get(f"/sharedocs/importer/statut/{job_id}")
     assert r.status_code == 200
     assert "hx-trigger" not in r.text  # polling arrêté
-    assert "sd-barre-active" not in r.text  # plus d'animation
+    assert "progression-active" not in r.text  # plus d'animation
     assert "Import annulé" in r.text
     assert "Reprendre" in r.text  # reprise possible
 

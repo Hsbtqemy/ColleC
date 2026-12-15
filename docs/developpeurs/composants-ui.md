@@ -140,6 +140,18 @@ gabarits au lieu de recopier leurs styles. Composants nouveaux :
 `.bouton-succes`. Une variante d'un composant porte une classe ou un
 attribut `data-*` (`data-etat`, `data-type`), jamais une couleur en ligne.
 
+Lot 4 (2026-12-15) : la fiche item (cartes, tableaux compacts, vignettes,
+étiquettes, historique), la visionneuse de catalogage et les formulaires
+d'édition (item, fonds, collection, nouvelle collection). La couleur
+d'une étiquette, choisie par l'utilisateur, reste en `style=`.
+`annotations_osd.js` n'écrit plus aucun style : le panneau s'affiche selon
+`data-vide`, le survol passe par `:hover`. La transcription flottante
+(`.transcription-flottante`) est commune à la liseuse et à la visionneuse.
+Composants nouveaux : `.carte`, `.tableau-compact`, `.barre-actions`,
+`.formulaire`, `.champ-groupe`, `.champ-texte`, `.champ-erreur`,
+`.zone-suppression`. Un champ en erreur porte `aria-invalid="true"`, que
+la feuille met en forme.
+
 **Question ouverte** : une valeur calculée en `style=` exige encore
 `style-src 'unsafe-inline'` sous CSP. La lever demandera de poser ces
 valeurs autrement (crans de classes, `<meter>`, ou JavaScript) ; à

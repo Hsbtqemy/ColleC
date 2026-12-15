@@ -9,13 +9,14 @@ statut: à venir
 gabarits (mesure du 2026-12-10) ; `output.css` 29 Ko ; les variables CSS existent déjà
 dans `input.css` (lot B-hyg-1).
 
-**Arrêté sur** — lot 3 fait (`ac564a1`, `cea8346`, `e45f8d4`, 14 décembre) : pages
-de lecture converties — fonds, collection et synthèses, tableaux, filtres, colonnes,
-recherche, tableau de bord, liste des fonds ; cliquet des `style=` à 1 037. Lot 2
-(`8a3576f`) : échelle harmonisée et page de lecture d'un item. Lot 1 (`4ed245f`) :
-`collec.css` remplace Tailwind. Suite : la fiche item et les pages d'édition, puis
-l'administration ; les styles écrits en JavaScript (visionneuse image, annotations) ;
-`.btn` à fondre dans `.bouton`.
+**Arrêté sur** — lot 4 fait (`e5b9c0b`, `cd46b9c`, `908805f`, 15 décembre) : fiche
+item, visionneuse de catalogage (annotations comprises, sans style écrit en
+JavaScript) et formulaires d'édition ; cliquet des `style=` à 759. Lot 3 (`ac564a1`,
+`cea8346`, `e45f8d4`) : pages de lecture. Lot 2 (`8a3576f`) : échelle harmonisée et
+page de lecture d'un item. Lot 1 (`4ed245f`) : `collec.css` remplace Tailwind.
+Suite : l'administration (vocabulaires, ShareDocs, champs de collection, Nakala,
+import, contrôle) ; les styles écrits en JavaScript qui restent
+(`visionneuse_pdf.js`, `visionneuse_osd.js`) ; `.btn` à fondre dans `.bouton`.
 
 ## Reste
 

@@ -77,19 +77,32 @@
 <section class="carte-action">
   <h2 class="carte-action-titre">Rapatrier en base</h2>
   <p class="text-xs text-gray-500 mb-3">
-    Crée un fonds + des items depuis la collection. Un <strong>aperçu</strong>
-    s'affiche avant toute écriture.
+    Chaque collection Nakala est reçue par une collection du fonds ; ses données
+    deviennent des items de cote « préfixe-identifiant du DOI ». Un
+    <strong>aperçu</strong> s'affiche avant toute écriture.
   </p>
   <form method="get" action="/nakala/rapatrier" class="formulaire formulaire-pile">
     <div>
-      <label class="champ-libelle" for="rap-doi">DOI ou URL de la collection</label>
-      <input id="rap-doi" type="text" name="doi" required value="{{ doi_pre }}"
-             placeholder="10.34847/nkl.xxxxxxxx" class="champ-texte">
+      <label class="champ-libelle" for="rap-doi">DOI ou URL des collections (une ou plusieurs)</label>
+      <textarea id="rap-doi" name="doi" required rows="2"
+                placeholder="10.34847/nkl.xxxxxxxx" class="champ-texte">{{ doi_pre }}</textarea>
     </div>
     <div>
-      <label class="champ-libelle" for="rap-fonds">Cote du fonds cible (optionnel)</label>
+      <label class="champ-libelle" for="rap-fonds">Cote du fonds cible</label>
       <input id="rap-fonds" type="text" name="fonds"
-             placeholder="laisser vide pour créer un fonds depuis la collection"
+             placeholder="vide : un fonds est créé depuis la collection (une seule)"
+             class="champ-texte">
+    </div>
+    <div>
+      <label class="champ-libelle" for="rap-collection">Cote de la collection cible (une seule collection Nakala)</label>
+      <input id="rap-collection" type="text" name="collection"
+             placeholder="vide : une collection est créée dans le fonds"
+             class="champ-texte">
+    </div>
+    <div>
+      <label class="champ-libelle" for="rap-prefixe">Préfixe des cotes d'items</label>
+      <input id="rap-prefixe" type="text" name="prefixe"
+             placeholder="vide : la cote de la collection qui reçoit"
              class="champ-texte">
     </div>
     <div>

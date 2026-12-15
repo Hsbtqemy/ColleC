@@ -7,12 +7,26 @@
 </div>
 
 <h1 class="titre-etape mb-1">Aperçu du rapatriement</h1>
-<p class="text-sm text-gray-500 mb-5">
-  Collection <code>{{ doi }}</code> →
-  fonds <strong>{{ rapport.fonds_cote }}</strong>
-  {% if not fonds %}(créé depuis la collection s'il n'existe pas){% endif %}.
+<p class="text-sm text-gray-500 mb-3">
+  Fonds <strong>{{ rapport.fonds_cote }}</strong>{% if rapport.nouveau_fonds %} (créé depuis la collection){% endif %}.
   <span class="text-gray-400">Aucune écriture n'a encore eu lieu.</span>
 </p>
+
+<table class="tableau-liste tableau-liste-borde mb-5" id="rapatrier-cibles">
+  <thead>
+    <tr><th>Collection Nakala</th><th>Reçue par</th><th>Cotes des items</th><th>Items</th></tr>
+  </thead>
+  <tbody>
+    {% for c in rapport.cibles %}
+    <tr>
+      <td>« {{ c.titre_nakala }} »<br><code class="text-xs">{{ c.doi }}</code></td>
+      <td><code>{{ c.collection_cote }}</code> ({{ c.action }})</td>
+      <td><code>{{ c.prefixe }}-…</code></td>
+      <td>{{ c.crees|length }} à créer{% if c.deja_existants %}, {{ c.deja_existants|length }} déjà présent(s){% endif %}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
 
 <div class="flex gap-3 mb-5 flex-wrap">
   <div class="compteur">
@@ -53,6 +67,8 @@
 <form method="post" action="/nakala/rapatrier" data-envoi-unique>
   <input type="hidden" name="doi" value="{{ doi }}">
   <input type="hidden" name="fonds" value="{{ fonds or '' }}">
+  <input type="hidden" name="collection" value="{{ collection or '' }}">
+  <input type="hidden" name="prefixe" value="{{ prefixe or '' }}">
   <button type="submit" class="bouton bouton-valider">
     Confirmer le rapatriement de {{ rapport.crees|length }} item(s)
   </button>

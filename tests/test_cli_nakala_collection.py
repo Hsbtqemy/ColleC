@@ -327,3 +327,63 @@ def test_rafraichir_collection_format_json(
     assert "inchanges" in data
     assert "non_lies" in data
     assert "erreurs" in data
+
+
+def test_plusieurs_collections_vers_un_fonds_avec_prefixe(
+    config_nakala: Path, db_vide: Path
+) -> None:
+    """ORG-1 : plusieurs DOI dans un même fonds ; chaque collection Nakala
+    devient une collection du fonds ; cotes « préfixe-identifiant »."""
+    from archives_tool.api.services.fonds import FormulaireFonds, creer_fonds
+    from archives_tool.models import Collection
+
+    with _session(db_vide) as s:
+        creer_fonds(s, FormulaireFonds(cote="SOM", titre="Somers"))
+    r = runner.invoke(
+        app,
+        [
+            "nakala",
+            "rapatrier-collection",
+            "10.34847/nkl.col1",
+            "10.34847/nkl.col2",
+            "--fonds",
+            "SOM",
+            "--prefixe",
+            "AS",
+            "--no-dry-run",
+            "--config",
+            str(config_nakala),
+            "--db-path",
+            str(db_vide),
+        ],
+    )
+    assert r.exit_code == 0, r.output
+    assert "→ collection col1 (créée), cotes AS-…" in r.output
+    with _session(db_vide) as s:
+        cotes = set(s.scalars(select(Item.cote)))
+        assert cotes == {"AS-aaa1", "AS-bbb2"}
+        assert {c.cote for c in s.scalars(select(Collection))} == {
+            "SOM",
+            "col1",
+            "col2",
+        }
+
+
+def test_plusieurs_collections_sans_fonds_refuse(
+    config_nakala: Path, db_vide: Path
+) -> None:
+    r = runner.invoke(
+        app,
+        [
+            "nakala",
+            "rapatrier-collection",
+            "10.34847/nkl.col1",
+            "10.34847/nkl.col2",
+            "--config",
+            str(config_nakala),
+            "--db-path",
+            str(db_vide),
+        ],
+    )
+    assert r.exit_code == 1
+    assert "Indiquez le fonds" in r.output

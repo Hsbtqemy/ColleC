@@ -129,7 +129,7 @@ def test_overwrite_invalide_collecte_en_erreur(db_path: Path) -> None:
     assert len(rapport.erreurs) == 1
     assert rapport.erreurs[0][0] == "10.34847/nkl.aaa1"
     # bbb2 a bien été traité (la session n'est pas restée cassée).
-    assert any(r.item_cote == "bbb2" for r in rapport.rapports)
+    assert any(r.item_cote == "collec01-bbb2" for r in rapport.rapports)
     with _session(db_path) as s:
         item = s.scalar(select(Item).where(Item.doi_nakala == "10.34847/nkl.aaa1"))
         assert item.titre == "Titre A"  # overwrite échoué → titre conservé

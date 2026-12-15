@@ -46,7 +46,8 @@ from archives_tool.api.services.fonds import FondsIntrouvable
 from archives_tool.api.services.items import ItemIntrouvable, lire_item_par_cote
 from archives_tool.api.services.nakala import (
     rafraichir_collection,
-    rapatrier_collection,
+    RapatriementInvalide,
+    rapatrier_collections,
     titre_collection_nakala,
 )
 from archives_tool.api.services.nakala_depot import (
@@ -227,38 +228,81 @@ def exporter_tableur(
 # ---------------------------------------------------------------------------
 
 
+def _dois_colles(texte: str) -> list[str]:
+    """Les DOI ou URL collés, séparés par des blancs ou des virgules."""
+    morceaux = texte.replace(",", " ").split()
+    dois = [normaliser_identifiant_nakala(m) for m in morceaux]
+    return list(dict.fromkeys(d for d in dois if d))
+
+
+def _executer_rapatriement(
+    db: Session,
+    config: ConfigLocale,
+    *,
+    doi: str,
+    fonds: str | None,
+    collection: str | None,
+    prefixe: str | None,
+    utilisateur: str,
+    dry_run: bool,
+):
+    """Rapatriement (aperçu ou réel) ; renvoie `(rapport, None)` ou
+    `(None, redirection d'erreur)`."""
+    dois = _dois_colles(doi)
+    if not dois:
+        return None, _redirect_erreur("Collez au moins un DOI de collection.")
+    client = _client_ou_none(config)
+    if client is None:
+        return None, _redirect_erreur("Section `nakala:` absente de la config locale.")
+    try:
+        rapport = rapatrier_collections(
+            db,
+            client,
+            dois,
+            fonds_cote=fonds,
+            collection_cote=collection,
+            prefixe=prefixe,
+            cree_par=utilisateur,
+            dry_run=dry_run,
+        )
+    except FondsIntrouvable:
+        return None, _redirect_erreur(f"Fonds {fonds!r} introuvable.")
+    except RapatriementInvalide as exc:
+        return None, _redirect_erreur(" ".join(exc.erreurs.values()))
+    except ErreurNakala as exc:
+        return None, _redirect_erreur(_message_erreur_nakala(exc, ", ".join(dois)))
+    finally:
+        _fermer(client)
+    return rapport, None
+
+
+def _ou_none(valeur: str | None) -> str | None:
+    return (valeur or "").strip() or None
+
+
 @router.get("/nakala/rapatrier", response_class=HTMLResponse, response_model=None)
 def apercu_rapatrier(
     request: Request,
     doi: str = Query(...),
     fonds: str | None = Query(None),
+    collection: str | None = Query(None),
+    prefixe: str | None = Query(None),
     db: Session = Depends(get_db),
     config: ConfigLocale = Depends(get_config),
     nom_base: str = Depends(get_nom_base),
     utilisateur: str = Depends(get_utilisateur_courant),
 ) -> HTMLResponse | RedirectResponse:
-    """Aperçu (dry-run) du rapatriement d'une collection."""
-    doi = normaliser_identifiant_nakala(doi)
-    fonds_cote = (fonds or "").strip() or None
-    client = _client_ou_none(config)
-    if client is None:
-        return _redirect_erreur("Section `nakala:` absente de la config locale.")
-    try:
-        rapport = rapatrier_collection(
-            db,
-            client,
-            doi,
-            fonds_cote=fonds_cote,
-            cree_par=utilisateur,
-            dry_run=True,
-        )
-    except FondsIntrouvable:
-        return _redirect_erreur(f"Fonds {fonds_cote!r} introuvable.")
-    except ErreurNakala as exc:
-        return _redirect_erreur(_message_erreur_nakala(exc, doi))
-    finally:
-        _fermer(client)
-
+    """Aperçu (dry-run) du rapatriement d'une ou plusieurs collections."""
+    parametres = {
+        "fonds": _ou_none(fonds),
+        "collection": _ou_none(collection),
+        "prefixe": _ou_none(prefixe),
+    }
+    rapport, erreur = _executer_rapatriement(
+        db, config, doi=doi, utilisateur=utilisateur, dry_run=True, **parametres
+    )
+    if erreur is not None:
+        return erreur
     return templates.TemplateResponse(
         request,
         "pages/nakala_rapatrier_apercu.html",
@@ -266,8 +310,8 @@ def apercu_rapatrier(
             nom_base,
             utilisateur,
             rapport=rapport,
-            doi=doi,
-            fonds=fonds_cote,
+            doi=" ".join(c.doi for c in rapport.cibles),
+            **parametres,
         ),
     )
 
@@ -276,32 +320,25 @@ def apercu_rapatrier(
 def executer_rapatrier(
     doi: Annotated[str, Form()],
     fonds: Annotated[str, Form()] = "",
+    collection: Annotated[str, Form()] = "",
+    prefixe: Annotated[str, Form()] = "",
     db: Session = Depends(get_db),
     config: ConfigLocale = Depends(get_config),
     utilisateur: str = Depends(get_utilisateur_courant),
 ) -> RedirectResponse:
     """Exécute réellement le rapatriement (bloqué 423 en lecture seule)."""
-    doi = normaliser_identifiant_nakala(doi)
-    fonds_cote = (fonds or "").strip() or None
-    client = _client_ou_none(config)
-    if client is None:
-        return _redirect_erreur("Section `nakala:` absente de la config locale.")
-    try:
-        rapport = rapatrier_collection(
-            db,
-            client,
-            doi,
-            fonds_cote=fonds_cote,
-            cree_par=utilisateur,
-            dry_run=False,
-        )
-    except FondsIntrouvable:
-        return _redirect_erreur(f"Fonds {fonds_cote!r} introuvable.")
-    except ErreurNakala as exc:
-        return _redirect_erreur(_message_erreur_nakala(exc, doi))
-    finally:
-        _fermer(client)
-
+    rapport, erreur = _executer_rapatriement(
+        db,
+        config,
+        doi=doi,
+        fonds=_ou_none(fonds),
+        collection=_ou_none(collection),
+        prefixe=_ou_none(prefixe),
+        utilisateur=utilisateur,
+        dry_run=False,
+    )
+    if erreur is not None:
+        return erreur
     url = (
         f"/fonds/{rapport.fonds_cote}"
         f"?nakala_crees={len(rapport.crees)}"

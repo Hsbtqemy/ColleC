@@ -188,15 +188,15 @@ def test_fichier_non_image_donne_url_data(db_path: Path) -> None:
 
 
 def test_collision_cote_collectee_sans_arreter_le_lot(db_path: Path) -> None:
-    # Pré-crée un item dont la cote = celle dérivée de la 2e donnée (bbb2),
-    # mais avec un DOI différent → collision à la création.
+    # Pré-crée un item dont la cote = celle prévue pour la 2e donnée
+    # (PF-bbb2), mais avec un DOI différent → collision à la création.
     with _session(db_path) as s:
-        f = creer_fonds(s, FormulaireFonds(cote="collec01", titre="Pré"))
-        creer_item(s, FormulaireItem(cote="bbb2", titre="Occupant", fonds_id=f.id))
+        f = creer_fonds(s, FormulaireFonds(cote="PRE", titre="Pré"))
+        creer_item(s, FormulaireItem(cote="PF-bbb2", titre="Occupant", fonds_id=f.id))
         s.commit()
     with _session(db_path) as s:
         rapport = rapatrier_collection(
-            s, _FakeClient(), _DOI_COL, fonds_cote="collec01"
+            s, _FakeClient(), _DOI_COL, fonds_cote="PRE", collection_cote="PF"
         )
     assert len(rapport.erreurs) == 1
     assert rapport.erreurs[0][0] == "10.34847/nkl.bbb2"

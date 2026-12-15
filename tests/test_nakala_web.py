@@ -424,3 +424,66 @@ def test_apercu_rafraichir_erreur_nakala_redirige(
     )
     assert r.status_code == 303
     assert "/nakala?erreur=" in r.headers["location"]
+
+
+# ---------------------------------------------------------------------------
+# ORG-1 : plusieurs collections, collection cible, préfixe
+# ---------------------------------------------------------------------------
+
+
+def test_apercu_plusieurs_collections_dans_un_fonds(
+    client: TestClient, db_path: Path
+) -> None:
+    from archives_tool.api.services.fonds import FormulaireFonds, creer_fonds
+
+    with _session(db_path) as s:
+        creer_fonds(s, FormulaireFonds(cote="SOM", titre="Somers"))
+    r = client.get(
+        "/nakala/rapatrier",
+        params={
+            "doi": "10.34847/nkl.col1, https://nakala.fr/collection/10.34847/nkl.col2",
+            "fonds": "SOM",
+            "prefixe": "AS",
+        },
+    )
+    assert r.status_code == 200
+    assert 'id="rapatrier-cibles"' in r.text
+    assert "<code>col1</code> (créée)" in r.text
+    assert "<code>col2</code> (créée)" in r.text
+    assert "<code>AS-…</code>" in r.text
+    assert 'name="doi" value="10.34847/nkl.col1 10.34847/nkl.col2"' in r.text
+    assert 'name="prefixe" value="AS"' in r.text
+
+
+def test_confirmer_vers_une_collection_cible(client: TestClient, db_path: Path) -> None:
+    from archives_tool.api.services.fonds import FormulaireFonds, creer_fonds
+    from archives_tool.models import Collection
+
+    with _session(db_path) as s:
+        creer_fonds(s, FormulaireFonds(cote="PRESSE", titre="Presse"))
+    r = client.post(
+        "/nakala/rapatrier",
+        data={"doi": _DOI_COL, "fonds": "PRESSE", "collection": "PF"},
+        follow_redirects=False,
+    )
+    assert r.status_code == 303
+    assert r.headers["location"].startswith("/fonds/PRESSE?nakala_crees=2")
+    with _session(db_path) as s:
+        assert set(s.scalars(select(Item.cote))) == {"PF-aaa1", "PF-bbb2"}
+        pf = s.scalar(select(Collection).where(Collection.cote == "PF"))
+        assert pf.doi_nakala == _DOI_COL
+        assert pf.titre_nakala == "Collection Test"
+
+
+def test_plusieurs_collections_sans_fonds_redirige_avec_message(
+    client: TestClient,
+) -> None:
+    r = client.get(
+        "/nakala/rapatrier",
+        params={"doi": "10.34847/nkl.col1 10.34847/nkl.col2"},
+        follow_redirects=False,
+    )
+    assert r.status_code == 303
+    from urllib.parse import unquote
+
+    assert "Indiquez le fonds" in unquote(r.headers["location"])

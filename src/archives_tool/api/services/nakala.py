@@ -19,10 +19,13 @@ from datetime import datetime
 from typing import Any
 
 from sqlalchemy import select
-from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from archives_tool.api.services._erreurs import FormulaireInvalide
+from archives_tool.api.services._erreurs import PATTERN_COTE, FormulaireInvalide
+from archives_tool.api.services.collections import (
+    FormulaireCollection,
+    creer_collection_libre,
+)
 from archives_tool.api.services.fonds import (
     FormulaireFonds,
     creer_fonds,
@@ -680,35 +683,51 @@ def titre_collection_nakala(meta: dict) -> str | None:
     return None
 
 
-def _poser_doi_miroir(db: Session, fonds: Fonds, doi_collection: str) -> None:
-    """Pose le DOI de la collection Nakala sur la miroir du fonds.
+_DCT_DESCRIPTION = "http://purl.org/dc/terms/description"
 
-    `Collection.doi_nakala` est UNIQUE : si le DOI est déjà pris par une
-    autre collection, on annule (rollback) ce seul rattachement — le fonds
-    déjà committé par `creer_fonds` reste intact."""
-    miroir = db.scalar(
-        select(Collection).where(
-            Collection.fonds_id == fonds.id,
-            Collection.type_collection == TypeCollection.MIROIR.value,
-        )
-    )
-    if miroir is None:
-        return
-    miroir.doi_nakala = doi_collection
-    try:
-        db.commit()
-    except IntegrityError:
-        db.rollback()
+
+def description_collection_nakala(meta: dict) -> str | None:
+    """La première description (`dcterms:description`) d'une collection
+    Nakala. Une seule langue est gardée tant que le multilingue n'est pas
+    modélisé (ORG-1, § 8 de `structure-projet.md`)."""
+    for m in meta.get("metas") or []:
+        if m.get("propertyUri") == _DCT_DESCRIPTION and m.get("value"):
+            return str(m["value"]).strip()
+    return None
+
+
+#: Ce que le rapatriement fait de la collection ColleC qui reçoit une
+#: collection Nakala (ORG-1).
+CIBLE_EXISTANTE = "existante"  # une collection porte déjà ce DOI
+CIBLE_DOI_POSE = "doi posé"  # collection désignée, sans DOI : il y est posé
+CIBLE_CREEE = "créée"  # collection libre créée dans le fonds
+CIBLE_MIROIR = "miroir du fonds créé"  # nouveau fonds : sa miroir
+
+
+@dataclass
+class CibleRapatriement:
+    """Une collection Nakala et la collection ColleC qui la reçoit."""
+
+    doi: str
+    titre_nakala: str
+    collection_cote: str
+    action: str
+    prefixe: str
+    description: str | None = None
+    crees: list[str] = field(default_factory=list)
+    deja_existants: list[str] = field(default_factory=list)
+    collection_id: int | None = None  # posé à l'application
 
 
 @dataclass
 class RapportRapatriementCollection:
-    """Résultat agrégé d'un `rapatrier_collection`."""
+    """Résultat agrégé d'un rapatriement d'une ou plusieurs collections."""
 
-    doi_collection: str
+    doi_collection: str  # la première, pour les messages à une collection
     fonds_cote: str | None
     dry_run: bool
     fonds_cree: bool = False
+    cibles: list[CibleRapatriement] = field(default_factory=list)
     crees: list[str] = field(default_factory=list)
     deja_existants: list[str] = field(default_factory=list)
     erreurs: list[tuple[str, str]] = field(default_factory=list)
@@ -718,6 +737,338 @@ class RapportRapatriementCollection:
     def total(self) -> int:
         return len(self.crees) + len(self.deja_existants) + len(self.erreurs)
 
+    @property
+    def nouveau_fonds(self) -> bool:
+        """Le fonds est (ou serait, en dry-run) créé depuis la collection."""
+        return any(c.action == CIBLE_MIROIR for c in self.cibles)
+
+
+def cote_item_rapatrie(prefixe: str | None, doi: str) -> str | None:
+    """Cote d'un item rapatrié : préfixe + identifiant du DOI
+    (`PF-abcdef12`, décision ORG-1 du 2026-12-15) ; sans préfixe,
+    l'identifiant seul."""
+    ident = _cote_depuis_doi(doi)
+    if not ident:
+        return None
+    return f"{prefixe}-{ident}" if prefixe else ident
+
+
+def _index_collections_par_doi(db: Session) -> dict[str, Collection]:
+    index: dict[str, Collection] = {}
+    for c in db.scalars(
+        select(Collection).where(Collection.doi_nakala.isnot(None))
+    ).all():
+        cle = normaliser_identifiant_nakala(c.doi_nakala or "")
+        if cle:
+            index.setdefault(cle, c)
+    return index
+
+
+def _fonds_cible(
+    db: Session,
+    dois: list[str],
+    existantes: dict[str, Collection],
+    fonds_cote: str | None,
+) -> Fonds | None:
+    """Le fonds qui reçoit les collections : celui donné, sinon celui des
+    collections qui portent déjà ces DOI ; None : un fonds sera créé."""
+    fonds = lire_fonds_par_cote(db, fonds_cote) if fonds_cote else None
+    for doi, col in existantes.items():
+        if col.fonds_id is None or (fonds is not None and col.fonds_id != fonds.id):
+            lieu = col.fonds.cote if col.fonds else "aucun fonds"
+            raise RapatriementInvalide(
+                {
+                    "doi": f"La collection Nakala {doi} est déjà rapatriée dans "
+                    f"la collection {col.cote} ({lieu})."
+                }
+            )
+        if fonds is None:
+            fonds = col.fonds
+    if fonds is None and len(dois) > 1:
+        raise RapatriementInvalide(
+            {"fonds": "Indiquez le fonds qui reçoit ces collections."}
+        )
+    return fonds
+
+
+def _verifier_cote(cote: str, champ: str) -> None:
+    if not PATTERN_COTE.match(cote):
+        raise RapatriementInvalide(
+            {champ: f"{cote!r} : lettres, chiffres, tiret et souligné seulement."}
+        )
+
+
+def planifier_cibles(
+    db: Session,
+    client: ClientLectureNakala,
+    dois: list[str],
+    *,
+    fonds_cote: str | None = None,
+    collection_cote: str | None = None,
+    prefixe: str | None = None,
+) -> tuple[Fonds | None, str, list[CibleRapatriement]]:
+    """Où va chaque collection Nakala ; ne fait que lire.
+
+    Renvoie `(fonds, cote du fonds, cibles)` ; `fonds` est None quand un
+    fonds sera créé (une seule collection, aucun fonds désigné). Règles,
+    pour chaque collection Nakala :
+
+    - une collection ColleC porte déjà son DOI → elle la reçoit ;
+    - `collection_cote` (une seule collection Nakala) → cette collection du
+      fonds, qui reçoit le DOI, ou créée si absente ;
+    - nouveau fonds → sa miroir ;
+    - sinon → une collection libre créée, de cote dérivée du DOI.
+
+    Le préfixe des cotes d'items est `prefixe`, sinon la cote de la
+    collection qui reçoit. Lève `RapatriementInvalide` si la cible est
+    ambiguë ou déjà prise, `FondsIntrouvable` si le fonds n'existe pas."""
+    if collection_cote and len(dois) > 1:
+        raise RapatriementInvalide(
+            {
+                "collection": "Une collection cible ne vaut que pour une seule "
+                "collection Nakala."
+            }
+        )
+    for valeur, champ in ((collection_cote, "collection"), (prefixe, "prefixe")):
+        if valeur:
+            _verifier_cote(valeur, champ)
+    index = _index_collections_par_doi(db)
+    existantes = {d: index[d] for d in dois if d in index}
+    fonds = _fonds_cible(db, dois, existantes, fonds_cote)
+    if fonds is None:
+        if collection_cote:
+            raise RapatriementInvalide(
+                {"fonds": "Indiquez le fonds de la collection cible."}
+            )
+        cote_fonds = _cote_depuis_doi(dois[0]) or dois[0]
+        if db.scalar(select(Fonds.id).where(Fonds.cote == cote_fonds)):
+            raise RapatriementInvalide(
+                {
+                    "fonds": f"Un fonds a déjà la cote {cote_fonds} : l'indiquer "
+                    "comme fonds cible, ou en choisir un autre."
+                }
+            )
+    else:
+        cote_fonds = fonds.cote
+
+    cibles: list[CibleRapatriement] = []
+    for doi in dois:
+        meta = client.lire_collection(doi)
+        titre = titre_collection_nakala(meta) or doi
+        cote, action = _cible_pour(db, fonds, doi, existantes, collection_cote)
+        if fonds is None:
+            cote = cote_fonds
+        cibles.append(
+            CibleRapatriement(
+                doi=doi,
+                titre_nakala=titre,
+                collection_cote=cote,
+                action=action,
+                prefixe=prefixe or cote,
+                description=description_collection_nakala(meta),
+            )
+        )
+    return fonds, cote_fonds, cibles
+
+
+def _cible_pour(
+    db: Session,
+    fonds: Fonds | None,
+    doi: str,
+    existantes: dict[str, Collection],
+    collection_cote: str | None,
+) -> tuple[str, str]:
+    if doi in existantes:
+        return existantes[doi].cote, CIBLE_EXISTANTE
+    if fonds is None:
+        return "", CIBLE_MIROIR
+    cote = collection_cote or _cote_depuis_doi(doi) or ""
+    col = db.scalar(
+        select(Collection).where(
+            Collection.fonds_id == fonds.id, Collection.cote == cote
+        )
+    )
+    if col is None:
+        return cote, CIBLE_CREEE
+    if collection_cote and not col.doi_nakala:
+        return cote, CIBLE_DOI_POSE
+    raise RapatriementInvalide(
+        {
+            "collection": f"La collection {cote} du fonds {fonds.cote} existe déjà"
+            + (f" avec le DOI {col.doi_nakala}." if col.doi_nakala else ".")
+            + " Désignez la collection cible."
+        }
+    )
+
+
+def _preparer_cible(
+    db: Session, fonds: Fonds, cible: CibleRapatriement, *, cree_par: str | None
+) -> None:
+    """Crée la collection cible ou y pose le DOI (réel seulement), et note
+    son id. Le titre Nakala lu va dans `titre_nakala` : un push suivant le
+    garde au lieu de le recalculer depuis l'arbre."""
+    if cible.action == CIBLE_CREEE:
+        col = creer_collection_libre(
+            db,
+            FormulaireCollection(
+                cote=cible.collection_cote,
+                titre=cible.titre_nakala,
+                titre_nakala=cible.titre_nakala,
+                description=cible.description or "",
+                doi_nakala=cible.doi,
+                fonds_id=fonds.id,
+            ),
+            cree_par=cree_par,
+        )
+        cible.collection_id = col.id
+        return
+    col = db.scalar(
+        select(Collection).where(
+            Collection.fonds_id == fonds.id,
+            Collection.cote == cible.collection_cote,
+        )
+    )
+    if cible.action in (CIBLE_DOI_POSE, CIBLE_MIROIR):
+        col.doi_nakala = cible.doi
+        if not col.est_miroir and not col.titre_nakala:
+            col.titre_nakala = cible.titre_nakala
+        if not col.description and cible.description:
+            col.description = cible.description
+        db.commit()
+    cible.collection_id = col.id
+
+
+def rapatrier_collections(
+    db: Session,
+    client: ClientLectureNakala,
+    dois: list[str],
+    *,
+    fonds_cote: str | None = None,
+    collection_cote: str | None = None,
+    prefixe: str | None = None,
+    cree_par: str | None = None,
+    dry_run: bool = False,
+) -> RapportRapatriementCollection:
+    """Rapatrie une ou plusieurs collections Nakala dans un même fonds
+    (ORG-1). Chacune est reçue par une collection ColleC (`planifier_cibles`)
+    et ses données deviennent des items de cote « préfixe-identifiant ».
+
+    Chaque donnée passe par le `rapatrier` unitaire (Item + Fichiers + cache
+    + appartenances, `doi_collection_nakala` posé). Une donnée présente dans
+    plusieurs collections n'est créée qu'une fois, puis rattachée aux
+    suivantes. Une donnée en échec (cote prise) est notée sans arrêter le
+    lot. Dry-run : rien n'est créé, ni fonds, ni collection, ni item."""
+    dois = list(dict.fromkeys(normaliser_identifiant_nakala(d) for d in dois))
+    fonds, cote_fonds, cibles = planifier_cibles(
+        db,
+        client,
+        dois,
+        fonds_cote=fonds_cote,
+        collection_cote=collection_cote,
+        prefixe=prefixe,
+    )
+    rapport = RapportRapatriementCollection(
+        doi_collection=dois[0], fonds_cote=cote_fonds, dry_run=dry_run, cibles=cibles
+    )
+    if fonds is None and not dry_run:
+        fonds = creer_fonds(
+            db,
+            FormulaireFonds(
+                cote=cote_fonds,
+                titre=cibles[0].titre_nakala,
+                description=cibles[0].description or "",
+            ),
+            cree_par=cree_par,
+        )
+        rapport.fonds_cree = True
+    vus: set[str] = set()
+    for cible in cibles:
+        if fonds is not None and not dry_run:
+            _preparer_cible(db, fonds, cible, cree_par=cree_par)
+        for brut in iterer_donnees_collection(client, cible.doi):
+            _rapatrier_donnee(
+                db,
+                client,
+                fonds,
+                cible,
+                brut,
+                vus,
+                rapport,
+                cree_par=cree_par,
+                dry_run=dry_run,
+            )
+    return rapport
+
+
+def _rapatrier_donnee(
+    db: Session,
+    client: ClientLectureNakala,
+    fonds: Fonds | None,
+    cible: CibleRapatriement,
+    brut: dict,
+    vus: set[str],
+    rapport: RapportRapatriementCollection,
+    *,
+    cree_par: str | None,
+    dry_run: bool,
+) -> None:
+    depot = mapper_depot(brut)
+    deja_vu = depot.identifiant in vus
+    vus.add(depot.identifiant)
+    cote = cote_item_rapatrie(cible.prefixe, depot.identifiant)
+    if fonds is None:
+        # Dry-run d'un fonds à créer : tout serait créé.
+        cible.crees.append(cote or depot.identifiant)
+        rapport.crees.append(cote or depot.identifiant)
+        return
+    if deja_vu and dry_run:
+        return  # déjà compté avec une collection précédente
+    try:
+        r = rapatrier(
+            db,
+            depot,
+            brut,
+            fonds_id=fonds.id,
+            cote=cote,
+            cree_par=cree_par,
+            dry_run=dry_run,
+            doi_collection=cible.doi,
+            base_url=client.base_url,
+        )
+    except (RapatriementInvalide, ItemInvalide) as e:
+        detail = getattr(e, "erreurs", None) or str(e)
+        rapport.erreurs.append((depot.identifiant, str(detail)))
+        return
+    if not dry_run and r.item_id is not None:
+        _ranger(db, r.item_id, cible.collection_id, ajoute_par=cree_par)
+    if r.deja_existant:
+        cible.deja_existants.append(r.cote)
+        if not deja_vu:
+            rapport.deja_existants.append(r.cote)
+    else:
+        cible.crees.append(r.cote)
+        rapport.crees.append(r.cote)
+        rapport.fichiers_crees += r.nb_fichiers
+
+
+def _ranger(
+    db: Session, item_id: int, collection_id: int | None, *, ajoute_par: str | None
+) -> None:
+    """Range l'item dans la collection qui reçoit sa collection Nakala, sans
+    compter sur les `collectionsIds` du listing. La miroir est déjà liée par
+    `creer_item`."""
+    if collection_id is None or db.get(ItemCollection, (item_id, collection_id)):
+        return
+    col = db.get(Collection, collection_id)
+    if col is None or col.est_miroir:
+        return
+    db.add(
+        ItemCollection(
+            item_id=item_id, collection_id=collection_id, ajoute_par=ajoute_par
+        )
+    )
+    db.commit()
+
 
 def rapatrier_collection(
     db: Session,
@@ -725,86 +1076,22 @@ def rapatrier_collection(
     doi_collection: str,
     *,
     fonds_cote: str | None = None,
+    collection_cote: str | None = None,
+    prefixe: str | None = None,
     cree_par: str | None = None,
     dry_run: bool = False,
 ) -> RapportRapatriementCollection:
-    """Rapatrie tous les dépôts d'une collection Nakala dans un fonds ColleC.
-
-    - **Cible** : `fonds_cote` fourni → fonds existant (lève
-      `FondsIntrouvable` si absent) ; sinon un fonds est créé (cote dérivée
-      du DOI collection, titre = titre Nakala, DOI posé sur la miroir). En
-      dry-run sans fonds existant, aucun fonds n'est créé (rapport
-      prévisionnel : tout serait créé).
-    - **Boucle** : chaque donnée est mappée puis confiée au `rapatrier`
-      unitaire (réutilisation directe : Item + Fichiers + cache + lien,
-      `doi_collection_nakala` posé). Une donnée en échec (cote en collision)
-      est collectée dans `erreurs` sans arrêter le lot.
-
-    Le choix donnée/fichier ne s'applique pas ici : le modèle ColleC est
-    nativement Item 1..n Fichier (une donnée → un Item portant ses fichiers).
-
-    Les fichiers Nakala sont **matérialisés en `Fichier`** (T2.5) via
-    `rapatrier(base_url=...)` : chaque fichier reçoit son `iiif_url_nakala`
-    (info.json pour les images, data URL sinon), ce qui rend l'item
-    navigable dans la visionneuse. Le JSON brut reste aussi caché dans
-    `RessourceExterne.metadonnees_brutes`.
-    """
-    meta = client.lire_collection(doi_collection)
-    titre = titre_collection_nakala(meta) or doi_collection
-
-    cote_cible = fonds_cote or _cote_depuis_doi(doi_collection) or doi_collection
-    fonds: Fonds | None = None
-    fonds_cree = False
-    if fonds_cote:
-        fonds = lire_fonds_par_cote(db, fonds_cote)  # FondsIntrouvable si absent
-    else:
-        existant = db.scalar(select(Fonds).where(Fonds.cote == cote_cible))
-        if existant is not None:
-            fonds = existant
-        elif not dry_run:
-            fonds = creer_fonds(
-                db, FormulaireFonds(cote=cote_cible, titre=titre), cree_par=cree_par
-            )
-            fonds_cree = True
-            _poser_doi_miroir(db, fonds, doi_collection)
-
-    rapport = RapportRapatriementCollection(
-        doi_collection=doi_collection,
-        fonds_cote=fonds.cote if fonds is not None else cote_cible,
+    """Une seule collection Nakala : voir `rapatrier_collections`."""
+    return rapatrier_collections(
+        db,
+        client,
+        [doi_collection],
+        fonds_cote=fonds_cote,
+        collection_cote=collection_cote,
+        prefixe=prefixe,
+        cree_par=cree_par,
         dry_run=dry_run,
-        fonds_cree=fonds_cree,
     )
-
-    for brut in iterer_donnees_collection(client, doi_collection):
-        depot = mapper_depot(brut)
-        if fonds is None:
-            # Dry-run sur un fonds qui n'existe pas encore : tout serait créé.
-            rapport.crees.append(
-                _cote_depuis_doi(depot.identifiant) or depot.identifiant
-            )
-            continue
-        try:
-            r = rapatrier(
-                db,
-                depot,
-                brut,
-                fonds_id=fonds.id,
-                cree_par=cree_par,
-                dry_run=dry_run,
-                doi_collection=doi_collection,
-                base_url=client.base_url,
-            )
-        except (RapatriementInvalide, ItemInvalide) as e:
-            detail = getattr(e, "erreurs", None) or str(e)
-            rapport.erreurs.append((depot.identifiant, str(detail)))
-            continue
-        if r.deja_existant:
-            rapport.deja_existants.append(r.cote)
-        else:
-            rapport.crees.append(r.cote)
-            rapport.fichiers_crees += r.nb_fichiers
-
-    return rapport
 
 
 # ---------------------------------------------------------------------------

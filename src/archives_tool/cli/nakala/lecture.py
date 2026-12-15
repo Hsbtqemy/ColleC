@@ -21,7 +21,7 @@ from archives_tool.api.services.nakala import (
     rafraichir,
     rafraichir_collection,
     rapatrier,
-    rapatrier_collection,
+    rapatrier_collections,
     titre_collection_nakala,
 )
 from archives_tool.external.nakala.client import (
@@ -464,12 +464,28 @@ def cmd_nakala_exporter_tableur(
 
 @nakala_app.command("rapatrier-collection")
 def cmd_nakala_rapatrier_collection(
-    doi: str = typer.Argument(..., help="DOI/identifiant de la collection Nakala."),
+    dois: list[str] = typer.Argument(
+        ..., help="DOI/identifiant d'une ou plusieurs collections Nakala."
+    ),
     fonds: str | None = typer.Option(
         None,
         "--fonds",
         "-f",
-        help="Cote du fonds cible (sinon un fonds est créé depuis la collection).",
+        help="Cote du fonds cible (sinon un fonds est créé depuis la collection ; "
+        "obligatoire pour plusieurs collections).",
+    ),
+    collection: str | None = typer.Option(
+        None,
+        "--collection",
+        "-c",
+        help="Cote de la collection du fonds qui reçoit la collection Nakala "
+        "(créée si absente ; une seule collection Nakala).",
+    ),
+    prefixe: str | None = typer.Option(
+        None,
+        "--prefixe",
+        help="Préfixe des cotes d'items (défaut : la cote de la collection qui "
+        "reçoit) ; cote = préfixe-identifiant du DOI.",
     ),
     no_dry_run: bool = typer.Option(
         False, "--no-dry-run", help="Rapatrier réellement (sinon : aperçu)."
@@ -482,24 +498,30 @@ def cmd_nakala_rapatrier_collection(
     config_path: Path = _CONFIG_OPTION_NAKALA,
     db_path: Path = _DB_PATH_OPTION,
 ) -> None:
-    """Rapatrier toute une collection Nakala (Fonds + N Items, dry-run par défaut).
-
-    Une donnée → un Item (granularité native du modèle). Les fichiers Nakala
-    ne sont pas matérialisés en `Fichier` (le JSON brut est caché).
+    """Rapatrier une ou plusieurs collections Nakala dans un fonds (dry-run par
+    défaut). Chacune est reçue par une collection du fonds ; une donnée →
+    un Item, de cote « préfixe-identifiant ».
     """
-    doi = normaliser_identifiant_nakala(doi)
+    dois = [normaliser_identifiant_nakala(d) for d in dois]
+    doi = ", ".join(dois)
     config = _charger_config_ou_sortie(config_path)
     with _client_nakala_ou_sortie(config) as client:
         with _ouvrir_session_existante(db_path) as session:
             try:
-                rapport = rapatrier_collection(
+                rapport = rapatrier_collections(
                     session,
                     client,
-                    doi,
+                    dois,
                     fonds_cote=fonds,
+                    collection_cote=collection,
+                    prefixe=prefixe,
                     cree_par=config.utilisateur,
                     dry_run=not no_dry_run,
                 )
+            except RapatriementInvalide as e:
+                for message in e.erreurs.values():
+                    typer.echo(f"Erreur : {message}", err=True)
+                raise typer.Exit(1) from None
             except FondsIntrouvable:
                 typer.echo(f"Erreur : fonds {fonds!r} introuvable.", err=True)
                 raise typer.Exit(1) from None
@@ -531,6 +553,16 @@ def cmd_nakala_rapatrier_collection(
                     "fonds_cote": rapport.fonds_cote,
                     "fonds_cree": rapport.fonds_cree,
                     "dry_run": rapport.dry_run,
+                    "cibles": [
+                        {
+                            "doi": c.doi,
+                            "titre_nakala": c.titre_nakala,
+                            "collection_cote": c.collection_cote,
+                            "action": c.action,
+                            "prefixe": c.prefixe,
+                        }
+                        for c in rapport.cibles
+                    ],
                     "crees": list(rapport.crees),
                     "deja_existants": list(rapport.deja_existants),
                     "fichiers_crees": rapport.fichiers_crees,
@@ -555,6 +587,11 @@ def cmd_nakala_rapatrier_collection(
         f"{len(rapport.crees)} créé(s){suffixe_fichiers}, "
         f"{len(rapport.deja_existants)} déjà présent(s), {len(rapport.erreurs)} erreur(s)."
     )
+    for c in rapport.cibles:
+        typer.echo(
+            f"  {c.doi} « {c.titre_nakala} » → collection {c.collection_cote} "
+            f"({c.action}), cotes {c.prefixe}-…"
+        )
     for doi_err, detail in rapport.erreurs:
         typer.echo(f"  ✗ {doi_err} : {detail}", err=True)
     if not no_dry_run:

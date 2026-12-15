@@ -14,7 +14,7 @@
    warnings/erreurs tiennent mieux sans wrap. Cap interne plutôt que
    pleine largeur pour ne pas étirer les bandeaux d'alerte qui se
    lisent mal sur une trop grande largeur. #}
-<div style="max-width:1200px;">
+<div class="page-large">
 
   {% with crumbs=[
     {'label': 'Tableau de bord', 'href': '/'},
@@ -26,25 +26,22 @@
 
   {{ wizard_etapes(session) }}
 
-  <h1 class="text-2xl font-medium" style="margin-bottom:20px;">
+  <h1 class="titre-page mb-5">
     Aperçu et exécution
   </h1>
 
   {# ---- Cas 1 : session déjà exécutée ---------------------------- #}
   {% if session.statut == 'validee' %}
-    <div style="background:#f0fdf4;border:1px solid #86efac;border-radius:4px;
-                padding:16px 18px;font-size:13px;color:#166534;">
+    <div class="message message-succes">
       <strong>Import effectué.</strong>
       {% if fonds_cote %}
         Le fonds <span class="font-mono">{{ fonds_cote }}</span> a été créé.
       {% endif %}
     </div>
     {% if fonds_cote %}
-      <div style="margin-top:16px;">
+      <div class="mt-4">
         <a href="/fonds/{{ fonds_cote }}"
-           class="rounded hover:bg-gray-50"
-           style="padding:8px 16px;font-size:13px;font-weight:500;
-                  color:#1f1f1f;border:1px solid rgba(0,0,0,0.15);">
+           class="bouton bouton-suivant">
           Ouvrir le fonds {{ fonds_cote }} →
         </a>
       </div>
@@ -52,14 +49,11 @@
 
   {# ---- Cas 2 : profil incomposable ------------------------------ #}
   {% elif erreur %}
-    <div style="background:#fef2f2;border:1px solid #fca5a5;border-radius:4px;
-                padding:12px 16px;font-size:13px;color:#991b1b;">
+    <div class="message message-erreur">
       {{ erreur }}
     </div>
-    <div style="margin-top:16px;">
-      <a href="/import/{{ session.id }}/mapping" class="rounded hover:bg-gray-50"
-         style="padding:6px 14px;font-size:13px;color:#374151;
-                border:1px solid rgba(0,0,0,0.10);">
+    <div class="mt-4">
+      <a href="/import/{{ session.id }}/mapping" class="bouton">
         ← Revenir au mapping
       </a>
     </div>
@@ -74,29 +68,25 @@
     {% endfor %}
 
     {% if rapport.erreurs %}
-      <div style="background:#fef2f2;border:1px solid #fca5a5;border-radius:4px;
-                  padding:12px 16px;font-size:13px;color:#991b1b;
-                  margin-bottom:16px;">
+      <div class="message message-erreur">
         <strong>L'import ne peut pas s'exécuter — {{ rapport.erreurs|length }}
         erreur(s) :</strong>
-        <ul style="margin-top:6px;padding-left:18px;">
+        <ul class="liste-erreurs">
           {% for e in rapport.erreurs %}<li>{{ e }}</li>{% endfor %}
         </ul>
       </div>
       {% if ns.cote and not tolerer_sans_cote %}
-        <div style="background:#fffbeb;border:1px solid #fcd34d;
-                    border-radius:4px;padding:12px 16px;font-size:13px;
-                    color:#92400e;margin-bottom:16px;">
+        <div class="message message-avert">
           Ces lignes sans cote ne sont peut-être pas des items (lignes
           de documentation, légende, totaux en pied de tableur).
           <a href="/import/{{ session.id }}/apercu?tolerer_sans_cote=true"
-             style="color:#92400e;font-weight:600;text-decoration:underline;">
+             class="lien-message">
             Les ignorer et recalculer l'aperçu →
           </a>
         </div>
       {% endif %}
     {% else %}
-      <p style="font-size:13px;color:#6b7280;margin-bottom:16px;">
+      <p class="intro-page">
         Simulation effectuée — rien n'est encore écrit.
         {% if tolerer_sans_cote %}
           Les lignes sans cote sont ignorées.
@@ -105,10 +95,8 @@
       </p>
     {% endif %}
 
-    <div class="bg-white rounded-lg"
-         style="border:1px solid rgba(0,0,0,0.08);padding:18px 20px;
-                margin-bottom:16px;">
-      <div style="font-size:13px;color:#1f1f1f;line-height:1.9;">
+    <div class="carte-etape mb-4">
+      <div class="bilan-import">
         Fonds : <strong>{{ (session.fonds_data or {}).get('cote', '?') }}</strong>
         — {{ (session.fonds_data or {}).get('titre', '') }}<br>
         Items à créer :
@@ -121,25 +109,22 @@
         {# Vue agrégée des divergences (V0.9.2-import T6) : 1 entrée par
            colonne mal classée, au lieu de N warnings par cote × M cotes
            (~44k lignes sur un fonds Nakala-typique). #}
-        <div style="margin-top:12px;padding-top:12px;
-                    border-top:1px solid rgba(0,0,0,0.06);">
-          <p style="font-size:12px;font-weight:500;color:#92400e;
-                    margin-bottom:6px;">
+        <div class="bilan-section">
+          <p class="bilan-section-titre">
             {{ rapport.divergences_aggregees|length }} colonne{{ 's' if rapport.divergences_aggregees|length != 1 else '' }} à reclasser
           </p>
-          <ul style="font-size:12px;color:#92400e;padding-left:16px;
-                     line-height:1.5;">
+          <ul class="bilan-avertissements">
             {% for d in rapport.divergences_aggregees %}
-              <li style="margin-bottom:4px;">
-                <code style="color:#374151;">{% if d.niveau == 'metadonnees' %}metadonnees.{% endif %}{{ d.champ }}</code>
+              <li class="mb-1">
+                <code class="code-neutre">{% if d.niveau == 'metadonnees' %}metadonnees.{% endif %}{{ d.champ }}</code>
                 varie au sein de
                 <strong class="font-tabular">{{ d.nb_cotes_affectees }}</strong>
                 cote{{ 's' if d.nb_cotes_affectees != 1 else '' }}
-                ({{ d.nb_divergences }} valeur{{ 's' if d.nb_divergences != 1 else '' }} ignorée{{ 's' if d.nb_divergences != 1 else '' }}{% if d.exemples_valeurs %}, ex. {% for v in d.exemples_valeurs %}<span style="color:#374151;">« {{ v|truncate(30, true, '…') }} »</span>{% if not loop.last %}, {% endif %}{% endfor %}{% endif %}). Probablement propre au fichier.
+                ({{ d.nb_divergences }} valeur{{ 's' if d.nb_divergences != 1 else '' }} ignorée{{ 's' if d.nb_divergences != 1 else '' }}{% if d.exemples_valeurs %}, ex. {% for v in d.exemples_valeurs %}<span class="text-gray-700">« {{ v|truncate(30, true, '…') }} »</span>{% if not loop.last %}, {% endif %}{% endfor %}{% endif %}). Probablement propre au fichier.
               </li>
             {% endfor %}
           </ul>
-          <p style="font-size:11px;color:#9ca3af;margin-top:6px;font-style:italic;">
+          <p class="bilan-conseil">
             Pour préserver toutes les valeurs, revenir au mapping et basculer ces colonnes en niveau fichier.
           </p>
         </div>
@@ -151,34 +136,30 @@
          divergence sont déjà résumés au-dessus et `autres_warnings`
          les exclut. Sinon `autres_warnings` == `rapport.warnings`. #}
       {% if autres_warnings %}
-        <div style="margin-top:12px;padding-top:12px;
-                    border-top:1px solid rgba(0,0,0,0.06);">
-          <p style="font-size:12px;font-weight:500;color:#92400e;
-                    margin-bottom:4px;">
+        <div class="bilan-section">
+          <p class="bilan-section-titre">
             {{ autres_warnings|length }} autre{{ 's' if autres_warnings|length != 1 else '' }} avertissement{{ 's' if autres_warnings|length != 1 else '' }}
           </p>
-          <ul style="font-size:12px;color:#92400e;padding-left:16px;">
+          <ul class="bilan-avertissements">
             {% for w in autres_warnings[:10] %}<li>{{ w }}</li>{% endfor %}
           </ul>
         </div>
       {% endif %}
 
       {% if rapport.lignes_ignorees %}
-        <p style="font-size:12px;color:#9ca3af;margin-top:8px;">
+        <p class="bilan-ignorees">
           {{ rapport.lignes_ignorees|length }} ligne(s) ignorée(s).
         </p>
       {% endif %}
     </div>
 
     <div class="flex items-center gap-2">
-      <a href="/import/{{ session.id }}/fichiers" class="rounded hover:bg-gray-50"
-         style="padding:8px 14px;font-size:13px;color:#374151;
-                border:1px solid rgba(0,0,0,0.10);">
+      <a href="/import/{{ session.id }}/fichiers" class="bouton">
         ← Fichiers
       </a>
       {% if not rapport.erreurs %}
         {% if est_lecture_seule() %}
-          <span style="padding:8px 18px;font-size:13px;color:#92400e;font-style:italic;">
+          <span class="mention-lecture-seule">
             Import désactivé (mode lecture seule)
           </span>
         {% else %}
@@ -189,11 +170,7 @@
           {% if tolerer_sans_cote %}
             <input type="hidden" name="tolerer_sans_cote" value="true">
           {% endif %}
-          <button type="submit"
-                  class="rounded"
-                  style="padding:8px 18px;font-size:13px;font-weight:600;
-                         color:#fff;background:#166534;border:none;
-                         cursor:pointer;">
+          <button type="submit" class="bouton bouton-valider">
             Lancer l'import ({{ rapport.items_crees }} items)
           </button>
         </form>

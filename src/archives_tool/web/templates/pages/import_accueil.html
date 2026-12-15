@@ -5,7 +5,7 @@
 {% block title %}Importer — archives-tool{% endblock %}
 
 {% block content %}
-<div style="max-width:680px;">
+<div class="page-etroite">
 
   {% with crumbs=[
     {'label': 'Tableau de bord', 'href': '/'},
@@ -14,71 +14,56 @@
     {% include "components/breadcrumb.html" %}
   {% endwith %}
 
-  <h1 class="text-2xl font-medium" style="margin-bottom:8px;">
+  <h1 class="titre-page mb-2">
     Importer un fonds depuis un tableur
   </h1>
-  <p style="font-size:13px;color:#6b7280;margin-bottom:24px;line-height:1.5;">
+  <p class="intro-page">
     L'assistant lit un tableur Excel ou CSV, vous laisse décrire le
     fonds et mapper les colonnes, puis crée les items en base.
   </p>
 
   {% if est_lecture_seule() %}
-    <p style="font-size:13px;color:#92400e;background:#fffbeb;
-              border:1px solid #fcd34d;border-radius:4px;
-              padding:10px 14px;margin-bottom:28px;line-height:1.5;">
+    <p class="message message-avert mb-8">
       Mode lecture seule actif — les imports sont désactivés.
-      Désactivez <code style="font-family:monospace;">lecture_seule</code>
-      dans <code style="font-family:monospace;">config_local.yaml</code>
+      Désactivez <code>lecture_seule</code>
+      dans <code>config_local.yaml</code>
       pour autoriser un nouvel import.
     </p>
   {% else %}
-    <form method="post" action="/import/nouveau" style="margin-bottom:28px;">
-      <button type="submit"
-              class="inline-flex items-center gap-2 rounded hover:bg-gray-50"
-              style="padding:8px 16px;font-size:13px;font-weight:500;
-                     color:#1f1f1f;border:1px solid rgba(0,0,0,0.15);
-                     background:#fff;">
-        <span aria-hidden="true" style="font-size:15px;line-height:1;">+</span>
+    <form method="post" action="/import/nouveau" class="mb-8">
+      <button type="submit" class="bouton bouton-suivant">
+        <span aria-hidden="true" class="bouton-signe">+</span>
         Nouvel import
       </button>
     </form>
   {% endif %}
 
   {% if sessions %}
-    <h2 style="font-size:12px;color:#9ca3af;letter-spacing:.04em;
-               text-transform:uppercase;font-weight:500;margin-bottom:10px;">
+    <h2 class="surtitre mb-3">
       Imports en cours ({{ sessions | length }})
     </h2>
-    <ul class="bg-white rounded-lg overflow-hidden"
-        style="border:1px solid rgba(0,0,0,0.08);">
+    <ul class="liste-sessions">
       {% for s in sessions %}
-        <li class="flex items-center gap-3 border-b last:border-b-0"
-            style="border-color:rgba(0,0,0,0.06);padding:12px 16px;">
+        <li>
           <div class="grow min-w-0">
-            <a href="/import/{{ s.id }}" class="hover:underline"
-               style="font-size:13px;color:#1f1f1f;">
+            <a href="/import/{{ s.id }}" class="session-titre hover:underline">
               {{ s.nom_tableur_original or "Import #" ~ s.id }}
             </a>
-            <div style="font-size:12px;color:#9ca3af;margin-top:2px;">
+            <div class="session-meta">
               Étape : {{ s.etape }}
-              <span aria-hidden="true" style="margin:0 4px;">·</span>
+              <span aria-hidden="true" class="separateur">·</span>
               {{ s.utilisateur }}
-              <span aria-hidden="true" style="margin:0 4px;">·</span>
+              <span aria-hidden="true" class="separateur">·</span>
               {{ s.cree_le | temps_relatif }}
             </div>
           </div>
-          <a href="/import/{{ s.id }}" class="rounded hover:bg-gray-50 shrink-0"
-             style="padding:5px 12px;font-size:12px;color:#374151;
-                    border:1px solid rgba(0,0,0,0.10);">
+          <a href="/import/{{ s.id }}" class="bouton bouton-compact shrink-0">
             Reprendre
           </a>
           {% if not est_lecture_seule() %}
             <form method="post" action="/import/{{ s.id }}/abandonner"
                   class="shrink-0">
-              <button type="submit"
-                      class="rounded hover:bg-red-50"
-                      style="padding:5px 12px;font-size:12px;color:#991b1b;
-                             border:1px solid rgba(0,0,0,0.10);background:#fff;">
+              <button type="submit" class="bouton bouton-compact bouton-danger">
                 Abandonner
               </button>
             </form>
@@ -87,7 +72,7 @@
       {% endfor %}
     </ul>
   {% else %}
-    <p style="font-size:13px;color:#9ca3af;font-style:italic;">
+    <p class="texte-vide">
       Aucun import en cours.
       {% if not est_lecture_seule() %}
         Cliquez « Nouvel import » pour commencer.

@@ -10,7 +10,7 @@
    place à une éventuelle table d'analyse des colonnes (échantillons,
    taux de remplissage) sans wrap. Cap interne pour ne pas étirer
    l'input upload sur tout le viewport (lourd visuellement). #}
-<div style="max-width:1100px;">
+<div class="page-large">
 
   {% with crumbs=[
     {'label': 'Tableau de bord', 'href': '/'},
@@ -22,26 +22,22 @@
 
   {{ wizard_etapes(session) }}
 
-  <h1 class="text-2xl font-medium" style="margin-bottom:8px;">
+  <h1 class="titre-page mb-2">
     Choisir le tableur à importer
   </h1>
-  <p style="font-size:13px;color:#6b7280;margin-bottom:20px;line-height:1.5;">
+  <p class="intro-page">
     Un fichier Excel (.xlsx) ou CSV (.csv, .tsv). Les colonnes
     seront détectées automatiquement pour l'étape de mapping.
   </p>
 
   {% if erreur %}
-    <div style="background:#fef2f2;border:1px solid #fca5a5;border-radius:4px;
-                padding:10px 14px;font-size:13px;color:#991b1b;
-                margin-bottom:16px;">
+    <div class="message message-erreur">
       {{ erreur }}
     </div>
   {% endif %}
 
   {% if session.colonnes_detectees %}
-    <div style="background:#f0fdf4;border:1px solid #86efac;border-radius:4px;
-                padding:10px 14px;font-size:13px;color:#166534;
-                margin-bottom:16px;">
+    <div class="message message-succes">
       Tableur actuel : <strong>{{ session.nom_tableur_original }}</strong>
       — {{ session.colonnes_detectees | length }} colonnes détectées.
       Re-déposer un fichier le remplacera.
@@ -50,52 +46,42 @@
 
   <form method="post" action="/import/{{ session.id }}/tableur"
         enctype="multipart/form-data"
-        class="bg-white rounded-lg"
-        style="border:1px solid rgba(0,0,0,0.08);padding:24px;">
+        class="carte-etape">
 
-    <label style="display:block;font-size:13px;font-weight:500;
-                  color:#1f1f1f;margin-bottom:6px;">
+    <label class="champ-libelle">
       Fichier tableur
     </label>
     <input type="file" name="fichier" required
            accept=".xlsx,.csv,.tsv"
-           style="font-size:13px;margin-bottom:16px;">
+           class="champ-fichier mb-4">
 
-    <label style="display:block;font-size:13px;font-weight:500;
-                  color:#1f1f1f;margin-bottom:6px;">
+    <label class="champ-libelle">
       Feuille
-      <span style="font-weight:400;color:#9ca3af;">
+      <span class="champ-libelle-precision">
         (Excel — laisser vide pour la première)
       </span>
     </label>
     <input type="text" name="feuille"
            value="{{ session.feuille or '' }}"
            placeholder="Feuille 1"
-           style="width:100%;font-size:13px;padding:6px 8px;
-                  border:1px solid #d1d5db;border-radius:3px;
-                  margin-bottom:20px;">
+           class="champ-texte mb-5">
 
     {% if est_lecture_seule() %}
-      <span style="padding:8px 16px;font-size:13px;color:#92400e;font-style:italic;">
+      <span class="mention-lecture-seule">
         Import désactivé (mode lecture seule)
       </span>
     {% else %}
       <button type="submit"
-              class="rounded hover:bg-gray-50"
-              style="padding:8px 16px;font-size:13px;font-weight:500;
-                     color:#1f1f1f;border:1px solid rgba(0,0,0,0.15);
-                     background:#fff;">
+              class="bouton bouton-suivant">
         Analyser le tableur →
       </button>
     {% endif %}
   </form>
 
   {% if not est_lecture_seule() %}
-  <div style="margin-top:16px;">
+  <div class="mt-4">
     <form method="post" action="/import/{{ session.id }}/abandonner">
-      <button type="submit" class="hover:underline"
-              style="font-size:12px;color:#991b1b;background:none;
-                     border:none;cursor:pointer;padding:0;">
+      <button type="submit" class="bouton-lien bouton-lien-danger hover:underline">
         Abandonner cet import
       </button>
     </form>

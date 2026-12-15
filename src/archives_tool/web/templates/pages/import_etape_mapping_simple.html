@@ -18,8 +18,7 @@
   {% set effective = suggestion if valeur_active is none else valeur_active %}
   <select name="{{ name }}"
           {{ 'required' if requis else '' }}
-          style="font-size:13px;padding:6px 8px;border:1px solid #d1d5db;
-                 border-radius:3px;background:white;width:100%;max-width:380px;">
+          class="champ-texte champ-colonne">
     <option value=""
             {{ 'selected' if not effective else '' }}>
       {{ libelle_vide }}
@@ -39,7 +38,7 @@
    un peu plus large que 680 (910px) pour que le bandeau récap
    respire sans tasser les selects. Reste contraint pour rester
    narratif. #}
-<div style="max-width:910px;">
+<div class="page-moyenne">
 
   {% with crumbs=[
     {'label': 'Tableau de bord', 'href': '/'},
@@ -51,19 +50,17 @@
 
   {{ wizard_etapes(session) }}
 
-  <h1 class="text-2xl font-medium" style="margin-bottom:8px;">
+  <h1 class="titre-page mb-2">
     Configurer l'import
   </h1>
-  <p style="font-size:13px;color:#6b7280;margin-bottom:20px;line-height:1.5;">
+  <p class="intro-page">
     Quatre questions suffisent — le reste des colonnes
     ({{ colonnes_disponibles|length }} au total) sera classé
     automatiquement en métadonnées personnalisées.
   </p>
 
   {% if erreur %}
-    <div style="background:#fef2f2;border:1px solid #fca5a5;border-radius:4px;
-                padding:10px 14px;font-size:13px;color:#991b1b;
-                margin-bottom:16px;">
+    <div class="message message-erreur">
       {{ erreur }}
     </div>
   {% endif %}
@@ -76,13 +73,11 @@
     <div data-avertissement-pertes
          role="region"
          aria-label="Avertissement : champs avancés qui seront ramenés en métadonnées"
-         style="background:#fffbeb;border:1px solid #fcd34d;
-                border-radius:4px;padding:10px 14px;margin-bottom:16px;
-                font-size:13px;color:#92400e;line-height:1.5;">
+         class="message message-avert">
       ⚠ Votre mapping actuel utilise {{ champs_avances_perdus|length }} colonne{{ 's' if champs_avances_perdus|length > 1 else '' }}
-      sur des champs avancés ({% for c in champs_avances_perdus[:4] %}<code style="color:#374151;">{{ c }}</code>{% if not loop.last %}, {% endif %}{% endfor %}{% if champs_avances_perdus|length > 4 %} et {{ champs_avances_perdus|length - 4 }} de plus{% endif %}). Soumettre ce formulaire les ramènera en métadonnées personnalisées.
+      sur des champs avancés ({% for c in champs_avances_perdus[:4] %}<code class="code-neutre">{{ c }}</code>{% if not loop.last %}, {% endif %}{% endfor %}{% if champs_avances_perdus|length > 4 %} et {{ champs_avances_perdus|length - 4 }} de plus{% endif %}). Soumettre ce formulaire les ramènera en métadonnées personnalisées.
       <a href="/import/{{ session.id }}/mapping?avance=1"
-         style="color:#92400e;text-decoration:underline;font-weight:500;">
+         class="lien-message">
         Passer en mode avancé
       </a>
       pour les préserver.
@@ -90,17 +85,15 @@
   {% endif %}
 
   <form method="post" action="/import/{{ session.id }}/mapping/simple"
-        class="bg-white rounded-lg"
-        style="border:1px solid rgba(0,0,0,0.08);">
+        class="carte-etape carte-etape-liste">
 
     {# Q1 — Cote #}
-    <fieldset style="padding:14px 16px;border-bottom:1px solid rgba(0,0,0,0.06);">
-      <legend style="font-size:13px;font-weight:500;color:#1f1f1f;
-                     margin-bottom:8px;">
+    <fieldset class="question-etape">
+      <legend class="question-titre">
         1. Quelle colonne identifie chaque item ?
-        <span style="color:#dc2626;">*</span>
+        <span class="obligatoire">*</span>
       </legend>
-      <p style="font-size:12px;color:#6b7280;margin:0 0 8px 0;line-height:1.4;">
+      <p class="question-aide">
         L'identifiant unique de chaque item dans le fonds — souvent
         appelé « cote ».
       </p>
@@ -112,26 +105,24 @@
     </fieldset>
 
     {# Q2 — Granularité #}
-    <fieldset style="padding:14px 16px;border-bottom:1px solid rgba(0,0,0,0.06);">
-      <legend style="font-size:13px;font-weight:500;color:#1f1f1f;
-                     margin-bottom:8px;">
+    <fieldset class="question-etape">
+      <legend class="question-titre">
         2. Chaque ligne du tableur représente…
       </legend>
       {% set granularite_active = valeurs.get('granularite') or suggestions.granularite %}
-      <label style="display:block;font-size:13px;color:#374151;
-                    margin-bottom:4px;">
+      <label class="option-bloc">
         <input type="radio" name="granularite" value="item"
                {{ 'checked' if granularite_active != 'fichier' else '' }}>
         un <strong>item</strong> (un numéro, un volume — une notice)
       </label>
-      <label style="display:block;font-size:13px;color:#374151;">
+      <label class="option-bloc">
         <input type="radio" name="granularite" value="fichier"
                {{ 'checked' if granularite_active == 'fichier' else '' }}>
         un <strong>fichier</strong> (une page, un scan — les lignes
         partageant la même cote sont regroupées en un item)
       </label>
       {% if suggestions.granularite == 'fichier' and not valeurs.get('granularite') %}
-        <p style="font-size:11px;color:#7c2d12;margin:6px 0 0 0;">
+        <p class="question-indice">
           ⓘ La majorité des colonnes varient au sein de chaque cote —
           un tableur où une ligne = un scan est probable.
         </p>
@@ -139,12 +130,11 @@
     </fieldset>
 
     {# Q3 — Titre #}
-    <fieldset style="padding:14px 16px;border-bottom:1px solid rgba(0,0,0,0.06);">
-      <legend style="font-size:13px;font-weight:500;color:#1f1f1f;
-                     margin-bottom:8px;">
-        3. Titre <span style="color:#6b7280;font-weight:400;">(optionnel)</span>
+    <fieldset class="question-etape">
+      <legend class="question-titre">
+        3. Titre <span class="question-optionnel">(optionnel)</span>
       </legend>
-      <p style="font-size:12px;color:#6b7280;margin:0 0 8px 0;line-height:1.4;">
+      <p class="question-aide">
         Le titre principal de chaque item, indexé pour la recherche.
       </p>
       {{ select_colonne('colonne_titre',
@@ -153,12 +143,11 @@
     </fieldset>
 
     {# Q4 — Date #}
-    <fieldset style="padding:14px 16px;border-bottom:1px solid rgba(0,0,0,0.06);">
-      <legend style="font-size:13px;font-weight:500;color:#1f1f1f;
-                     margin-bottom:8px;">
-        4. Date <span style="color:#6b7280;font-weight:400;">(optionnel)</span>
+    <fieldset class="question-etape">
+      <legend class="question-titre">
+        4. Date <span class="question-optionnel">(optionnel)</span>
       </legend>
-      <p style="font-size:12px;color:#6b7280;margin:0 0 8px 0;line-height:1.4;">
+      <p class="question-aide">
         Format EDTF — accepte les dates incertaines (« 1923? »,
         « 192X », « 1923/1924 »).
       </p>
@@ -175,47 +164,39 @@
     {% set nb_promues = apercu_repartition.promues_dediees|length %}
     {% set nb_libres = apercu_repartition.libres_item|length + apercu_repartition.libres_fichier|length %}
     {% if nb_promues or nb_libres %}
-      <div style="padding:12px 16px;font-size:12px;color:#6b7280;
-                  background:#f9fafb;line-height:1.5;
-                  border-bottom:1px solid rgba(0,0,0,0.06);">
+      <div class="recap-colonnes">
         {% if nb_promues %}
-          <div style="margin-bottom:{% if nb_libres %}4px{% else %}0{% endif %};">
-            <strong style="color:#374151;">{{ nb_promues }}</strong> colonne{{ 's' if nb_promues > 1 else '' }} reconnue{{ 's' if nb_promues > 1 else '' }} et promue{{ 's' if nb_promues > 1 else '' }} en champ dédié
-            ({% for col in apercu_repartition.promues_dediees[:4] %}<code style="color:#374151;">{{ col }}</code>{% if not loop.last %}, {% endif %}{% endfor %}{% if nb_promues > 4 %} et {{ nb_promues - 4 }} de plus{% endif %}).
+          <div>
+            <strong class="text-gray-700">{{ nb_promues }}</strong> colonne{{ 's' if nb_promues > 1 else '' }} reconnue{{ 's' if nb_promues > 1 else '' }} et promue{{ 's' if nb_promues > 1 else '' }} en champ dédié
+            ({% for col in apercu_repartition.promues_dediees[:4] %}<code class="code-neutre">{{ col }}</code>{% if not loop.last %}, {% endif %}{% endfor %}{% if nb_promues > 4 %} et {{ nb_promues - 4 }} de plus{% endif %}).
           </div>
         {% endif %}
         {% if nb_libres %}
           <div>
-            <strong style="color:#374151;">{{ nb_libres }}</strong> colonne{{ 's' if nb_libres > 1 else '' }} ira en métadonnées personnalisées
-            {%- if apercu_repartition.libres_fichier %}, dont <strong style="color:#374151;">{{ apercu_repartition.libres_fichier|length }}</strong> par-page{% endif %}.
+            <strong class="text-gray-700">{{ nb_libres }}</strong> colonne{{ 's' if nb_libres > 1 else '' }} ira en métadonnées personnalisées
+            {%- if apercu_repartition.libres_fichier %}, dont <strong class="text-gray-700">{{ apercu_repartition.libres_fichier|length }}</strong> par-page{% endif %}.
           </div>
         {% endif %}
       </div>
     {% endif %}
 
-    <div class="flex items-center gap-2" style="padding:16px;">
+    <div class="pied-etape pied-etape-carte">
       <a href="/import/{{ session.id }}/fonds"
-         class="rounded hover:bg-gray-50"
-         style="padding:8px 14px;font-size:13px;color:#374151;
-                border:1px solid rgba(0,0,0,0.10);">
+         class="bouton">
         ← Fonds
       </a>
       {% if est_lecture_seule() %}
-        <span style="padding:8px 16px;font-size:13px;color:#92400e;font-style:italic;">
+        <span class="mention-lecture-seule">
           Import désactivé (mode lecture seule)
         </span>
       {% else %}
         <button type="submit"
-                class="rounded hover:bg-gray-50"
-                style="padding:8px 16px;font-size:13px;font-weight:500;
-                       color:#1f1f1f;border:1px solid rgba(0,0,0,0.15);
-                       background:#fff;">
+                class="bouton bouton-suivant">
           Fichiers →
         </button>
       {% endif %}
       <a href="/import/{{ session.id }}/mapping?avance=1"
-         style="margin-left:auto;font-size:12px;color:#6b7280;
-                text-decoration:underline;">
+         class="lien-discret lien-pousse">
         Affiner colonne par colonne (mode avancé) →
       </a>
     </div>

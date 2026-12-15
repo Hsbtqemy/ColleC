@@ -21,7 +21,7 @@
 {% set _multiligne = ['description', 'description_interne'] %}
 
 {% block content %}
-<div style="max-width:680px;">
+<div class="page-etroite">
 
   {% with crumbs=[
     {'label': 'Tableau de bord', 'href': '/'},
@@ -33,65 +33,54 @@
 
   {{ wizard_etapes(session) }}
 
-  <h1 class="text-2xl font-medium" style="margin-bottom:8px;">
+  <h1 class="titre-page mb-2">
     Décrire le fonds
   </h1>
-  <p style="font-size:13px;color:#6b7280;margin-bottom:20px;line-height:1.5;">
+  <p class="intro-page">
     Le fonds est le corpus que vous importez. Sa collection miroir
     (qui regroupe tous ses items) sera créée automatiquement.
   </p>
 
   <form method="post" action="/import/{{ session.id }}/fonds"
-        class="bg-white rounded-lg"
-        style="border:1px solid rgba(0,0,0,0.08);padding:24px;">
+        class="carte-etape">
 
     {% for champ in champs %}
       {% set libelle, aide = _libelles.get(champ, (champ, '')) %}
-      <div style="margin-bottom:16px;">
-        <label style="display:block;font-size:13px;font-weight:500;
-                      color:#1f1f1f;margin-bottom:4px;">
+      <div class="champ-groupe">
+        <label class="champ-libelle">
           {{ libelle }}
         </label>
         {% if aide %}
-          <p style="font-size:12px;color:#9ca3af;margin-bottom:6px;">{{ aide }}</p>
+          <p class="champ-aide-avant">{{ aide }}</p>
         {% endif %}
         {% if champ in _multiligne %}
           <textarea name="{{ champ }}" rows="3"
-                    style="width:100%;font-size:13px;padding:6px 8px;
-                           border:1px solid {{ '#fca5a5' if champ in erreurs else '#d1d5db' }};
-                           border-radius:3px;resize:vertical;">{{ valeurs.get(champ, '') }}</textarea>
+                    class="champ-texte"{% if champ in erreurs %} aria-invalid="true"{% endif %}>{{ valeurs.get(champ, '') }}</textarea>
         {% else %}
           <input type="text" name="{{ champ }}"
                  value="{{ valeurs.get(champ, '') }}"
-                 style="width:100%;font-size:13px;padding:6px 8px;
-                        border:1px solid {{ '#fca5a5' if champ in erreurs else '#d1d5db' }};
-                        border-radius:3px;">
+                 class="champ-texte"{% if champ in erreurs %} aria-invalid="true"{% endif %}>
         {% endif %}
         {% if champ in erreurs %}
-          <p style="font-size:12px;color:#991b1b;margin-top:4px;">
+          <p class="champ-erreur">
             {{ erreurs[champ] }}
           </p>
         {% endif %}
       </div>
     {% endfor %}
 
-    <div class="flex items-center gap-2" style="margin-top:20px;">
+    <div class="pied-etape">
       <a href="/import/{{ session.id }}/tableur"
-         class="rounded hover:bg-gray-50"
-         style="padding:8px 14px;font-size:13px;color:#374151;
-                border:1px solid rgba(0,0,0,0.10);">
+         class="bouton">
         ← Tableur
       </a>
       {% if est_lecture_seule() %}
-        <span style="padding:8px 16px;font-size:13px;color:#92400e;font-style:italic;">
+        <span class="mention-lecture-seule">
           Import désactivé (mode lecture seule)
         </span>
       {% else %}
         <button type="submit"
-                class="rounded hover:bg-gray-50"
-                style="padding:8px 16px;font-size:13px;font-weight:500;
-                       color:#1f1f1f;border:1px solid rgba(0,0,0,0.15);
-                       background:#fff;">
+                class="bouton bouton-suivant">
           Mapping →
         </button>
       {% endif %}

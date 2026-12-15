@@ -63,7 +63,7 @@
     if (!ul) return;
     if (ul.children.length === 0) {
       const bloc = ul.closest("[data-anomalies]");
-      if (bloc) bloc.style.display = "none";
+      if (bloc) bloc.hidden = true;
     }
   }
 

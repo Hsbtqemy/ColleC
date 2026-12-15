@@ -28,8 +28,8 @@ RACINE_GABARITS = (
 # tableau des items, filtres et colonnes : 1 107 ; recherche et accueil : 1 037 ;
 # lot 4, fiche item : 921 ; visionneuse de catalogage : 894 ; formulaires
 # d'édition : 759 ; lot 5, référentiels, journal et contrôles : 531 ; Nakala :
-# 299.
-PLAFOND = 299
+# 299 ; assistant d'import : 126.
+PLAFOND = 126
 
 _COMMENTAIRE_JINJA = re.compile(r"\{#.*?#\}", re.S)
 _ATTRIBUT_STYLE = re.compile(r"\bstyle=")

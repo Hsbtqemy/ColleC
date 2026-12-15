@@ -60,6 +60,7 @@
   --ambre-50: #fffbeb;
   --ambre-100: #fef3c7;
   --ambre-700: #b45309;
+  --orange-900: #7c2d12;
   --emeraude-50: #ecfdf5;
 
   /* Traits : bordures fines, 1 px, l'opacité du noir varie. */
@@ -4850,6 +4851,395 @@ span.fonds-bascule[data-rattache="true"] {
 
 .synchro-commande {
   font-family: var(--police-mono);
+}
+
+/* --- Assistant d'import ---
+   .page-etroite / -moyenne / -large : largeur de lecture d'une page.
+   .carte-etape : formulaire d'une étape ; -liste : sans marge, les
+   questions (.question-etape) ou lignes (.cible-ligne) portent la leur. */
+
+.page-etroite {
+  max-width: 680px;
+}
+
+.page-moyenne {
+  max-width: 910px;
+}
+
+.page-large {
+  max-width: 1200px;
+}
+
+.intro-page {
+  margin-bottom: var(--espace-20);
+  font-size: var(--texte-courant);
+  line-height: var(--interligne);
+  color: var(--gris-500);
+}
+
+.texte-vide {
+  font-size: var(--texte-courant);
+  font-style: italic;
+  color: var(--gris-400);
+}
+
+.carte-etape {
+  padding: var(--espace-24);
+  background: var(--blanc);
+  border: 1px solid var(--trait);
+  border-radius: var(--arrondi-grand);
+}
+
+.carte-etape-liste {
+  padding: 0;
+}
+
+/* Aide placée entre le libellé et le champ. */
+.champ-aide-avant {
+  margin-bottom: var(--espace-6);
+  font-size: var(--texte-secondaire);
+  line-height: var(--interligne);
+  color: var(--gris-400);
+}
+
+.champ-libelle-precision {
+  font-weight: 400;
+  color: var(--gris-400);
+}
+
+.champ-fichier {
+  font-size: var(--texte-courant);
+}
+
+.champ-texte.champ-colonne {
+  max-width: 380px;
+}
+
+/* Passage à l'étape suivante. */
+.bouton-suivant {
+  font-weight: 500;
+  color: var(--gris-900);
+  border-color: var(--trait-fort);
+}
+
+.bouton-signe {
+  font-size: var(--texte-lecture);
+  line-height: var(--interligne-serre);
+}
+
+.bouton-discret {
+  color: var(--gris-500);
+  border-color: transparent;
+}
+
+/* Bouton présenté comme un lien. */
+.bouton-lien {
+  padding: 0;
+  font-size: var(--texte-secondaire);
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+.bouton-lien-danger {
+  color: var(--erreur-texte);
+}
+
+.pied-etape {
+  display: flex;
+  align-items: center;
+  gap: var(--espace-8);
+  margin-top: var(--espace-20);
+}
+
+.pied-etape-carte {
+  margin-top: 0;
+  padding: var(--espace-16);
+}
+
+.lien-pousse {
+  margin-left: auto;
+}
+
+/* Lien dans un message : prend sa couleur. */
+.lien-message {
+  font-weight: 500;
+  color: inherit;
+  text-decoration: underline;
+}
+
+.question-etape {
+  min-width: 0;
+  padding: var(--espace-16);
+  border-bottom: 1px solid var(--trait-leger);
+}
+
+.question-titre {
+  margin-bottom: var(--espace-8);
+  font-size: var(--texte-courant);
+  font-weight: 500;
+}
+
+.question-aide {
+  margin-bottom: var(--espace-8);
+  font-size: var(--texte-secondaire);
+  line-height: var(--interligne);
+  color: var(--gris-500);
+}
+
+.question-optionnel {
+  font-weight: 400;
+  color: var(--gris-500);
+}
+
+.question-indice {
+  margin-top: var(--espace-6);
+  font-size: var(--texte-mini);
+  color: var(--orange-900);
+}
+
+.option-bloc {
+  display: block;
+  margin-bottom: var(--espace-4);
+  font-size: var(--texte-courant);
+  color: var(--gris-700);
+}
+
+.code-neutre {
+  color: var(--gris-700);
+}
+
+.fleche-discrete {
+  color: var(--gris-300);
+}
+
+/* Récapitulatif des colonnes classées automatiquement (mode simple). */
+.recap-colonnes {
+  padding: var(--espace-12) var(--espace-16);
+  font-size: var(--texte-secondaire);
+  line-height: var(--interligne);
+  color: var(--gris-500);
+  background: var(--gris-50);
+  border-bottom: 1px solid var(--trait-leger);
+}
+
+.recap-colonnes > div + div {
+  margin-top: var(--espace-4);
+}
+
+/* --- Mapping avancé --- */
+
+.anomalies-titre {
+  margin-bottom: var(--espace-8);
+  font-weight: 500;
+}
+
+.anomalie {
+  padding: var(--espace-6) 0;
+  color: var(--gris-700);
+}
+
+.anomalie + .anomalie {
+  border-top: 1px solid var(--trait-leger);
+}
+
+.anomalie-message {
+  margin-bottom: var(--espace-6);
+  line-height: var(--interligne);
+}
+
+.cible-ligne {
+  padding: var(--espace-8) var(--espace-16);
+  border-bottom: 1px solid var(--trait-leger);
+}
+
+.cible-ligne:last-child {
+  border-bottom: 0;
+}
+
+.cible-colonne {
+  display: block;
+  overflow: hidden;
+  font-family: var(--police-mono);
+  font-size: var(--texte-courant);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.cible-echantillon {
+  margin-top: var(--espace-2);
+  overflow: hidden;
+  font-size: var(--texte-mini);
+  line-height: var(--interligne);
+  color: var(--gris-500);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* data-classif : cote, par-fichier, melange (les autres ne s'affichent pas). */
+.cible-classif {
+  margin-top: var(--espace-2);
+  font-size: var(--texte-mini);
+  line-height: var(--interligne);
+  color: var(--gris-500);
+}
+
+.cible-classif[data-classif="par-fichier"] {
+  color: var(--orange-900);
+}
+
+.cible-classif[data-classif="melange"] {
+  color: var(--avert-texte);
+}
+
+.cible-classif[data-classif="cote"] {
+  color: var(--bleu-900);
+}
+
+.champ-texte.cible-select {
+  flex: 0 0 240px;
+  width: 240px;
+  padding: var(--espace-4) var(--espace-6);
+}
+
+.cible-hint {
+  min-height: 18px;
+  margin-top: var(--espace-4);
+  font-size: var(--texte-secondaire);
+  line-height: var(--interligne);
+  color: var(--gris-500);
+}
+
+/* --- Aperçu et exécution --- */
+
+.liste-erreurs {
+  margin-top: var(--espace-6);
+  padding-left: var(--espace-16);
+}
+
+.bilan-import {
+  font-size: var(--texte-courant);
+  line-height: var(--interligne-lecture);
+}
+
+.bilan-section {
+  margin-top: var(--espace-12);
+  padding-top: var(--espace-12);
+  border-top: 1px solid var(--trait-leger);
+}
+
+.bilan-section-titre {
+  margin-bottom: var(--espace-6);
+  font-size: var(--texte-secondaire);
+  font-weight: 500;
+  color: var(--avert-texte);
+}
+
+.bilan-avertissements {
+  padding-left: var(--espace-16);
+  font-size: var(--texte-secondaire);
+  line-height: var(--interligne);
+  color: var(--avert-texte);
+}
+
+.bilan-conseil {
+  margin-top: var(--espace-6);
+  font-size: var(--texte-mini);
+  font-style: italic;
+  color: var(--gris-400);
+}
+
+.bilan-ignorees {
+  margin-top: var(--espace-8);
+  font-size: var(--texte-secondaire);
+  color: var(--gris-400);
+}
+
+/* --- Accueil de l'import : sessions en cours --- */
+
+.liste-sessions {
+  overflow: hidden;
+  background: var(--blanc);
+  border: 1px solid var(--trait);
+  border-radius: var(--arrondi-grand);
+}
+
+.liste-sessions > li {
+  display: flex;
+  align-items: center;
+  gap: var(--espace-12);
+  padding: var(--espace-12) var(--espace-16);
+  border-bottom: 1px solid var(--trait-leger);
+}
+
+.liste-sessions > li:last-child {
+  border-bottom: 0;
+}
+
+.session-titre {
+  font-size: var(--texte-courant);
+  color: var(--gris-900);
+}
+
+.session-meta {
+  margin-top: var(--espace-2);
+  font-size: var(--texte-secondaire);
+  color: var(--gris-400);
+}
+
+/* --- Bandeau des étapes de l'assistant ---
+   aria-current="step" : étape courante ; data-etat="future" : à venir. */
+
+.etapes-assistant {
+  display: flex;
+  align-items: center;
+  gap: var(--espace-8);
+  margin-bottom: var(--espace-24);
+  font-size: var(--texte-secondaire);
+}
+
+.etapes-assistant > li {
+  display: flex;
+  align-items: center;
+  gap: var(--espace-8);
+}
+
+.etape {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--espace-6);
+  color: var(--gris-700);
+}
+
+.etape-numero {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  font-size: var(--texte-mini);
+  color: var(--gris-700);
+  background: var(--gris-200);
+  border-radius: var(--arrondi-pastille);
+}
+
+.etape[aria-current="step"] {
+  font-weight: 500;
+  color: var(--gris-900);
+}
+
+.etape[aria-current="step"] > .etape-numero {
+  color: var(--blanc);
+  background: var(--gris-900);
+}
+
+.etape[data-etat="future"],
+.etape[data-etat="future"] > .etape-numero {
+  color: var(--gris-300);
+}
+
+.etape[data-etat="future"] > .etape-numero {
+  background: var(--gris-100);
 }
 
 /* ========================================================================

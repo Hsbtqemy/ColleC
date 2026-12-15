@@ -78,10 +78,20 @@ class FormulaireCollection(BaseModel):
     description_publique: str = Field(default="")
     description_interne: str = Field(default="")
     fonds_id: int | None = None
+    # Collection parente (ORG-1) ; None : directement sous le fonds.
+    parent_id: int | None = None
     phase: str = Field(default=PhaseChantier.CATALOGAGE.value)
+    # Titre envoyé à Nakala ; vide : calculé depuis l'arbre.
+    titre_nakala: str = Field(default="")
     doi_nakala: str = Field(default="")
     personnalite_associee: str = Field(default="")
     responsable_archives: str = Field(default="")
+
+    @field_validator("parent_id", mode="before")
+    @classmethod
+    def _parent_vide(cls, v: object) -> object:
+        # Le sélecteur envoie "" pour « directement sous le fonds ».
+        return None if v in ("", None) else v
 
     @field_validator("phase")
     @classmethod
@@ -95,6 +105,7 @@ _OPTIONNELS_NULLABLES: tuple[str, ...] = (
     "description",
     "description_publique",
     "description_interne",
+    "titre_nakala",
     "doi_nakala",
     "personnalite_associee",
     "responsable_archives",
@@ -111,7 +122,9 @@ def formulaire_depuis_collection(col: Collection) -> FormulaireCollection:
         description_publique=col.description_publique or "",
         description_interne=col.description_interne or "",
         fonds_id=col.fonds_id,
+        parent_id=col.parent_id,
         phase=col.phase or PhaseChantier.CATALOGAGE.value,
+        titre_nakala=col.titre_nakala or "",
         doi_nakala=col.doi_nakala or "",
         personnalite_associee=col.personnalite_associee or "",
         responsable_archives=col.responsable_archives or "",
@@ -124,7 +137,7 @@ def _appliquer_formulaire(col: Collection, formulaire: FormulaireCollection) -> 
 
     Le `type_collection` n'est pas dans le formulaire : on ne change
     pas le type d'une collection (miroir reste miroir, libre reste
-    libre).
+    libre). Le parent non plus : `_appliquer_parent` le vérifie d'abord.
     """
     col.cote = formulaire.cote.strip()
     col.titre = formulaire.titre.strip()
@@ -228,6 +241,7 @@ def creer_collection_libre(
         cree_par=cree_par,
     )
     _appliquer_formulaire(col, formulaire)
+    _appliquer_parent(db, col, formulaire.parent_id)
     db.add(col)
     with garde_cote_unique(db, CollectionInvalide, col.cote):
         db.commit()
@@ -265,6 +279,8 @@ def modifier_collection(
         _verifier_fonds(db, formulaire.fonds_id)
         _verifier_hors_arbre(db, col)
 
+    if formulaire.parent_id != col.parent_id:
+        _appliquer_parent(db, col, formulaire.parent_id)
     _appliquer_formulaire(col, formulaire)
     col.modifie_par = modifie_par
     col.modifie_le = datetime.now()
@@ -328,6 +344,25 @@ def _motif_parent_refuse(
             select(Collection.parent_id).where(Collection.id == ancetre_id)
         )
     return None
+
+
+def _appliquer_parent(db: Session, col: Collection, parent_id: int | None) -> None:
+    """Pose le parent du formulaire après vérification (même fonds, pas
+    la miroir, pas de cycle) ; lève `CollectionInvalide` sur le champ
+    `parent_id` sinon. Rien n'est enregistré ici."""
+    if parent_id is None:
+        col.parent = None
+        return
+    try:
+        parent = lire_collection(db, parent_id)
+    except CollectionIntrouvable:
+        raise CollectionInvalide(
+            {"parent_id": "La collection parente choisie n'existe plus."}
+        ) from None
+    motif = _motif_parent_refuse(db, col, parent)
+    if motif:
+        raise CollectionInvalide({"parent_id": motif})
+    col.parent = parent
 
 
 def definir_parent(

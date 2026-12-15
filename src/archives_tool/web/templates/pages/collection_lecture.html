@@ -7,11 +7,15 @@
    - `colonnes_actives` (list[ColonneDisponible]) : colonnes du tableau
      dans l'ordre voulu (préférences utilisateur ou défauts)
    Le template gère 3 variantes : MIROIR, LIBRE rattachée,
-   LIBRE transversale. #}
+   LIBRE transversale.
+   Arbre (ORG-1) : `detail.ancetres` (fil d'Ariane), `detail.sous_collections`
+   (section dédiée) ; les items listés sont ceux du périmètre,
+   sous-collections comprises. #}
 {% extends "base.html" %}
 {% from 'components/avancement.html' import avancement_detaille %}
 {% from 'components/cellule_modifie.html' import cellule_modifie %}
 {% from 'components/phase_chantier.html' import phase_chantier %}
+{% from 'components/tableau_collections.html' import tableau_collections %}
 {% from 'components/zone_editable.html' import zone_editable %}
 {% from 'components/valeur_editable.html' import affichage %}
 
@@ -34,6 +38,10 @@
       <a href="/fonds/{{ detail.fonds_parent.cote }}"
          class="hover:underline font-mono">{{ detail.fonds_parent.cote }}</a> ›
     {% endif %}
+    {% for a in detail.ancetres %}
+      <a href="/collection/{{ a.cote }}{% if detail.fonds_parent %}?fonds={{ detail.fonds_parent.cote }}{% endif %}"
+         class="hover:underline font-mono" title="{{ a.titre }}">{{ a.cote }}</a> ›
+    {% endfor %}
     <span class="font-mono">{{ col.cote }}</span>
   </p>
 
@@ -60,6 +68,12 @@
                     class="hover:underline">{{ detail.fonds_parent.titre }}</a>
           {% endif %}
         {% endif %}
+        {% if detail.ancetres %}
+          {% set parent = detail.ancetres | last %}
+          <span aria-hidden="true">·</span>
+          sous <a href="/collection/{{ parent.cote }}{% if detail.fonds_parent %}?fonds={{ detail.fonds_parent.cote }}{% endif %}"
+                  class="hover:underline">{{ parent.titre }}</a>
+        {% endif %}
         <span aria-hidden="true">·</span>
         {% call zone_editable("phase", _url_champ) %}{{ affichage("phase", col.phase) }}{% endcall %}
       </p>
@@ -75,6 +89,13 @@
         <a href="/fonds/{{ detail.fonds_parent.cote }}"
            class="inline-flex items-center px-3 py-1 text-sm border border-gray-300 rounded hover:bg-gray-50">
           Voir le fonds
+        </a>
+      {% endif %}
+      {% if detail.est_libre_rattachee and not est_lecture_seule() %}
+        <a href="/collections/nouvelle?fonds={{ detail.fonds_parent.cote | urlencode }}&parent={{ col.cote | urlencode }}"
+           class="inline-flex items-center px-3 py-1 text-sm border border-gray-300 rounded hover:bg-gray-50"
+           title="Créer une collection placée sous celle-ci">
+          + Sous-collection
         </a>
       {% endif %}
       {% if not est_miroir and not est_lecture_seule() %}
@@ -108,6 +129,9 @@
         Avancement du catalogage
         <span aria-hidden="true">·</span>
         {{ detail.nb_items }} item{{ "s" if detail.nb_items != 1 else "" }}
+        {%- if detail.sous_collections %}
+          (dont {{ detail.nb_items_directs }} rattaché{{ "s" if detail.nb_items_directs > 1 else "" }} directement)
+        {%- endif %}
         <span aria-hidden="true">·</span>
         {{ detail.nb_fichiers }} fichier{{ "s" if detail.nb_fichiers != 1 else "" }}
         {% if detail.options_filtres.langues %}
@@ -185,6 +209,22 @@
   </div>
 {% endif %}
 
+{# Sous-collections (ORG-1) : l'arbre sous cette collection, avec les
+   comptes de chacune. Pas pour la miroir (ni parent ni enfant). #}
+{% if detail.sous_collections %}
+<section class="mb-8">
+  <h2 class="text-lg font-medium mb-3">
+    Sous-collections <span class="text-gray-400">({{ detail.sous_collections | length }})</span>
+  </h2>
+  {{ tableau_collections({
+    'collections': detail.sous_collections,
+    'sort': 'titre',
+    'ordre': 'asc',
+    'id': 'sous-collections-' ~ col.cote,
+  }) }}
+</section>
+{% endif %}
+
 <section class="mb-8">
   {# Flash de succes apres creation en serie d'items (V0.9.7).
      La route POST redirige avec serie_crees=N&serie_ignores=M en
@@ -233,7 +273,8 @@
           colonnes_actives=colonnes_actives,
           collection_id=col.id,
           fonds_query=fonds_query,
-          filtres=filtres %}
+          filtres=filtres,
+          ids_directs=ids_directs %}
     {% include 'partials/collection_items.html' %}
   {% endwith %}
 </section>

@@ -13,6 +13,15 @@ from typing import Any
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session, selectinload
 
+from archives_tool.api.services.arbre_collections import (
+    ancetres,
+    descendants,
+    filtre_perimetre,
+    items_du_perimetre,
+    nb_fichiers_total,
+    ordonner_en_arbre,
+    repartition_et_directs,
+)
 from archives_tool.api.services._filtres_communs import (
     clamper_annee,
     csv_to_liste,
@@ -34,13 +43,12 @@ from archives_tool.models import (
     Fichier,
     Fonds,
     Item,
-    ItemCollection,
     ItemEtiquette,
     TypeCollection,
 )
 from archives_tool.api.services.pages._commun import (
+    CollectionResume,
     FondsRepresente,
-    _agreger_repartition,
     _extension,
     _libelle_depuis_cle,
     _repartition_vide,
@@ -245,6 +253,12 @@ class CollectionDetail:
     options_filtres: OptionsFiltresCollection = field(
         default_factory=OptionsFiltresCollection
     )
+    # Arbre (ORG-1) : ancêtres de la racine au parent ; sous-collections
+    # en ordre d'arbre avec leurs comptes ; items rattachés directement
+    # (`nb_items` compte tout le périmètre).
+    ancetres: tuple[Collection, ...] = ()
+    sous_collections: tuple[CollectionResume, ...] = ()
+    nb_items_directs: int = 0
 
     @property
     def est_miroir(self) -> bool:
@@ -275,8 +289,7 @@ def composer_options_filtres(
     annee_max: int | None = None
     for lang, type_coar, annee in db.execute(
         select(Item.langue, Item.type_coar, Item.annee)
-        .join(ItemCollection, ItemCollection.item_id == Item.id)
-        .where(ItemCollection.collection_id == collection.id)
+        .where(filtre_perimetre(collection.id))
         .distinct()
     ).all():
         if lang:
@@ -290,8 +303,7 @@ def composer_options_filtres(
         db.scalars(
             select(Etiquette)
             .join(ItemEtiquette, ItemEtiquette.etiquette_id == Etiquette.id)
-            .join(ItemCollection, ItemCollection.item_id == ItemEtiquette.item_id)
-            .where(ItemCollection.collection_id == collection.id)
+            .where(ItemEtiquette.item_id.in_(items_du_perimetre(collection.id)))
             .distinct()
             .order_by(Etiquette.libelle)
         ).all()
@@ -312,19 +324,14 @@ def composer_page_collection(db: Session, collection: Collection) -> CollectionD
     `collection` doit déjà être chargée (la route fait le lookup +
     désambiguïsation, ce service ne re-lit pas la DB pour ça).
 
-    Coût SQL : ~7 queries indépendamment du volume."""
-    # ---- Répartition d'états sur les items de la collection ---------
-    repartition: dict[str, int] = _agreger_repartition(
-        [
-            (None, etat, n)
-            for etat, n in db.execute(
-                select(Item.etat_catalogage, func.count(Item.id))
-                .join(ItemCollection, ItemCollection.item_id == Item.id)
-                .where(ItemCollection.collection_id == collection.id)
-                .group_by(Item.etat_catalogage)
-            ).all()
-        ]
-    ).get(None, _repartition_vide())
+    Coût SQL : ~7 queries indépendamment du volume (deux de plus quand
+    la collection a des sous-collections, une par niveau d'ancêtre)."""
+    # ---- Arbre et répartition d'états du périmètre (ORG-1) ----------
+    # La répartition de la collection vient de la même requête que les
+    # comptes de ses sous-collections.
+    chaine_ancetres, sous_collections, nb_items_directs, repartition = _composer_arbre(
+        db, collection
+    )
     nb_items = sum(repartition.values())
 
     # ---- Compteurs fichiers (1 query) -------------------------------
@@ -332,8 +339,7 @@ def composer_page_collection(db: Session, collection: Collection) -> CollectionD
         db.scalar(
             select(func.count(Fichier.id))
             .join(Item, Item.id == Fichier.item_id)
-            .join(ItemCollection, ItemCollection.item_id == Item.id)
-            .where(ItemCollection.collection_id == collection.id)
+            .where(filtre_perimetre(collection.id))
         )
         or 0
     )
@@ -344,11 +350,7 @@ def composer_page_collection(db: Session, collection: Collection) -> CollectionD
     # ---- Traçabilité fusionnée avec le dernier item de la collection
     c_mod_le, c_mod_par = _tracabilite_fusionnee_avec_dernier_item(
         db,
-        portee_items=Item.id.in_(
-            select(ItemCollection.item_id).where(
-                ItemCollection.collection_id == collection.id
-            )
-        ),
+        portee_items=Item.id.in_(items_du_perimetre(collection.id)),
         propre_le=collection.modifie_le,
         propre_par=collection.modifie_par,
     )
@@ -363,8 +365,7 @@ def composer_page_collection(db: Session, collection: Collection) -> CollectionD
         rows = db.execute(
             select(Fonds.cote, Fonds.titre)
             .join(Item, Item.fonds_id == Fonds.id)
-            .join(ItemCollection, ItemCollection.item_id == Item.id)
-            .where(ItemCollection.collection_id == collection.id)
+            .where(filtre_perimetre(collection.id))
             .distinct()
             .order_by(Fonds.titre)
         ).all()
@@ -382,6 +383,53 @@ def composer_page_collection(db: Session, collection: Collection) -> CollectionD
         modifie_par=c_mod_par,
         modifie_le=c_mod_le,
         options_filtres=options_filtres,
+        ancetres=chaine_ancetres,
+        sous_collections=sous_collections,
+        nb_items_directs=nb_items_directs,
+    )
+
+
+def _composer_arbre(
+    db: Session, collection: Collection
+) -> tuple[tuple[Collection, ...], tuple[CollectionResume, ...], int, dict[str, int]]:
+    """Ancêtres, sous-collections (avec leurs comptes, en ordre d'arbre),
+    nombre d'items rattachés directement et répartition par état du
+    périmètre de la collection. Deux requêtes sans sous-collection, trois
+    avec, plus une par niveau d'ancêtre."""
+    chaine = tuple(ancetres(db, collection))
+    sous = descendants(db, collection.id)
+    ids = [collection.id, *(c.id for c in sous)]
+    repartition, directs = repartition_et_directs(db, ids)
+    fichiers = nb_fichiers_total(db, [c.id for c in sous]) if sous else {}
+    nb_enfants: dict[int, int] = {}
+    for c in sous:
+        if c.parent_id is not None:
+            nb_enfants[c.parent_id] = nb_enfants.get(c.parent_id, 0) + 1
+    fonds_q = f"?fonds={collection.fonds.cote}" if collection.fonds else ""
+    resumes = tuple(
+        CollectionResume(
+            cote=c.cote,
+            titre=c.titre,
+            type_collection=c.type_collection,
+            nb_items=sum(repartition.get(c.id, {}).values()),
+            fonds_id=c.fonds_id,
+            nb_fichiers=fichiers.get(c.id, 0),
+            href=f"/collection/{c.cote}{fonds_q}",
+            repartition_etats={**_repartition_vide(), **repartition.get(c.id, {})},
+            modifie_par=c.modifie_par,
+            modifie_le=c.modifie_le,
+            phase=c.phase,
+            profondeur=profondeur,
+            nb_sous_collections=nb_enfants.get(c.id, 0),
+            nb_items_directs=directs.get(c.id, 0),
+        )
+        for c, profondeur in ordonner_en_arbre(sous)
+    )
+    return (
+        chaine,
+        resumes,
+        directs.get(collection.id, 0),
+        {**_repartition_vide(), **repartition.get(collection.id, {})},
     )
 
 
@@ -459,8 +507,7 @@ def composer_synthese_collection(
             Item.etat_catalogage,
             Item.metadonnees,
         )
-        .join(ItemCollection, ItemCollection.item_id == Item.id)
-        .where(ItemCollection.collection_id == collection.id)
+        .where(filtre_perimetre(collection.id))
         .order_by(Item.cote)
     ).all()
     nb_items_total = len(lignes_items)
@@ -549,10 +596,8 @@ def composer_synthese_collection(
     #    rattaché. Une seule query agrégée.
     nb_sans_fichier = (
         db.scalar(
-            select(func.count(Item.id))
-            .join(ItemCollection, ItemCollection.item_id == Item.id)
-            .where(
-                ItemCollection.collection_id == collection.id,
+            select(func.count(Item.id)).where(
+                filtre_perimetre(collection.id),
                 ~Item.fichiers.any(),
             )
         )
@@ -614,9 +659,8 @@ def composer_synthese_collection(
             Item.modifie_le,
             Fonds.cote.label("fonds_cote"),
         )
-        .join(ItemCollection, ItemCollection.item_id == Item.id)
         .join(Fonds, Fonds.id == Item.fonds_id)
-        .where(ItemCollection.collection_id == collection.id)
+        .where(filtre_perimetre(collection.id))
         .order_by(Item.modifie_le.desc())
         .limit(5)
     ).all()

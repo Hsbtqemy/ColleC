@@ -25,6 +25,7 @@ from archives_tool.affichage.formatters import (
     date_incertaine as _date_incertaine,
     temps_relatif,
 )
+from archives_tool.api.services.arbre_collections import filtre_perimetre
 from archives_tool.api.services.conflits import (
     convertir_stale_data,
     verifier_et_incrementer_version,
@@ -440,15 +441,11 @@ def lister_items_collection(
     page: int = 1,
     par_page: int = 50,
 ) -> Listage[ItemResume]:
-    """Liste paginée des items d'une collection (via la junction N-N)
-    avec filtres multi-valeurs optionnels."""
+    """Liste paginée des items d'une collection, sous-collections comprises
+    (périmètre calculé, ORG-1), avec filtres multi-valeurs optionnels."""
     return _lister_items(
         db,
-        scope_filtre=Item.id.in_(
-            select(ItemCollection.item_id).where(
-                ItemCollection.collection_id == collection_id
-            )
-        ),
+        scope_filtre=filtre_perimetre(collection_id),
         etat=etat,
         etats=etats,
         langues=langues,
@@ -460,6 +457,24 @@ def lister_items_collection(
         ordre=ordre,
         page=page,
         par_page=par_page,
+    )
+
+
+def ids_rattaches_directement(
+    db: Session, collection_id: int, item_ids: list[int]
+) -> set[int]:
+    """Parmi `item_ids`, ceux rattachés directement à la collection (les
+    autres y sont par une sous-collection, ORG-1) : seuls ceux-là se
+    retirent depuis la collection."""
+    if not item_ids:
+        return set()
+    return set(
+        db.scalars(
+            select(ItemCollection.item_id).where(
+                ItemCollection.collection_id == collection_id,
+                ItemCollection.item_id.in_(item_ids),
+            )
+        )
     )
 
 

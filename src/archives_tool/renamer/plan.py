@@ -25,6 +25,7 @@ from pathlib import Path
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from archives_tool.api.services.arbre_collections import items_du_perimetre
 from archives_tool.api.services.collections import lire_collection_par_cote
 from archives_tool.api.services.fonds import lire_fonds_par_cote
 from archives_tool.files.paths import chemin_existe_nfc_ou_nfd, normaliser_nfc
@@ -33,7 +34,6 @@ from archives_tool.models import (
     Fichier,
     Fonds,
     Item,
-    ItemCollection,
 )
 
 from .rapport import (
@@ -133,13 +133,9 @@ def _selectionner_fichiers(
         col = lire_collection_par_cote(
             session, perimetre.collection_cote, fonds_id=fonds_id_filtre
         )
-        stmt = base_stmt.where(
-            Item.id.in_(
-                select(ItemCollection.item_id).where(
-                    ItemCollection.collection_id == col.id
-                )
-            )
-        ).order_by(Item.cote, Fichier.ordre, Fichier.id)
+        stmt = base_stmt.where(Item.id.in_(items_du_perimetre(col.id))).order_by(
+            Item.cote, Fichier.ordre, Fichier.id
+        )
         return list(session.execute(stmt).all())
 
     # `__post_init__` garantit qu'on arrive ici uniquement si fonds_cote

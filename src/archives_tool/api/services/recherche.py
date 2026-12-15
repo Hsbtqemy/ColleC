@@ -8,7 +8,7 @@ Scope (limite géographique) :
 - `ToutLOutil` : cross-fonds, défaut
 - `DansLeFonds(fonds_id)` : limite aux items/collections de ce fonds
 - `DansLaCollection(collection_id)` : limite aux items de cette
-  collection (et la collection elle-même)
+  collection et de ses sous-collections (et à ces collections)
 
 Types (filtre les résultats) : `{"item", "fonds", "collection"}` —
 si vide, retourne les trois.
@@ -204,6 +204,22 @@ class ResultatRecherche:
 # Caractères réservés FTS5 à échapper. Voir
 # https://www.sqlite.org/fts5.html#full_text_query_syntax
 _FTS_RESERVED = re.compile(r'[":\-\(\)\^\*\+]')
+
+
+#: Ids de la collection du scope et de ses descendants (ORG-1) : la
+#: recherche dans une collection couvre ses sous-collections. SQL brut,
+#: comme le reste du module (FTS5) ; `UNION` termine même sur un cycle.
+_SQL_SOUS_ARBRE = (
+    "WITH RECURSIVE sous_arbre(id) AS ("
+    "SELECT :collection_id UNION "
+    "SELECT collection.id FROM collection "
+    "JOIN sous_arbre ON collection.parent_id = sous_arbre.id) "
+    "SELECT id FROM sous_arbre"
+)
+#: Items du périmètre de la collection du scope.
+_SQL_ITEMS_PERIMETRE = (
+    f"SELECT item_id FROM item_collection WHERE collection_id IN ({_SQL_SOUS_ARBRE})"
+)
 
 
 def _preparer_requete_fts(q: str) -> str | None:
@@ -416,11 +432,7 @@ def _compter_items(
         where_supp = " AND item.fonds_id = :fonds_id"
         params["fonds_id"] = scope.fonds_id
     elif scope.collection_id is not None:
-        where_supp = (
-            " AND item.id IN ("
-            "SELECT item_id FROM item_collection "
-            "WHERE collection_id = :collection_id)"
-        )
+        where_supp = f" AND item.id IN ({_SQL_ITEMS_PERIMETRE})"
         params["collection_id"] = scope.collection_id
     if filtres is not None:
         frag_filtres, params_filtres = _clause_filtres_items(filtres)
@@ -473,7 +485,7 @@ def _compter_collections(
         where_supp = " AND collection.fonds_id = :fonds_id"
         params["fonds_id"] = scope.fonds_id
     elif scope.collection_id is not None:
-        where_supp = " AND collection.id = :collection_id"
+        where_supp = f" AND collection.id IN ({_SQL_SOUS_ARBRE})"
         params["collection_id"] = scope.collection_id
     if requete_fts is None:
         sql = text(f"SELECT COUNT(*) FROM collection WHERE 1=1{where_supp}")
@@ -506,11 +518,7 @@ def _rechercher_items(
         where_supp = " AND item.fonds_id = :fonds_id"
         params["fonds_id"] = scope.fonds_id
     elif scope.collection_id is not None:
-        where_supp = (
-            " AND item.id IN ("
-            "SELECT item_id FROM item_collection "
-            "WHERE collection_id = :collection_id)"
-        )
+        where_supp = f" AND item.id IN ({_SQL_ITEMS_PERIMETRE})"
         params["collection_id"] = scope.collection_id
     if filtres is not None:
         frag_filtres, params_filtres = _clause_filtres_items(filtres)
@@ -671,14 +679,14 @@ def _rechercher_collections(
 ) -> list[ResultatRecherche]:
     """Collections matchées. `scope.fonds_id` limite aux collections
     du fonds (miroir + libres rattachées). `scope.collection_id`
-    exclut les autres collections (un seul résultat possible)."""
+    limite à la collection et à ses sous-collections."""
     where_supp = ""
     params: dict = {"limite": limite}
     if scope.fonds_id is not None:
         where_supp = " AND collection.fonds_id = :fonds_id"
         params["fonds_id"] = scope.fonds_id
     elif scope.collection_id is not None:
-        where_supp = " AND collection.id = :collection_id"
+        where_supp = f" AND collection.id IN ({_SQL_SOUS_ARBRE})"
         params["collection_id"] = scope.collection_id
 
     if requete_fts is None:
@@ -771,16 +779,15 @@ def calculer_options_filtres_recherche(
     voit que les filtres effectivement applicables. Réutilise le
     pattern de `dashboard.composer_page_collection` (une seule
     requête par dimension, résultats petits)."""
-    from archives_tool.models import Item, ItemCollection
+    from archives_tool.api.services.arbre_collections import filtre_perimetre
+    from archives_tool.models import Item
 
     scope = scope or Scope()
     requete = select(Item.etat_catalogage, Item.langue, Item.type_coar, Item.annee)
     if scope.fonds_id is not None:
         requete = requete.where(Item.fonds_id == scope.fonds_id)
     elif scope.collection_id is not None:
-        requete = requete.join(ItemCollection, ItemCollection.item_id == Item.id).where(
-            ItemCollection.collection_id == scope.collection_id
-        )
+        requete = requete.where(filtre_perimetre(scope.collection_id))
 
     etats_set: set[str] = set()
     langues_set: set[str] = set()

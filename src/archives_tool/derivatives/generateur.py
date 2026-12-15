@@ -15,6 +15,7 @@ from PIL import Image
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from archives_tool.api.services.arbre_collections import items_du_perimetre
 from archives_tool.api.services.collections import lire_collection_par_cote
 from archives_tool.api.services.fonds import lire_fonds_par_cote
 from archives_tool.files.paths import resoudre_chemin
@@ -23,7 +24,6 @@ from archives_tool.models import (
     Fichier,
     Fonds,
     Item,
-    ItemCollection,
 )
 from archives_tool.renamer import Perimetre
 
@@ -198,13 +198,7 @@ def _selectionner_fichiers(session: Session, perimetre: Perimetre) -> list[Fichi
         col = lire_collection_par_cote(
             session, perimetre.collection_cote, fonds_id=fonds_id_filtre
         )
-        stmt = base_stmt.where(
-            Item.id.in_(
-                select(ItemCollection.item_id).where(
-                    ItemCollection.collection_id == col.id
-                )
-            )
-        )
+        stmt = base_stmt.where(Item.id.in_(items_du_perimetre(col.id)))
     else:
         stmt = base_stmt.where(Fonds.cote == perimetre.fonds_cote)
 

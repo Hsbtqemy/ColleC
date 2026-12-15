@@ -2227,6 +2227,13 @@ aside.panneau-fichiers[data-pinned="true"] .panneau-fichiers-label-vertical {
   color: var(--gris-400);
 }
 
+/* Retrait d'une sous-collection dans l'arbre (ORG-1) : un par niveau,
+   répété par le gabarit, sans largeur calculée en ligne. */
+.retrait-arbre {
+  display: inline-block;
+  width: var(--espace-20);
+}
+
 .separateur {
   margin: 0 var(--espace-6);
 }
@@ -2360,6 +2367,14 @@ aside.panneau-fichiers[data-pinned="true"] .panneau-fichiers-label-vertical {
 
 .carto-lien {
   color: var(--gris-700);
+}
+
+/* Ligne d'un item venu d'une sous-collection (ORG-1), à la place du
+   bouton « − Retirer ». */
+.mention-sous-collection {
+  font-size: var(--texte-mini);
+  color: var(--gris-400);
+  cursor: help;
 }
 
 .mention-miroir {

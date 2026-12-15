@@ -23,6 +23,7 @@ from archives_tool.models import (
     Item,
     ItemCollection,
 )
+from archives_tool.api.services.arbre_collections import repartition_totale
 from archives_tool.api.services.pages._commun import (
     CollectionResume,
     FondsRepresente,
@@ -160,20 +161,11 @@ def composer_dashboard(db: Session) -> DashboardResume:
             ).all()
         ]
     )
-    repartition_par_collection = _agreger_repartition(
-        [
-            (col_id, etat, n)
-            for col_id, etat, n in db.execute(
-                select(
-                    ItemCollection.collection_id,
-                    Item.etat_catalogage,
-                    func.count(Item.id),
-                )
-                .join(Item, Item.id == ItemCollection.item_id)
-                .group_by(ItemCollection.collection_id, Item.etat_catalogage)
-            ).all()
-        ]
-    )
+    # Par collection : son périmètre, sous-collections comprises (ORG-1).
+    repartition_par_collection = {
+        cid: {**_repartition_vide(), **rep}
+        for cid, rep in repartition_totale(db, None).items()
+    }
 
     nb_items_par_fonds: dict[int, int] = {
         fid: sum(rep.values()) for fid, rep in repartition_par_fonds.items()

@@ -4,9 +4,11 @@
    - `erreurs` (dict champ→message)
    - `fonds_query` (cote du fonds parent ou None — pour les liens
      de retour en cas d'annulation et le redirect après succès)
-   - `phases` (list[PhaseChantier]) #}
+   - `phases` (list[PhaseChantier])
+   - `options_parent`, `prefixe_racine` : place dans l'arbre (ORG-1) #}
 {% extends "base.html" %}
 {% from "components/_champ_form.html" import champ, textarea, selecteur with context %}
+{% from "components/_champs_arbre.html" import champs_arbre with context %}
 
 {% block title %}Modifier {{ collection.titre }} — archives-tool{% endblock %}
 
@@ -55,6 +57,14 @@
       </p>
     </div>
     {{ champ('titre', 'Titre', formulaire.titre, obligatoire=true) }}
+  </section>
+
+  <section class="formulaire-section">
+    <h2 class="surtitre">
+      Place dans l'arbre
+    </h2>
+    {{ champs_arbre(options_parent, formulaire.parent_id, formulaire.titre_nakala,
+                    prefixe_racine, formulaire.titre) }}
   </section>
 
   <section class="formulaire-section">
@@ -139,4 +149,8 @@
   </form>
 </section>
 {% endif %}
+{% endblock %}
+
+{% block scripts %}
+  <script src="{{ static_url('js/titre_nakala_propose.js') }}"></script>
 {% endblock %}

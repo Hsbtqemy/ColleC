@@ -12,7 +12,12 @@ from sqlalchemy import Engine, create_engine, event, text
 from sqlalchemy.orm import Session, sessionmaker
 
 
-class BaseAnterieureRefondation(RuntimeError):
+class SchemaIncompatible(RuntimeError):
+    """Le schéma de la base ne correspond pas au code : l'application et la
+    CLI refusent de l'ouvrir, avec un message qui dit quoi faire."""
+
+
+class BaseAnterieureRefondation(SchemaIncompatible):
     """La base a été créée avant la migration de départ de la refondation
     (REF-4) : son schéma ne se migre pas."""
 
@@ -26,12 +31,36 @@ class BaseAnterieureRefondation(RuntimeError):
         )
 
 
-def verifier_schema(dbapi_connection) -> None:  # noqa: ANN001
-    """Lève `BaseAnterieureRefondation` si la base date d'avant REF-4.
+class BaseAMettreAJour(SchemaIncompatible):
+    """La base date d'après REF-4 mais une migration suivante n'y est pas
+    appliquée."""
 
-    Signe distinctif : une table `collection` sans `parent_id` (toutes les
-    bases d'avant, qu'elles viennent d'Alembic ou de `create_all`). Une
-    base vide, ou en cours de création, passe.
+    def __init__(self, colonne: str) -> None:
+        super().__init__(
+            f"Le schéma de cette base n'est pas à jour (colonne "
+            f"collection.{colonne} absente) : la mettre à jour avec `uv run "
+            "alembic -x db=<chemin de la base> upgrade head`. Une base de "
+            "démonstration se recrée avec `archives-tool demo init --force`."
+        )
+
+
+#: Colonnes de `collection` ajoutées par les migrations postérieures à la
+#: migration de départ : leur absence signale une base à mettre à jour.
+_COLONNES_POSTERIEURES: tuple[str, ...] = ("titre_nakala",)
+
+
+def verifier_schema(
+    dbapi_connection,  # noqa: ANN001
+    *,
+    accepter_retard: bool = False,
+) -> None:
+    """Lève `BaseAnterieureRefondation` si la base date d'avant REF-4,
+    `BaseAMettreAJour` si une migration suivante manque — sauf avec
+    `accepter_retard`, que pose Alembic : c'est lui qui la met à jour.
+
+    Signe distinctif d'une base d'avant : une table `collection` sans
+    `parent_id` (qu'elle vienne d'Alembic ou de `create_all`). Une base
+    vide, ou en cours de création, passe.
     """
     cursor = dbapi_connection.cursor()
     try:
@@ -40,13 +69,20 @@ def verifier_schema(dbapi_connection) -> None:  # noqa: ANN001
         }
     finally:
         cursor.close()
-    if colonnes and "parent_id" not in colonnes:
+    if not colonnes:
+        return
+    if "parent_id" not in colonnes:
         raise BaseAnterieureRefondation()
+    for colonne in _COLONNES_POSTERIEURES:
+        if colonne not in colonnes and not accepter_retard:
+            raise BaseAMettreAJour(colonne)
 
 
-def configurer_sqlite(engine: Engine) -> None:
+def configurer_sqlite(engine: Engine, *, pour_migration: bool = False) -> None:
     """Active WAL, FK, et réglages perf sur chaque connexion SQLite, et
-    refuse une base d'avant la refondation (`verifier_schema`).
+    refuse une base d'avant la refondation ou pas à jour
+    (`verifier_schema`). `pour_migration` (Alembic) laisse passer une base
+    en retard d'une migration, puisqu'il vient la mettre à jour.
 
     Note : si la base est un jour mise sur partage réseau, repasser en
     mode journal DELETE (plus fiable sur SMB/NFS).
@@ -55,8 +91,8 @@ def configurer_sqlite(engine: Engine) -> None:
     @event.listens_for(engine, "connect")
     def _set_pragmas(dbapi_connection, connection_record):  # noqa: ANN001
         try:
-            verifier_schema(dbapi_connection)
-        except BaseAnterieureRefondation:
+            verifier_schema(dbapi_connection, accepter_retard=pour_migration)
+        except SchemaIncompatible:
             # Ne pas laisser le fichier ouvert (verrou sous Windows).
             dbapi_connection.close()
             raise

@@ -16,11 +16,11 @@ from dataclasses import dataclass
 from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
+from archives_tool.api.services.arbre_collections import filtre_perimetre
 from archives_tool.models import (
     Collection,
     Fonds,
     Item,
-    ItemCollection,
     TypeCollection,
 )
 
@@ -77,8 +77,7 @@ def composer_export(db: Session, collection: Collection) -> CollectionPourExport
         db.scalars(
             select(Item)
             .options(selectinload(Item.fichiers), selectinload(Item.fonds))
-            .join(ItemCollection, ItemCollection.item_id == Item.id)
-            .where(ItemCollection.collection_id == collection.id)
+            .where(filtre_perimetre(collection.id))
             .join(Fonds, Fonds.id == Item.fonds_id)
             .order_by(Fonds.cote, Item.cote)
         ).all()

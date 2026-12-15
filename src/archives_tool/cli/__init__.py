@@ -29,7 +29,7 @@ import archives_tool.cli.annotations  # noqa: F401
 import archives_tool.cli.nakala  # noqa: F401
 import archives_tool.cli.sharedocs  # noqa: F401
 import archives_tool.cli.utilisateurs  # noqa: F401
-from archives_tool.db import BaseAnterieureRefondation
+from archives_tool.db import SchemaIncompatible
 
 __all__ = ["app", "main"]
 
@@ -62,7 +62,7 @@ def main() -> None:
     _forcer_utf8_stdout()
     try:
         app()
-    except BaseAnterieureRefondation as e:
+    except SchemaIncompatible as e:
         typer.echo(f"Erreur : {e}", err=True)
         raise SystemExit(2) from None
 

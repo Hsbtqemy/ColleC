@@ -13,6 +13,11 @@ from typing import Any
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session, selectinload
 
+from archives_tool.api.services.arbre_collections import (
+    nb_fichiers_total,
+    ordonner_en_arbre,
+    repartition_et_directs,
+)
 from archives_tool.api.services.collaborateurs_fonds import (
     CollaborateurFondsResume,
     lister_collaborateurs_fonds,
@@ -188,43 +193,19 @@ def composer_page_fonds(db: Session, cote: str) -> FondsDetail:
         ).all()
     )
 
-    # ---- Répartition par collection (1 query) -----------------------
-    # `nb_items_par_collection` se dérive ensuite par `sum(rep.values())`
-    # — pas de requête séparée.
+    # ---- Comptes par collection, sous-collections comprises (2 queries)
+    # Le périmètre d'une collection comprend ses sous-collections
+    # (arbre_collections) : nb_items, répartition et fichiers sont totaux ;
+    # les items directs viennent de la même requête que la répartition.
     col_ids = [c.id for c in collections_rows]
-    repartition_par_collection: dict[int | None, dict[str, int]] = (
-        _agreger_repartition(
-            list(
-                db.execute(
-                    select(
-                        ItemCollection.collection_id,
-                        Item.etat_catalogage,
-                        func.count(Item.id),
-                    )
-                    .join(Item, Item.id == ItemCollection.item_id)
-                    .where(ItemCollection.collection_id.in_(col_ids))
-                    .group_by(ItemCollection.collection_id, Item.etat_catalogage)
-                ).all()
-            )
-        )
-        if col_ids
-        else {}
+    repartition_par_collection, directs_par_collection = repartition_et_directs(
+        db, col_ids
     )
-
-    # ---- Nb fichiers par collection (1 query) -----------------------
-    nb_fichiers_par_collection: dict[int, int] = (
-        dict(
-            db.execute(
-                select(ItemCollection.collection_id, func.count(Fichier.id))
-                .join(Item, Item.id == ItemCollection.item_id)
-                .join(Fichier, Fichier.item_id == Item.id)
-                .where(ItemCollection.collection_id.in_(col_ids))
-                .group_by(ItemCollection.collection_id)
-            ).all()
-        )
-        if col_ids
-        else {}
-    )
+    nb_fichiers_par_collection = nb_fichiers_total(db, col_ids)
+    nb_enfants: dict[int, int] = {}
+    for c in collections_rows:
+        if c.parent_id is not None:
+            nb_enfants[c.parent_id] = nb_enfants.get(c.parent_id, 0) + 1
 
     # ---- Répartition fonds-level (1 query) --------------------------
     # `nb_items` du fonds se dérive ensuite par `sum(rep.values())`.
@@ -285,34 +266,30 @@ def composer_page_fonds(db: Session, cote: str) -> FondsDetail:
         propre_par=fonds.modifie_par,
     )
 
-    # ---- Construction des CollectionResume enrichies ----------------
+    # ---- Construction des CollectionResume, en ordre d'arbre ---------
+    # Miroir d'abord, puis les racines par titre, chaque collection suivie
+    # de ses sous-collections.
     collections_resume = tuple(
-        sorted(
-            (
-                CollectionResume(
-                    cote=c.cote,
-                    titre=c.titre,
-                    type_collection=c.type_collection,
-                    nb_items=sum(
-                        repartition_par_collection.get(
-                            c.id, _repartition_vide()
-                        ).values()
-                    ),
-                    fonds_id=c.fonds_id,
-                    nb_fichiers=nb_fichiers_par_collection.get(c.id, 0),
-                    href=f"/collection/{c.cote}?fonds={fonds.cote}",
-                    repartition_etats=repartition_par_collection.get(
-                        c.id, _repartition_vide()
-                    ),
-                    modifie_par=c.modifie_par,
-                    modifie_le=c.modifie_le,
-                    phase=c.phase,
-                )
-                for c in collections_rows
-            ),
-            # Miroir d'abord (False < True), puis ordre alphabétique titre.
-            key=lambda r: (r.type_collection != TypeCollection.MIROIR.value, r.titre),
+        CollectionResume(
+            cote=c.cote,
+            titre=c.titre,
+            type_collection=c.type_collection,
+            nb_items=sum(repartition_par_collection.get(c.id, {}).values()),
+            fonds_id=c.fonds_id,
+            nb_fichiers=nb_fichiers_par_collection.get(c.id, 0),
+            href=f"/collection/{c.cote}?fonds={fonds.cote}",
+            repartition_etats={
+                **_repartition_vide(),
+                **repartition_par_collection.get(c.id, {}),
+            },
+            modifie_par=c.modifie_par,
+            modifie_le=c.modifie_le,
+            phase=c.phase,
+            profondeur=profondeur,
+            nb_sous_collections=nb_enfants.get(c.id, 0),
+            nb_items_directs=directs_par_collection.get(c.id, 0),
         )
+        for c, profondeur in ordonner_en_arbre(collections_rows)
     )
 
     # ---- Items récents (1 query) ------------------------------------
@@ -391,6 +368,7 @@ class CollectionDansFonds:
     nb_items: int
     nb_partages: int  # nb items aussi présents dans une autre collection du fonds
     doi_nakala: str | None = None  # DOI public de la collection si publiée
+    profondeur: int = 0  # dans l'arbre des collections (ORG-1)
 
     @property
     def est_miroir(self) -> bool:
@@ -493,18 +471,15 @@ def _composer_cartographie_collections(
     (sinon toute libre aurait nb_partages = nb_items, trivial). Pour
     la miroir, on compte les items partagés avec ≥1 libre.
     """
-    # 1) Liste des collections du fonds, dans l'ordre miroir puis
-    # libres alphabétiques.
-    collections = list(
+    # 1) Collections du fonds, en ordre d'arbre (miroir en tête).
+    collections_avec_profondeur = ordonner_en_arbre(
         db.scalars(
             select(Collection)
             .where(Collection.fonds_id == fonds.id)
-            .order_by(
-                (Collection.type_collection != TypeCollection.MIROIR.value),
-                Collection.titre,
-            )
+            .order_by(Collection.titre)
         ).all()
     )
+    collections = [c for c, _ in collections_avec_profondeur]
 
     if not collections:
         return CartographieCollections(
@@ -514,15 +489,38 @@ def _composer_cartographie_collections(
             nb_items_dans_plusieurs_libres=0,
         )
 
-    # 2) Map item_id → set(collection_ids) du fonds, en une query.
+    # 2) Map item_id → set(collection_ids) directs, en une query.
     appartenance_rows = db.execute(
         select(ItemCollection.item_id, ItemCollection.collection_id).where(
             ItemCollection.collection_id.in_([c.id for c in collections])
         )
     ).all()
-    appartenance: dict[int, set[int]] = {}
+    directes: dict[int, set[int]] = {}
     for item_id, col_id in appartenance_rows:
-        appartenance.setdefault(item_id, set()).add(col_id)
+        directes.setdefault(item_id, set()).add(col_id)
+
+    # Arbre (ORG-1) : l'appartenance aux ancêtres se calcule. Un item d'une
+    # sous-collection est aussi dans ses ancêtres ; partager un item avec
+    # un ancêtre ou un descendant n'est pas un partage, c'est l'arbre.
+    parent_de = {c.id: c.parent_id for c in collections}
+
+    def _ancetres(col_id: int) -> set[int]:
+        vus: set[int] = set()
+        courant = parent_de.get(col_id)
+        while courant is not None and courant not in vus:
+            vus.add(courant)
+            courant = parent_de.get(courant)
+        return vus
+
+    ancetres_de = {c.id: _ancetres(c.id) for c in collections}
+    descendants_de: dict[int, set[int]] = {c.id: set() for c in collections}
+    for col_id, ancs in ancetres_de.items():
+        for a in ancs:
+            descendants_de[a].add(col_id)
+    appartenance: dict[int, set[int]] = {
+        item_id: cols.union(*(ancetres_de.get(c, set()) for c in cols))
+        for item_id, cols in directes.items()
+    }
 
     miroir_id = next(
         (c.id for c in collections if c.type_collection == TypeCollection.MIROIR.value),
@@ -532,7 +530,9 @@ def _composer_cartographie_collections(
         c.id for c in collections if c.type_collection != TypeCollection.MIROIR.value
     }
 
-    # 3) Compteurs cross-collection.
+    # 3) Compteurs cross-collection. « Plusieurs libres » : l'item est dans
+    # au moins deux branches, pas seulement dans une collection et ses
+    # ancêtres.
     nb_items_uniquement_miroir = 0
     nb_items_dans_libres = 0
     nb_items_dans_plusieurs_libres = 0
@@ -540,25 +540,31 @@ def _composer_cartographie_collections(
         libres_de_cet_item = col_set & libre_ids
         if libres_de_cet_item:
             nb_items_dans_libres += 1
-            if len(libres_de_cet_item) >= 2:
+            feuilles = {
+                c for c in libres_de_cet_item if not (descendants_de[c] & col_set)
+            }
+            if len(feuilles) >= 2:
                 nb_items_dans_plusieurs_libres += 1
         elif miroir_id in col_set:
             nb_items_uniquement_miroir += 1
 
     # 4) Construction des entrées par collection.
     entrees: list[CollectionDansFonds] = []
-    for c in collections:
-        # Items de cette collection.
+    for c, profondeur in collections_avec_profondeur:
+        # Items de cette collection, sous-collections comprises.
         items_de_c = {
             item_id for item_id, col_set in appartenance.items() if c.id in col_set
         }
         # Partages : pour la miroir, items aussi dans ≥1 libre ; pour
-        # une libre, items aussi dans une AUTRE libre (la miroir ne
-        # compte pas comme « autre » sinon nb_partages = nb_items).
+        # une libre, items aussi dans une AUTRE libre hors de sa lignée
+        # (la miroir ne compte pas comme « autre », sinon nb_partages =
+        # nb_items ; ses ancêtres et descendants non plus).
         if c.id == miroir_id:
             nb_partages = sum(1 for i in items_de_c if appartenance[i] & libre_ids)
         else:
-            autres_libres = libre_ids - {c.id}
+            autres_libres = (
+                libre_ids - {c.id} - ancetres_de[c.id] - descendants_de[c.id]
+            )
             nb_partages = sum(1 for i in items_de_c if appartenance[i] & autres_libres)
         entrees.append(
             CollectionDansFonds(
@@ -568,6 +574,7 @@ def _composer_cartographie_collections(
                 nb_items=len(items_de_c),
                 nb_partages=nb_partages,
                 doi_nakala=c.doi_nakala,
+                profondeur=profondeur,
             )
         )
 

@@ -1,0 +1,58 @@
+{# Place d'une collection dans l'arbre (ORG-1) : parent et titre Nakala.
+   Importer `with context` (lit `erreurs`).
+
+   - `options` : list[OptionParent] (arbre_collections.options_parent)
+   - `parent_id` : parent actuel ou choisi (None : sous le fonds)
+   - `titre_nakala` : valeur saisie ('' : calculé)
+   - `prefixe_racine` : début du titre calculé sans parent (« Fonds / »)
+   - `titre` : titre courant de la collection, pour le titre proposé
+
+   Le titre Nakala proposé se calcule ici pour l'affichage initial ;
+   `titre_nakala_propose.js` le recalcule quand on change de parent ou de
+   titre. Chaque option porte son préfixe en `data-prefixe` (attribut
+   échappé par Jinja, jamais une chaîne JS). #}
+{% macro champs_arbre(options, parent_id, titre_nakala, prefixe_racine, titre) %}
+  {% set prefixe = namespace(valeur=prefixe_racine) %}
+  {% for o in options %}{% if o.id == parent_id %}{% set prefixe.valeur = o.prefixe_nakala %}{% endif %}{% endfor %}
+  <div class="champ-groupe">
+    <label for="champ-parent_id" class="champ-libelle">Collection parente</label>
+    <select id="champ-parent_id" name="parent_id" class="champ-texte"
+            data-titre-nakala-parent
+            {% if 'parent_id' in erreurs %}aria-invalid="true"{% endif %}>
+      <option value="" data-prefixe="{{ prefixe_racine }}"
+              {% if not parent_id %}selected{% endif %}>— Directement sous le fonds —</option>
+      {% for o in options %}
+        <option value="{{ o.id }}" data-prefixe="{{ o.prefixe_nakala }}"
+                {% if o.id == parent_id %}selected{% endif %}>
+          {{- "   " * o.profondeur }}{% if o.profondeur %}↳ {% endif %}{{ o.cote }} — {{ o.titre -}}
+        </option>
+      {% endfor %}
+    </select>
+    {% if 'parent_id' in erreurs %}
+      <p class="champ-erreur">{{ erreurs.parent_id }}</p>
+    {% else %}
+      <p class="champ-aide">
+        Les items de cette collection compteront aussi dans sa parente.
+      </p>
+    {% endif %}
+  </div>
+
+  <div class="champ-groupe">
+    <label for="champ-titre_nakala" class="champ-libelle">Titre sur Nakala</label>
+    <input id="champ-titre_nakala" type="text" name="titre_nakala"
+           value="{{ titre_nakala }}"
+           placeholder="{{ prefixe.valeur }}{{ titre }}"
+           data-titre-nakala
+           {% if 'titre_nakala' in erreurs %}aria-invalid="true"{% endif %}
+           class="champ-texte">
+    {% if 'titre_nakala' in erreurs %}
+      <p class="champ-erreur">{{ erreurs.titre_nakala }}</p>
+    {% else %}
+      <p class="champ-aide">
+        Laisser vide pour envoyer le titre proposé, calculé depuis l'arbre :
+        il suivra un renommage ou un déplacement. Rempli, ce texte est
+        envoyé tel quel.
+      </p>
+    {% endif %}
+  </div>
+{% endmacro %}

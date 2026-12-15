@@ -20,7 +20,8 @@ from typing import Literal
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
-from archives_tool.models import Item, ItemCollection, PreferencesAffichage
+from archives_tool.api.services.arbre_collections import filtre_perimetre
+from archives_tool.models import Item, PreferencesAffichage
 
 # V0.6.3 — seul `items` est câblé. Les autres vues seront ajoutées
 # avec leur propre persistance V0.7+ ; on n'élargit pas le Literal
@@ -205,9 +206,7 @@ def champs_metadonnees_disponibles(
     # `Item.metadonnees` est de type SQLAlchemy `JSON` : auto-décodé
     # en dict à la lecture (jamais de chaîne brute à parser ici).
     rows = db.execute(
-        select(Item.metadonnees)
-        .join(ItemCollection, ItemCollection.item_id == Item.id)
-        .where(ItemCollection.collection_id == collection_id)
+        select(Item.metadonnees).where(filtre_perimetre(collection_id))
     ).all()
     compteurs: dict[str, int] = {}
     for (md,) in rows:

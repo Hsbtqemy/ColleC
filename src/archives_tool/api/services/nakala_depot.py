@@ -29,6 +29,7 @@ from typing import Any
 
 from sqlalchemy import select
 
+from archives_tool.api.services.arbre_collections import titre_nakala_effectif
 from archives_tool.api.services.nakala import mettre_en_cache_depot
 from archives_tool.api.services.vocabulaires import type_coar_pour_nakala
 from archives_tool.external.nakala.client import ClientLectureNakala, ErreurNakala
@@ -410,9 +411,12 @@ def collection_vers_metas(collection: Collection) -> list[dict[str, Any]]:
 
     Les collections Nakala sont plus légères que les données (pas de
     créateur/date/type obligatoires) : titre suffit. ColleC ne modélise que
-    ces deux champs (cf. `_PROPRIETES_COLLECTION_GEREES`)."""
+    ces deux champs (cf. `_PROPRIETES_COLLECTION_GEREES`). Le titre est le
+    titre Nakala effectif (ORG-1) : `titre_nakala` s'il est rempli, sinon
+    « Fonds / Série – Sous-série » calculé depuis l'arbre ; la miroir garde
+    son titre."""
     slugs: dict[str, Any] = {
-        "nkl_title": [{"value": collection.titre or "", "lang": None}]
+        "nkl_title": [{"value": titre_nakala_effectif(collection), "lang": None}]
     }
     if collection.description:
         slugs["dcterms_description"] = [{"value": collection.description, "lang": None}]

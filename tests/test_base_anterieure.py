@@ -85,3 +85,21 @@ def test_l_application_refuse_de_demarrer(
     with pytest.raises(BaseAnterieureRefondation):
         with TestClient(app):
             pass
+
+
+def test_une_base_sans_la_derniere_migration_dit_de_la_mettre_a_jour(
+    tmp_path: Path,
+) -> None:
+    """Une base de la migration de départ, sans `titre_nakala` (ORG-1) :
+    refusée avec la commande à lancer, pas avec une erreur SQL plus loin."""
+    from archives_tool.db import BaseAMettreAJour
+
+    chemin = tmp_path / "depart.db"
+    conn = sqlite3.connect(chemin)
+    conn.execute("CREATE TABLE collection (id INTEGER PRIMARY KEY, parent_id INTEGER)")
+    conn.commit()
+    conn.close()
+    engine = creer_engine(chemin)
+    with pytest.raises(BaseAMettreAJour, match="upgrade head"):
+        engine.connect()
+    engine.dispose()

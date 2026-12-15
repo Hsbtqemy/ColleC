@@ -45,6 +45,13 @@ class CollectionResume:
     modifie_par: str | None = None
     modifie_le: datetime | None = None
     phase: str | None = None  # PhaseChantier (libelle court côté Collection)
+    # Arbre (ORG-1) : profondeur dans l'arbre affiché, nombre de
+    # sous-collections directes, items rattachés directement (None quand la
+    # page ne le calcule pas). `nb_items` compte le périmètre, sous-collections
+    # comprises.
+    profondeur: int = 0
+    nb_sous_collections: int = 0
+    nb_items_directs: int | None = None
 
     @property
     def est_miroir(self) -> bool:
@@ -74,9 +81,7 @@ class CollectionResume:
 
     @property
     def sous_collections(self) -> int:
-        # Le modèle V0.9.0 est plat (pas de Collection.parent_id) ;
-        # toujours 0. La macro accepte 0 sans rendre la mention.
-        return 0
+        return self.nb_sous_collections
 
 
 @dataclass(frozen=True)

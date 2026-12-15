@@ -218,6 +218,12 @@
              accidentel — sur miroir, retirer = enlever de la vue
              principale du fonds donc plus impactant. #}
           <td class="cellule-retirer">
+            {%- set _retirables = ctx.get('ids_retirables') %}
+            {%- if _retirables is not none and it.id not in _retirables %}
+            {#- Item d'une sous-collection (ORG-1) : il se retire depuis celle-ci. #}
+            <span class="mention-sous-collection"
+                  title="Dans une sous-collection : le retirer depuis celle-ci">↳</span>
+            {%- else %}
             <form method="post"
                   action="{{ ctx.url_retirer_template | replace('{item_id}', it.id|string) }}"
                   data-confirmer="Retirer {{ it.cote }} de cette collection ? L'item reste dans son fonds et ses autres collections."
@@ -229,6 +235,7 @@
                 &minus;
               </button>
             </form>
+            {%- endif %}
           </td>
           {%- endif %}
         </tr>

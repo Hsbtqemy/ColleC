@@ -20,6 +20,10 @@ from archives_tool.api.deps import (
     get_nom_base,
     get_utilisateur_courant,
 )
+from archives_tool.api.services.arbre_collections import (
+    options_parent,
+    prefixe_nakala_racine,
+)
 from archives_tool.api.services.collections import (
     CollectionIntrouvable,
     CollectionInvalide,
@@ -52,6 +56,7 @@ from archives_tool.api.services.fonds import (
 )
 from archives_tool.api.services.conflits import ConflitVersion
 from archives_tool.api.services.items import (
+    ids_rattaches_directement,
     lister_items_collection,
 )
 from archives_tool.api.services.preferences import charger_colonnes_actives
@@ -116,6 +121,20 @@ def _resoudre_collection_mutable(db: Session, cote: str, fonds: str | None):
     return collection
 
 
+def _contexte_arbre(db: Session, fonds_obj, collection=None) -> dict:
+    """Parents possibles et préfixe du titre Nakala calculé (ORG-1), pour
+    la section « Place dans l'arbre » des formulaires. Sans fonds connu
+    (création en mode sélecteur), la section n'est pas rendue."""
+    titre_fonds = fonds_obj.titre if fonds_obj is not None else None
+    fonds_id = fonds_obj.id if fonds_obj is not None else None
+    return {
+        "options_parent": options_parent(
+            db, fonds_id=fonds_id, titre_fonds=titre_fonds, collection=collection
+        ),
+        "prefixe_racine": prefixe_nakala_racine(titre_fonds),
+    }
+
+
 def _url_collection(cote: str, fonds: str | None) -> str:
     return f"/collection/{cote}" + (f"?fonds={fonds}" if fonds else "")
 
@@ -152,6 +171,13 @@ def page_collection_nouvelle(
             "Sinon, un sélecteur listera tous les fonds existants."
         ),
     ),
+    parent: str | None = Query(
+        None,
+        description=(
+            "Cote d'une collection du fonds imposé, présélectionnée comme "
+            "parent (lien « + Sous-collection » de la page collection)."
+        ),
+    ),
     db: Session = Depends(get_db),
     nom_base: str = Depends(get_nom_base),
     utilisateur: str = Depends(get_utilisateur_courant),
@@ -167,8 +193,17 @@ def page_collection_nouvelle(
     # Liste tous les fonds pour le sélecteur si pas de fonds pré-imposé.
     tous_fonds = lister_fonds(db) if fonds_locked is None else []
 
+    parent_id = None
+    if fonds_locked is not None and parent:
+        try:
+            parent_id = lire_collection_par_cote(
+                db, parent, fonds_id=fonds_locked.id
+            ).id
+        except CollectionIntrouvable:
+            parent_id = None
     formulaire = FormulaireCollection(
         fonds_id=fonds_locked.id if fonds_locked else None,
+        parent_id=parent_id,
     )
     return templates.TemplateResponse(
         request,
@@ -181,6 +216,7 @@ def page_collection_nouvelle(
             formulaire=formulaire,
             erreurs={},
             phases=list(PhaseChantier),
+            **_contexte_arbre(db, fonds_locked),
         ),
     )
 
@@ -240,6 +276,7 @@ def soumettre_collection_nouvelle(
                 formulaire=formulaire,
                 erreurs=e.erreurs,
                 phases=list(PhaseChantier),
+                **_contexte_arbre(db, fonds_locked),
             ),
             status_code=400,
         )
@@ -341,6 +378,11 @@ def page_collection(
         etiquettes=filtres.etiquettes,
     )
     resolu = charger_colonnes_actives(db, utilisateur, collection.id, "items")
+    # Items de la page rattachés directement : les autres viennent d'une
+    # sous-collection et ne se retirent pas d'ici (ORG-1).
+    ids_directs = ids_rattaches_directement(
+        db, collection.id, [i.id for i in listage.items]
+    )
     # HTMX swap (tri colonne, pagination) : on ne renvoie que le partial
     # du tableau, pas la page entiere. Sinon HTMX injecte la page complete
     # dans #tableau-items et tout s'imbrique.
@@ -357,6 +399,7 @@ def page_collection(
                 collection_id=collection.id,
                 fonds_query=fonds,
                 filtres=filtres,
+                ids_directs=ids_directs,
             ),
         )
     # Premier item de la collection (cote ASC) pour le bouton « Mode
@@ -387,6 +430,7 @@ def page_collection(
             consultation_url=consultation_url,
             q_surligne=q,
             phases_options=PHASES_OPTIONS,
+            ids_directs=ids_directs,
         ),
     )
 
@@ -421,6 +465,7 @@ def page_collection_modifier(
             erreurs={},
             fonds_query=fonds,
             phases=list(PhaseChantier),
+            **_contexte_arbre(db, collection.fonds, collection),
         ),
     )
 
@@ -475,6 +520,7 @@ def soumettre_collection_modifier(
                 },
                 fonds_query=fonds,
                 phases=list(PhaseChantier),
+                **_contexte_arbre(db, collection.fonds, collection),
             ),
             status_code=409,
         )
@@ -490,6 +536,7 @@ def soumettre_collection_modifier(
                 erreurs=e.erreurs,
                 fonds_query=fonds,
                 phases=list(PhaseChantier),
+                **_contexte_arbre(db, collection.fonds, collection),
             ),
             status_code=400,
         )

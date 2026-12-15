@@ -63,6 +63,9 @@ class Collection(Base, TracabiliteMixin):
     id: Mapped[int] = mapped_column(primary_key=True)
     cote: Mapped[str] = mapped_column(String(64), nullable=False)
     titre: Mapped[str] = mapped_column(String(500), nullable=False)
+    # Titre envoyé à Nakala. Vide : calculé depuis l'arbre à chaque dépôt
+    # (`arbre_collections.titre_nakala_effectif`) ; rempli : envoyé tel quel.
+    titre_nakala: Mapped[str | None] = mapped_column(String(500))
 
     description: Mapped[str | None] = mapped_column(Text)
     description_publique: Mapped[str | None] = mapped_column(Text)

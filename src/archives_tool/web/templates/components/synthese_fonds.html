@@ -101,6 +101,7 @@
           {% set _ratio = ((e.nb_items * 100 / synthese.nb_items_total) | round(1)) if synthese.nb_items_total else 0 %}
           <tr>
             <td class="carto-collection">
+              {%- for _ in range(e.profondeur) %}<span class="retrait-arbre" aria-hidden="true"></span>{% endfor %}
               <a href="/collection/{{ e.cote }}?fonds={{ fonds_cote }}" class="carto-lien">
                 <span class="cote-discrete">{{ e.cote }}</span>
                 <span>{{ e.titre | truncate(50) }}</span>

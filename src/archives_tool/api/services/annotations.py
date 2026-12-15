@@ -18,6 +18,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
+from archives_tool.api.services.arbre_collections import filtre_perimetre
 from archives_tool.api.services._erreurs import (
     EntiteIntrouvable,
     FormulaireInvalide,
@@ -312,14 +313,13 @@ def lister_annotations_collection(
     """Toutes les annotations de tous les items d'une collection.
     Granularité par collection (= un seul AnnotationCollection JSON)
     pour les corpus moyennement riches. Tri stable (fichier, cree_le)."""
-    from archives_tool.models import Fichier, Item, ItemCollection
+    from archives_tool.models import Fichier, Item
 
     rows = db.scalars(
         select(AnnotationRegion)
         .join(Fichier, Fichier.id == AnnotationRegion.fichier_id)
         .join(Item, Item.id == Fichier.item_id)
-        .join(ItemCollection, ItemCollection.item_id == Item.id)
-        .where(ItemCollection.collection_id == collection_id)
+        .where(filtre_perimetre(collection_id))
         .order_by(AnnotationRegion.fichier_id, AnnotationRegion.cree_le)
     ).all()
     return tuple(rows)

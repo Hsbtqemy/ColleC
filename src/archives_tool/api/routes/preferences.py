@@ -19,7 +19,10 @@ from sqlalchemy.orm import Session
 
 from archives_tool.api.deps import get_db, get_utilisateur_courant
 from archives_tool.api.services import preferences as svc
-from archives_tool.api.services.items import lister_items_collection
+from archives_tool.api.services.items import (
+    ids_rattaches_directement,
+    lister_items_collection,
+)
 from archives_tool.api.templating import templates
 from archives_tool.models import Collection
 
@@ -86,6 +89,9 @@ def _re_render_tableau(
             "cote": col.cote,
             "colonnes_actives": resolu.actives,
             "collection_id": col.id,
+            "ids_directs": ids_rattaches_directement(
+                db, col.id, [i.id for i in listage.items]
+            ),
         },
     )
     response.headers["HX-Trigger"] = "panneau-colonnes-ferme"

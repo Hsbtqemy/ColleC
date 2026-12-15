@@ -14,7 +14,7 @@ from pathlib import Path
 import pytest
 from alembic import command
 from alembic.config import Config
-from sqlalchemy import Engine, inspect, text
+from sqlalchemy import Engine, create_engine, inspect, text
 
 from archives_tool.db import creer_engine
 
@@ -224,9 +224,46 @@ def test_migration_cree_les_objets_fts(engine_alembic: Engine, engine) -> None:
     assert fts == _objets_fts(engine)
 
 
-def test_une_seule_migration_de_depart() -> None:
-    versions = sorted(p.name for p in (RACINE / "alembic" / "versions").glob("*.py"))
-    assert versions == ["depart_ref4_schema_de_depart.py"]
+def test_la_chaine_part_de_la_migration_de_depart() -> None:
+    """Une seule racine (`depart_ref4`), puis une chaîne linéaire : chaque
+    migration suivante en révise exactement une, sans branche."""
+    from alembic.script import ScriptDirectory
+
+    script = ScriptDirectory.from_config(_config_alembic(Path("inutile.db")))
+    assert script.get_bases() == ["depart_ref4"]
+    assert len(script.get_heads()) == 1
+    for rev in script.walk_revisions():
+        if rev.revision != "depart_ref4":
+            assert isinstance(rev.down_revision, str)
+
+
+def test_titre_nakala_monte_et_descend_sans_perdre_le_fts(tmp_path: Path) -> None:
+    """ORG-1 : `collection.titre_nakala` s'ajoute et se retire par ALTER
+    TABLE direct ; les triggers FTS de `collection` restent en place."""
+    db_path = tmp_path / "titre.db"
+    cfg = _config_alembic(db_path)
+
+    # Moteur nu : `creer_engine` refuserait la base en retard d'une migration.
+    def etat() -> tuple[set[str], set[tuple[str, str]]]:
+        engine = create_engine(f"sqlite:///{db_path.as_posix()}")
+        cols = {c["name"] for c in inspect(engine).get_columns("collection")}
+        fts = _objets_fts(engine)
+        engine.dispose()
+        return cols, fts
+
+    command.upgrade(cfg, "depart_ref4")
+    cols, fts_depart = etat()
+    assert "titre_nakala" not in cols
+
+    command.upgrade(cfg, "org1_titre_nakala")
+    cols, fts = etat()
+    assert "titre_nakala" in cols
+    assert fts == fts_depart
+
+    command.downgrade(cfg, "depart_ref4")
+    cols, fts = etat()
+    assert "titre_nakala" not in cols
+    assert fts == fts_depart
 
 
 def test_migration_head_base_head(tmp_path: Path) -> None:

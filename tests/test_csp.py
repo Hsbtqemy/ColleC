@@ -8,12 +8,28 @@ navigateur est rejoué par tests/e2e/test_e2e_regles.py.
 
 from __future__ import annotations
 
+from pathlib import Path
+
+import pytest
 from fastapi.testclient import TestClient
 
 from archives_tool.api.main import app
 from archives_tool.api.middleware import EN_TETE_REQUETE, POLITIQUE_CSP
+from archives_tool.db import creer_engine
+from archives_tool.models import Base
 
 EN_TETE = "content-security-policy"
+
+
+@pytest.fixture(autouse=True)
+def base_vide(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Une base neuve : les pages ne doivent pas dépendre de la base du
+    poste (`data/archives.db`)."""
+    chemin = tmp_path / "csp.db"
+    engine = creer_engine(chemin)
+    Base.metadata.create_all(engine)
+    engine.dispose()
+    monkeypatch.setenv("ARCHIVES_DB", str(chemin))
 
 
 def test_politique_sans_rien_en_ligne() -> None:

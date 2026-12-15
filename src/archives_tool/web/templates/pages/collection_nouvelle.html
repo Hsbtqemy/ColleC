@@ -7,9 +7,12 @@
    - `formulaire` (FormulaireCollection) — pré-rempli en cas d'erreur.
    - `erreurs` (dict champ→message).
    - `phases` (list[PhaseChantier]).
+   - `options_parent`, `prefixe_racine` : place dans l'arbre (ORG-1),
+     seulement quand le fonds est imposé (les parents dépendent du fonds).
 #}
 {% extends "base.html" %}
 {% from "components/_champ_form.html" import champ, textarea, selecteur with context %}
+{% from "components/_champs_arbre.html" import champs_arbre with context %}
 
 {% block title %}Nouvelle collection libre — archives-tool{% endblock %}
 
@@ -111,6 +114,16 @@
     {{ champ('titre', 'Titre', formulaire.titre, obligatoire=true) }}
   </section>
 
+  {% if fonds_locked %}
+  <section class="formulaire-section">
+    <h2 class="surtitre">
+      Place dans l'arbre
+    </h2>
+    {{ champs_arbre(options_parent, formulaire.parent_id, formulaire.titre_nakala,
+                    prefixe_racine, formulaire.titre) }}
+  </section>
+  {% endif %}
+
   <section class="formulaire-section">
     <h2 class="surtitre">
       Description
@@ -155,4 +168,10 @@
   </div>
 </form>
 {% endif %}
+{% endblock %}
+
+{% block scripts %}
+  {% if fonds_locked %}
+    <script src="{{ static_url('js/titre_nakala_propose.js') }}"></script>
+  {% endif %}
 {% endblock %}

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from logging.config import fileConfig
+from pathlib import Path
 
 from alembic import context
 from sqlalchemy import engine_from_config, pool
@@ -24,6 +25,13 @@ if config.config_file_name is not None:
 
 target_metadata = Base.metadata
 
+# Autre base que celle d'`alembic.ini` : `uv run alembic -x db=chemin upgrade
+# head`. Option explicite plutôt qu'`ARCHIVES_DB` : une variable restée posée
+# dans le shell ne doit pas diriger les migrations des tests vers une vraie base.
+_cible = context.get_x_argument(as_dictionary=True).get("db")
+if _cible:
+    config.set_main_option("sqlalchemy.url", f"sqlite:///{Path(_cible).as_posix()}")
+
 
 def run_migrations_offline() -> None:
     url = config.get_main_option("sqlalchemy.url")
@@ -44,7 +52,8 @@ def run_migrations_online() -> None:
         prefix="sqlalchemy.",
         poolclass=pool.NullPool,
     )
-    configurer_sqlite(connectable)
+    # Alembic met la base à jour : un retard de migration est attendu ici.
+    configurer_sqlite(connectable, pour_migration=True)
 
     with connectable.connect() as connection:
         context.configure(

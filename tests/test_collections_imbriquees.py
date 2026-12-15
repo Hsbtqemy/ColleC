@@ -158,7 +158,7 @@ def test_une_collection_dans_un_arbre_ne_change_pas_de_fonds(
 def test_modifier_une_collection_garde_son_parent(
     session: Session, presse: Fonds
 ) -> None:
-    """Le formulaire ne porte pas le parent : l'enregistrer ne l'efface pas."""
+    """Le formulaire porte le parent : l'enregistrer tel quel ne l'efface pas."""
     revue = _libre(session, "PF", presse)
     serie = _libre(session, "PF-1974", presse)
     definir_parent(session, serie.id, revue.id)

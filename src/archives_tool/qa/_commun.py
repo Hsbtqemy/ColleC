@@ -14,7 +14,8 @@ from typing import Any, Literal
 
 from sqlalchemy import select
 
-from archives_tool.models import Item, ItemCollection
+from archives_tool.api.services.arbre_collections import items_du_perimetre
+from archives_tool.models import Item
 
 
 class Severite(enum.StrEnum):
@@ -160,13 +161,7 @@ def restreindre_aux_items(stmt, perimetre: PerimetreControle):
     if perimetre.fonds_id is not None:
         return stmt.where(Item.fonds_id == perimetre.fonds_id)
     if perimetre.collection_id is not None:
-        return stmt.where(
-            Item.id.in_(
-                select(ItemCollection.item_id).where(
-                    ItemCollection.collection_id == perimetre.collection_id
-                )
-            )
-        )
+        return stmt.where(Item.id.in_(items_du_perimetre(perimetre.collection_id)))
     return stmt
 
 
@@ -185,10 +180,6 @@ def restreindre_aux_fichiers(stmt, perimetre: PerimetreControle):
         )
     if perimetre.collection_id is not None:
         return stmt.where(
-            Fichier.item_id.in_(
-                select(ItemCollection.item_id).where(
-                    ItemCollection.collection_id == perimetre.collection_id
-                )
-            )
+            Fichier.item_id.in_(items_du_perimetre(perimetre.collection_id))
         )
     return stmt

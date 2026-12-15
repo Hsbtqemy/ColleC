@@ -75,7 +75,7 @@ from archives_tool.api.routes import (
     vocabulaires,
 )
 from archives_tool.db import (
-    BaseAnterieureRefondation,
+    SchemaIncompatible,
     assurer_tables_fts,
     creer_engine,
 )
@@ -101,9 +101,9 @@ async def _lifespan(app: FastAPI):
             engine = creer_engine(chemin)
             assurer_tables_fts(engine)
             engine.dispose()
-    except BaseAnterieureRefondation:
-        # Base d'avant REF-4 : on refuse de démarrer, le message dit quoi
-        # faire (archives_tool.db.verifier_schema).
+    except SchemaIncompatible:
+        # Base d'avant REF-4 ou pas à jour : on refuse de démarrer, le
+        # message dit quoi faire (archives_tool.db.verifier_schema).
         raise
     except Exception:
         # Pas d'exception au startup — on dégrade gracieusement.

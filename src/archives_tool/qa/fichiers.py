@@ -14,11 +14,12 @@ from pathlib import Path
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from archives_tool.api.services.arbre_collections import items_du_perimetre
 from archives_tool.files.paths import (
     chemin_existe_nfc_ou_nfd,
     valider_chemin_relatif,
 )
-from archives_tool.models import EtatFichier, Fichier, Item, ItemCollection
+from archives_tool.models import EtatFichier, Fichier, Item
 from archives_tool.qa._commun import (
     Exemple,
     PerimetreControle,
@@ -105,11 +106,7 @@ def controler_file_item_vide(
         items_stmt = items_stmt.where(Item.fonds_id == perimetre.fonds_id)
     elif perimetre.collection_id is not None:
         items_stmt = items_stmt.where(
-            Item.id.in_(
-                select(ItemCollection.item_id).where(
-                    ItemCollection.collection_id == perimetre.collection_id
-                )
-            )
+            Item.id.in_(items_du_perimetre(perimetre.collection_id))
         )
     items = db.execute(items_stmt.order_by(Item.cote)).all()
 

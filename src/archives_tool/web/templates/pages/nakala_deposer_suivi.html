@@ -12,12 +12,12 @@
 
 {% block content %}
 <div class="mb-4">
-  <a href="/fonds/{{ etat.fonds_cote }}" class="text-sm" style="color:#2563eb;">← Fonds {{ etat.fonds_cote }}</a>
+  <a href="/fonds/{{ etat.fonds_cote }}" class="text-sm lien-retour">← Fonds {{ etat.fonds_cote }}</a>
 </div>
 
-<h1 class="text-xl font-medium mb-1" style="color:#1f1f1f;">Dépôt en cours sur Nakala</h1>
+<h1 class="titre-etape mb-1">Dépôt en cours sur Nakala</h1>
 <p class="text-sm text-gray-500 mb-4">
-  Collection <strong>{{ etat.collection_cote }}</strong> — job <code style="font-family:monospace;">{{ job_id[:8] }}</code>.
+  Collection <strong>{{ etat.collection_cote }}</strong> — job <code>{{ job_id[:8] }}</code>.
 </p>
 
 {# Le partial possède le wrapper #statut-job avec hx-get/hx-trigger.

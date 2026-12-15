@@ -3,19 +3,18 @@
 
 {% block content %}
 <div class="mb-4">
-  <a href="/item/{{ cote }}?fonds={{ fonds }}" class="text-sm" style="color:#2563eb;">← Item {{ cote }}</a>
+  <a href="/item/{{ cote }}?fonds={{ fonds }}" class="text-sm lien-retour">← Item {{ cote }}</a>
 </div>
 
-<h1 class="text-xl font-medium mb-1" style="color:#1f1f1f;">Pousser les métadonnées vers Nakala</h1>
+<h1 class="titre-etape mb-1">Pousser les métadonnées vers Nakala</h1>
 <p class="text-sm text-gray-500 mb-4">
   Item <strong>{{ rapport.cote }}</strong>
-  (<code style="font-family:monospace;">{{ rapport.doi }}</code>).
+  (<code>{{ rapport.doi }}</code>).
   <span class="text-gray-400">Aucune écriture pour l'instant.</span>
 </p>
 
 {% if rapport.derive %}
-<div role="alert" style="background:#fffbeb;border:1px solid #fde68a;border-radius:6px;
-     padding:10px 14px;margin-bottom:16px;font-size:13px;color:#92400e;">
+<div role="alert" class="message message-avert">
   ⚠ Le dépôt distant a changé depuis le dernier rapatriement (dérive) —
   vérifiez le diff avant d'écraser.
 </div>
@@ -24,19 +23,19 @@
 {% if not rapport.diffs %}
 <p class="text-sm text-gray-500">Aucun changement à pousser (le local correspond à Nakala).</p>
 {% else %}
-<div style="border:1px solid rgba(0,0,0,0.10);border-radius:8px;padding:4px 0;margin-bottom:16px;">
-  <table style="width:100%;font-size:13px;border-collapse:collapse;">
-    <thead><tr style="text-align:left;color:#6b7280;">
-      <th style="padding:6px 14px;">Champ</th>
-      <th style="padding:6px 14px;">Nakala (avant)</th>
-      <th style="padding:6px 14px;">Local (après)</th>
+<div class="cadre cadre-tableau">
+  <table class="tableau-liste">
+    <thead><tr>
+      <th>Champ</th>
+      <th>Nakala (avant)</th>
+      <th>Local (après)</th>
     </tr></thead>
     <tbody>
     {% for d in rapport.diffs %}
-      <tr style="border-top:1px solid rgba(0,0,0,0.06);">
-        <td style="padding:6px 14px;font-family:monospace;">{{ d.property_uri.split('#')[-1].split('/')[-1] }}</td>
-        <td style="padding:6px 14px;color:#991b1b;">{{ d.avant | join(' | ') or '∅' }}</td>
-        <td style="padding:6px 14px;color:#065f46;">{{ d.apres | join(' | ') or '∅' }}</td>
+      <tr>
+        <td class="font-mono">{{ d.property_uri.split('#')[-1].split('/')[-1] }}</td>
+        <td class="valeur-avant">{{ d.avant | join(' | ') or '∅' }}</td>
+        <td class="valeur-apres">{{ d.apres | join(' | ') or '∅' }}</td>
       </tr>
     {% endfor %}
     </tbody>
@@ -47,17 +46,15 @@
 <form method="post" action="/nakala/pousser" data-envoi-unique>
   <input type="hidden" name="cote" value="{{ cote }}">
   <input type="hidden" name="fonds" value="{{ fonds }}">
-  <button type="submit"
-          style="padding:8px 18px;font-size:13px;border-radius:5px;border:0;
-                 background:#065f46;color:white;cursor:pointer;">
+  <button type="submit" class="bouton bouton-valider">
     Pousser {{ rapport.diffs|length }} champ(s) vers Nakala
   </button>
-  <span data-envoi-indicateur hidden class="text-sm text-gray-500" style="margin-left:10px;">
+  <span data-envoi-indicateur hidden class="indicateur-envoi">
     Envoi en cours…
   </span>
 </form>
 {% else %}
-<p class="text-sm" style="color:#92400e;">Push désactivé (mode lecture seule).</p>
+<p class="texte-avert">Push désactivé (mode lecture seule).</p>
 {% endif %}
 {% endif %}
 {% endblock %}

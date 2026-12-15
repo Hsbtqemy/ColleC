@@ -4514,6 +4514,344 @@ span.fonds-bascule[data-rattache="true"] {
   color: var(--state-ok);
 }
 
+/* --- Nakala : page d'accueil et aperçus avant écriture ---
+   .carte-action : bloc d'une action (exporter, rapatrier, rafraîchir).
+   .compteur : chiffre clé d'un aperçu ; data-ton sur la valeur.
+   .details-liste : liste repliable d'items ; data-ton sur summary et ul. */
+
+.carte-action {
+  margin-bottom: var(--espace-16);
+  padding: var(--espace-16) var(--espace-20);
+  border: 1px solid var(--trait);
+  border-radius: var(--arrondi-grand);
+}
+
+.carte-action-titre {
+  margin-bottom: var(--espace-4);
+  font-size: var(--texte-lecture);
+  font-weight: 500;
+}
+
+.formulaire-pile {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-12);
+}
+
+.groupe-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--espace-4) var(--espace-12);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.lien-retour {
+  color: var(--lien);
+}
+
+.titre-etape {
+  font-size: var(--texte-sous-titre);
+  font-weight: 500;
+  line-height: var(--interligne-titre);
+}
+
+.titre-etape[data-ton="erreur"] {
+  color: var(--erreur-texte);
+}
+
+.compteur {
+  min-width: 128px;
+  padding: var(--espace-12) var(--espace-16);
+  border: 1px solid var(--trait);
+  border-radius: var(--arrondi-grand);
+}
+
+.compteur-valeur {
+  font-size: var(--texte-titre);
+  font-weight: 500;
+  line-height: var(--interligne-titre);
+  color: var(--gris-800);
+}
+
+.compteur-valeur[data-ton="succes"] {
+  color: var(--succes-texte);
+}
+
+.compteur-valeur[data-ton="avert"] {
+  color: var(--avert-texte);
+}
+
+.compteur-valeur[data-ton="erreur"] {
+  color: var(--erreur-texte);
+}
+
+.compteur-valeur[data-ton="info"] {
+  color: var(--info-texte);
+}
+
+.compteur-valeur[data-ton="vide"] {
+  color: var(--gris-400);
+}
+
+.details-liste {
+  font-size: var(--texte-courant);
+}
+
+.details-liste > summary {
+  color: var(--gris-700);
+  cursor: pointer;
+}
+
+.details-liste > summary[data-ton="succes"] {
+  color: var(--succes-texte);
+}
+
+.details-liste > summary[data-ton="avert"] {
+  color: var(--avert-texte);
+}
+
+.details-liste > summary[data-ton="erreur"] {
+  color: var(--erreur-texte);
+}
+
+.details-liste > ul {
+  margin: var(--espace-8) 0 0 var(--espace-16);
+  color: var(--gris-700);
+}
+
+.details-liste > ul[data-ton="erreur"] {
+  color: var(--rouge-900);
+}
+
+.details-liste > ul[data-ton="avert"] {
+  color: var(--avert-texte);
+}
+
+.details-liste > ul[data-ton="attenue"] {
+  color: var(--gris-500);
+}
+
+/* Confirmation d'une écriture non destructive (déposer, pousser). */
+.bouton-valider {
+  color: var(--blanc);
+  background: var(--succes-texte);
+  border-color: var(--succes-texte);
+}
+
+.bouton-valider:not([aria-disabled="true"]):hover {
+  background: #064e3b;
+}
+
+.indicateur-envoi {
+  margin-left: var(--espace-12);
+  font-size: var(--texte-courant);
+  color: var(--gris-500);
+}
+
+.texte-avert {
+  font-size: var(--texte-courant);
+  color: var(--avert-texte);
+}
+
+.texte-info {
+  color: var(--info-texte);
+}
+
+.texte-succes {
+  color: var(--succes-texte);
+}
+
+.texte-erreur {
+  color: var(--erreur-texte);
+}
+
+.cadre {
+  margin-bottom: var(--espace-16);
+  padding: var(--espace-12) var(--espace-16);
+  border: 1px solid var(--trait);
+  border-radius: var(--arrondi-grand);
+}
+
+.cadre-tableau {
+  padding: var(--espace-4) 0;
+}
+
+.cadre > .tableau-liste tbody tr:last-child {
+  border-bottom: 0;
+}
+
+.liste-items {
+  margin-left: var(--espace-4);
+  font-size: var(--texte-courant);
+  color: var(--gris-700);
+}
+
+.liste-items > li {
+  margin-bottom: var(--espace-2);
+}
+
+/* Diff avant / après d'un champ. */
+.valeur-avant {
+  color: var(--erreur-texte);
+}
+
+.valeur-apres {
+  color: var(--succes-texte);
+}
+
+/* Commande à recopier, dans un message. */
+.commande {
+  margin-top: var(--espace-8);
+  padding: var(--espace-6) var(--espace-12);
+  font-size: var(--texte-secondaire);
+  color: var(--rouge-900);
+  background: var(--blanc);
+  border-radius: var(--arrondi);
+}
+
+/* Barre de progression d'une tâche de fond ; la largeur est calculée. */
+.progression {
+  height: 16px;
+  margin-bottom: var(--espace-12);
+  overflow: hidden;
+  background: var(--gris-200);
+  border-radius: var(--arrondi-grand);
+}
+
+.progression-remplissage {
+  height: 100%;
+  background: var(--info-texte);
+  transition: width 0.3s;
+}
+
+.progression-remplissage[data-statut="termine"] {
+  background: var(--succes-texte);
+}
+
+.progression-remplissage[data-statut="echec"] {
+  background: var(--erreur-texte);
+}
+
+/* --- Citation Nakala d'un item --- */
+
+.citation {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--espace-8);
+}
+
+.citation-texte {
+  flex: 1;
+  padding-left: var(--espace-12);
+  font-size: var(--texte-secondaire);
+  line-height: var(--interligne-lecture);
+  color: var(--gris-700);
+  border-left: 3px solid var(--gris-300);
+}
+
+.citation > .bouton {
+  flex-shrink: 0;
+}
+
+.citation-erreur {
+  font-size: var(--texte-secondaire);
+  font-style: italic;
+  color: var(--ambre-700);
+}
+
+/* --- Synchronisation des fichiers item ↔ Nakala --- */
+
+.point-statut {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-right: var(--espace-6);
+  background: var(--state-neutral);
+  border-radius: var(--arrondi-pastille);
+}
+
+.point-statut[data-ton="info"] {
+  background: var(--state-info);
+}
+
+.point-statut[data-ton="avert"] {
+  background: var(--state-warn);
+}
+
+.point-statut[data-ton="erreur"] {
+  background: var(--state-err);
+}
+
+.point-statut[data-ton="succes"] {
+  background: var(--state-ok);
+}
+
+.synchro-ligne {
+  padding: var(--espace-4) 0;
+  font-size: var(--texte-secondaire);
+  color: var(--gris-700);
+}
+
+.synchro-alerte {
+  color: var(--state-warn);
+}
+
+.synchro-compte {
+  font-variant-numeric: tabular-nums;
+  color: var(--gris-500);
+}
+
+.synchro-fichiers {
+  margin-left: var(--espace-12);
+  font-size: var(--texte-mini);
+  line-height: var(--interligne);
+  color: var(--gris-400);
+}
+
+.synchro-statut {
+  margin-bottom: var(--espace-8);
+  font-size: var(--texte-mini);
+  color: var(--gris-500);
+}
+
+.synchro-publie {
+  font-weight: 500;
+  color: var(--erreur-texte);
+}
+
+.synchro-ok {
+  display: flex;
+  align-items: center;
+  gap: var(--espace-6);
+  font-size: var(--texte-secondaire);
+  color: var(--succes-texte);
+}
+
+.synchro-ok > .point-statut {
+  margin-right: 0;
+}
+
+.synchro-reste {
+  margin-top: var(--espace-6);
+  font-size: var(--texte-mini);
+  font-variant-numeric: tabular-nums;
+  color: var(--gris-400);
+}
+
+.synchro-note {
+  margin-top: var(--espace-12);
+  padding-top: var(--espace-8);
+  font-size: var(--texte-mini);
+  color: var(--gris-400);
+  border-top: 1px solid var(--trait-leger);
+}
+
+.synchro-commande {
+  font-family: var(--police-mono);
+}
+
 /* ========================================================================
    États
 

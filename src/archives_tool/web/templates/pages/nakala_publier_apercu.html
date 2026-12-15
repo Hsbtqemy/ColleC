@@ -3,17 +3,16 @@
 
 {% block content %}
 <div class="mb-4">
-  <a href="/item/{{ cote }}?fonds={{ fonds }}" class="text-sm" style="color:#2563eb;">← Item {{ cote }}</a>
+  <a href="/item/{{ cote }}?fonds={{ fonds }}" class="text-sm lien-retour">← Item {{ cote }}</a>
 </div>
 
-<h1 class="text-xl font-medium mb-1" style="color:#991b1b;">Publier le dépôt sur Nakala</h1>
+<h1 class="titre-etape mb-1" data-ton="erreur">Publier le dépôt sur Nakala</h1>
 <p class="text-sm text-gray-500 mb-4">
   Item <strong>{{ cote }}</strong>
-  (<code style="font-family:monospace;">{{ doi }}</code>).
+  (<code>{{ doi }}</code>).
 </p>
 
-<div role="alert" style="background:#fef2f2;border:1px solid #fecaca;border-radius:6px;
-     padding:14px 16px;margin-bottom:18px;font-size:13px;color:#7f1d1d;">
+<div role="alert" class="message message-erreur">
   <strong>Action irréversible.</strong> Publier mint un DOI DataCite définitif :
   le dépôt ne pourra plus être dépublié ni supprimé (seules les métadonnées
   resteront éditables). Assurez-vous que les métadonnées sont prêtes
@@ -24,17 +23,15 @@
 <form method="post" action="/nakala/publier" data-envoi-unique>
   <input type="hidden" name="cote" value="{{ cote }}">
   <input type="hidden" name="fonds" value="{{ fonds }}">
-  <button type="submit"
-          style="padding:8px 18px;font-size:13px;border-radius:5px;border:0;
-                 background:#991b1b;color:white;cursor:pointer;">
+  <button type="submit" class="bouton bouton-destructif">
     Publier définitivement (irréversible)
   </button>
-  <span data-envoi-indicateur hidden class="text-sm text-gray-500" style="margin-left:10px;">
+  <span data-envoi-indicateur hidden class="indicateur-envoi">
     Publication en cours…
   </span>
 </form>
 {% else %}
-<p class="text-sm" style="color:#92400e;">Publication désactivée (mode lecture seule).</p>
+<p class="texte-avert">Publication désactivée (mode lecture seule).</p>
 {% endif %}
 {% endblock %}
 

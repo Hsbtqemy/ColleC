@@ -439,3 +439,26 @@ lancer / suivi / statut), pages `nakala_deposer_collection_apercu.html`
 Les valeurs contrôlées (types COAR, langues) sont stockées en table
 dédiée avec URI + label, pas en dur dans le code.
 
+
+## Politique de sécurité du contenu (REF-5)
+
+**Décision** (2026-12-15, avec Hugo, fin de REF-5) : l'application pose
+elle-même une CSP stricte sur ses pages HTML, en local comme hébergée :
+`script-src 'self' 'wasm-unsafe-eval'`, `style-src 'self'`, sans
+`'unsafe-inline'` (`middleware_csp`, `POLITIQUE_CSP` dans
+`api/middleware.py`). Elle ne compte pas sur le proxy d'hébergement pour
+la poser.
+
+Conséquences pour qui écrit l'interface : aucun script, gestionnaire
+`on…=`, attribut `style`, bloc `<style>` ni lien `javascript:` dans un
+gabarit ou dans du HTML produit en Python. Une valeur calculée passe par
+l'attribut `width`/`height` d'un `<svg>` ou, dans un script, par le CSSOM ;
+une couleur d'une liste fermée, par une règle de la feuille. Le détail et
+ce qui a été vérifié avant de décider : `composants-ui.md` § Feuille de
+style. Les tests : `tests/test_csp.py`, `tests/test_styles_en_ligne.py`,
+`tests/e2e/test_e2e_regles.py`.
+
+**Conditions de remise en cause** : une bibliothèque indispensable qui
+exige du style ou du script en ligne (on lui donnerait alors un `nonce`
+plutôt que de rouvrir `'unsafe-inline'`) ; une ressource servie par un
+autre hôte que Nakala, à ajouter nommément à la politique.

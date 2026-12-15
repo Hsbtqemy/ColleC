@@ -67,9 +67,13 @@ de pages s'ajouteront au fil de la conversion.
 
 **Règles** :
 
-- Pas de `style=` dans un gabarit, sauf pour une valeur calculée (largeur
-  d'une barre, position). Un test compte les attributs `style=` et échoue
-  si le compte remonte ; chaque lot de conversion abaisse le plafond.
+- Aucun `style=` dans un gabarit ni dans le HTML produit en Python : les
+  pages tiennent sous la CSP de l'application (`style-src 'self'`). Une
+  valeur calculée (largeur d'une barre) est l'attribut `width` ou `height`
+  d'un `<svg>`, attribut de présentation que la CSP ne bloque pas ; une
+  couleur prise dans une liste fermée (palette des étiquettes) est une
+  règle de la feuille choisie par un attribut `data-*`. Un test refuse tout
+  `style=`, bloc `<style>` ou lien `javascript:`.
 - Un script ne pose en `.style.` qu'une valeur calculée (taille d'une page
   PDF) ; le reste passe par une classe, un attribut `data-*` ou `hidden`.
   Le même test plafonne ces écritures et refuse `cssText` et l'attribut
@@ -179,15 +183,31 @@ classes du gabarit « Aucun aperçu disponible » ; le bouton de la zone de
 suppression prend son aspect inactif de `:disabled` ; la zone de texte du
 repli de `copier.js` est `.copie-tampon`. La règle `.btn` est retirée.
 
-**Question ouverte** : une valeur calculée en `style=` exige encore
-`style-src 'unsafe-inline'` sous CSP. La lever demandera de poser ces
-valeurs autrement (crans de classes, `<meter>`, ou JavaScript) ; à
-trancher en fin de chantier, quand il ne restera qu'elles. Piste : une
-écriture par le CSSOM (`element.style.width = …`, `setProperty`) n'est
-pas soumise à `style-src`, contrairement à l'attribut `style` ; les huit
-valeurs des gabarits pourraient passer en `data-*` lues par un script. À
-vérifier avant d'en décider : les styles qu'écrivent PDF.js et
-OpenSeadragon.
+**CSP (2026-12-15).** Décision avec Hugo : lever `'unsafe-inline'` des
+styles, et l'application pose elle-même l'en-tête (`middleware_csp`,
+`POLITIQUE_CSP` dans `api/middleware.py`) sur ses pages HTML. Ce qui a
+été établi dans Chromium avant de décider :
+
+- sous `style-src 'self'`, seuls les huit `style=` restants des gabarits
+  étaient bloqués ; PDF.js, OpenSeadragon, Annotorious et HTMX passent, de
+  même que les tailles qu'écrit `visionneuse_pdf.js` par le CSSOM
+  (`element.style.width = …`), que `style-src` ne bloque pas ;
+- une barre dont le `style=` est bloqué ne disparaît pas : elle s'affiche
+  **pleine**. Lever `'unsafe-inline'` sans convertir aurait montré de
+  fausses jauges à 100 % ;
+- l'attribut `width="42%"` d'un `<svg>` placé dans le HTML vaut la
+  propriété CSS `width` : remplacer `<div class="…" style="width:N%">` par
+  `<svg class="…" width="N%" height="100%">` garde les classes, la mise en
+  page flex, les espaces entre segments et les rayures animées, sans
+  JavaScript. Un tel `<svg>` compte pour 300 px dans le calcul des
+  colonnes d'un tableau : `contain: inline-size` sur le conteneur de la
+  barre ramène sa contribution à zéro.
+
+Les autres voies écartées : passer les valeurs en `data-*` appliquées par
+un script (barres vides sans JavaScript, saut au chargement) ; garder
+`'unsafe-inline'` (perte de la défense en profondeur que vise la
+refondation § 5). Les pages `/docs` et `/redoc` de FastAPI, faites d'un
+script en ligne et d'un CDN, restent hors politique.
 
 ## Composants par catégorie
 

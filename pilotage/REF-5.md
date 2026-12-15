@@ -1,6 +1,6 @@
 ---
 chantier: REF-5
-statut: à venir
+statut: livré
 ---
 
 # REF-5 — CSS simple à la place de Tailwind
@@ -9,7 +9,13 @@ statut: à venir
 gabarits (mesure du 2026-12-10) ; `output.css` 29 Ko ; les variables CSS existent déjà
 dans `input.css` (lot B-hyg-1).
 
-**Arrêté sur** — styles des scripts faits (`9481555`, 15 décembre) : 10
+**Arrêté sur** — CSP tranchée et posée (`73bcf31`, 15 décembre) : l'application
+envoie elle-même une CSP sans `'unsafe-inline'` ; les 8 derniers `style=` sont
+devenus des `<svg>` à attribut `width`/`height` (barres) et des règles par
+`data-couleur` (étiquettes) ; le HTML produit en Python (page 423, liens des
+citations) n'a plus rien en ligne. Cliquet des `style=` à 0. Décision dans
+`composants-ui.md` § Feuille de style et `decisions.md`.
+Styles des scripts (`9481555`) : 10
 écritures `.style.` restent, toutes calculées (`visionneuse_pdf.js`), sous un
 cliquet étendu aux scripts ; la règle `.btn` inemployée est retirée (`052bc8a`).
 Lot 5 (`6846789`, `d60cec1`, `1bfd137`, `9366b90`, 15
@@ -22,8 +28,8 @@ affichés malgré `hidden`. Lot 4 (`e5b9c0b`, `cd46b9c`, `908805f`) : fiche item
 visionneuse de catalogage, formulaires d'édition. Lot 3 (`ac564a1`, `cea8346`,
 `e45f8d4`) : pages de lecture. Lot 2 (`8a3576f`) : échelle harmonisée et page de
 lecture d'un item. Lot 1 (`4ed245f`) : `collec.css` remplace Tailwind.
-Suite : la question CSP des valeurs calculées (`composants-ui.md`, question
-ouverte, avec la piste du CSSOM).
+Suite : rien dans REF-5. Une `frame-ancestors` (anti-clickjacking) n'a pas été
+ajoutée à la politique : à décider avec l'hébergement (REF-6).
 
 ## Reste
 
@@ -37,11 +43,14 @@ ouverte, avec la piste du CSSOM).
   remonte
 - [x] Les styles en ligne restants des gabarits ne portent que des valeurs calculées
   (largeurs et hauteurs de barres) ou la couleur d'une étiquette choisie par
-  l'utilisateur : 8 `style=`, cliquet à 8
+  l'utilisateur : 8 `style=`, cliquet à 8 (puis 0 avec la CSP)
 - [x] Les scripts n'écrivent plus de style que pour des valeurs calculées : aucun
   `.style.` de `static/js/` ne pose une couleur, une marge ou un `display`
-- [ ] La question CSP est tranchée : `composants-ui.md` dit si l'on garde
+- [x] La question CSP est tranchée : `composants-ui.md` dit si l'on garde
   `style-src 'unsafe-inline'` ou comment les valeurs calculées s'en passent
+- [x] L'application pose une CSP sans `'unsafe-inline'` : `tests/test_csp.py`, et
+  `tests/e2e/test_e2e_regles.py` charge 16 pages sous la politique de l'application
+  sans violation
 
 ## Contexte
 

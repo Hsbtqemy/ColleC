@@ -28,7 +28,7 @@
 
 <form method="post"
       action="/item/{{ item.cote }}/modifier?fonds={{ fonds.cote }}"
-      style="max-width:680px;">
+      class="formulaire">
 
   {# Verrou optimiste : on remonte la version lue à l'ouverture du
      formulaire. Le service modifier_item compare avec la valeur en
@@ -36,33 +36,27 @@
   <input type="hidden" name="version" value="{{ item.version }}">
   {% include "components/banner_conflit_version.html" %}
 
-  <section style="margin-bottom:28px;">
-    <h2 style="font-size:11px;font-weight:500;color:#9ca3af;letter-spacing:.04em;text-transform:uppercase;margin-bottom:12px;">
+  <section class="formulaire-section">
+    <h2 class="surtitre">
       Identification
     </h2>
-    <div style="margin-bottom:14px;">
-      <label style="display:block;font-size:12px;font-weight:500;color:#374151;margin-bottom:4px;">
+    <div class="champ-groupe">
+      <label class="champ-libelle">
         Cote
       </label>
       <input type="text" value="{{ item.cote }}" disabled
-             class="w-full font-mono"
-             style="padding:6px 10px;font-size:13px;
-                    border:1px solid rgba(0,0,0,0.08);border-radius:4px;
-                    background:#f9fafb;color:#6b7280;">
-      <p style="font-size:12px;color:#9ca3af;margin-top:4px;">
+             class="champ-texte font-mono">
+      <p class="champ-aide">
         La cote ne peut pas être modifiée — identifiant stable.
       </p>
     </div>
-    <div style="margin-bottom:14px;">
-      <label style="display:block;font-size:12px;font-weight:500;color:#374151;margin-bottom:4px;">
+    <div class="champ-groupe">
+      <label class="champ-libelle">
         Fonds
       </label>
       <input type="text" value="{{ fonds.titre }} ({{ fonds.cote }})" disabled
-             class="w-full"
-             style="padding:6px 10px;font-size:13px;
-                    border:1px solid rgba(0,0,0,0.08);border-radius:4px;
-                    background:#f9fafb;color:#6b7280;">
-      <p style="font-size:12px;color:#9ca3af;margin-top:4px;">
+             class="champ-texte">
+      <p class="champ-aide">
         Le fonds d'un item est immuable — pour le déplacer, supprimer
         et recréer.
       </p>
@@ -70,8 +64,8 @@
     {{ champ('titre', 'Titre', formulaire.titre, obligatoire=true) }}
   </section>
 
-  <section style="margin-bottom:28px;">
-    <h2 style="font-size:11px;font-weight:500;color:#9ca3af;letter-spacing:.04em;text-transform:uppercase;margin-bottom:12px;">
+  <section class="formulaire-section">
+    <h2 class="surtitre">
       Description
     </h2>
     {{ textarea('description', 'Description publique',
@@ -84,8 +78,8 @@
                 lignes=5) }}
   </section>
 
-  <section style="margin-bottom:28px;">
-    <h2 style="font-size:11px;font-weight:500;color:#9ca3af;letter-spacing:.04em;text-transform:uppercase;margin-bottom:12px;">
+  <section class="formulaire-section">
+    <h2 class="surtitre">
       Catalogage
     </h2>
     {% set libelles_etats = {} %}
@@ -101,15 +95,12 @@
                placeholder='1969-09, vers 1960, s.d.…',
                help_text='Format libre — EDTF accepté. L’année indexée est dérivée automatiquement.') }}
       <div>
-        <label style="display:block;font-size:12px;font-weight:500;color:#374151;margin-bottom:4px;">
+        <label class="champ-libelle">
           Année (indexée, auto)
         </label>
         <input type="text" value="{{ formulaire.annee if formulaire.annee else '—' }}" disabled
-               class="w-full"
-               style="padding:6px 10px;font-size:13px;
-                      border:1px solid rgba(0,0,0,0.08);border-radius:4px;
-                      background:#f9fafb;color:#6b7280;">
-        <p style="font-size:12px;color:#9ca3af;margin-top:4px;">
+               class="champ-texte">
+        <p class="champ-aide">
           Dérivée de la date à l’enregistrement (filtres de période, timeline).
         </p>
       </div>
@@ -145,8 +136,8 @@
      Soumis avec prefixe `meta_` -> route POST relit request.form() et
      fusionne dans formulaire.metadonnees. #}
   {% if champs_personnalises %}
-  <section style="margin-bottom:28px;">
-    <h2 style="font-size:11px;font-weight:500;color:#9ca3af;letter-spacing:.04em;text-transform:uppercase;margin-bottom:12px;">
+  <section class="formulaire-section">
+    <h2 class="surtitre">
       Champs personnalisés
     </h2>
     {% set _meta = formulaire.metadonnees or {} %}
@@ -209,8 +200,8 @@
   </section>
   {% endif %}
 
-  <section style="margin-bottom:28px;">
-    <h2 style="font-size:11px;font-weight:500;color:#9ca3af;letter-spacing:.04em;text-transform:uppercase;margin-bottom:12px;">
+  <section class="formulaire-section">
+    <h2 class="surtitre">
       Identifiants externes
     </h2>
     {{ champ('doi_nakala', 'DOI Nakala',
@@ -222,21 +213,17 @@
              mono=true) }}
   </section>
 
-  <div class="flex items-center justify-end gap-2"
-       style="border-top:1px solid rgba(0,0,0,0.08);padding-top:16px;">
+  <div class="formulaire-pied">
     <a href="/item/{{ item.cote }}?fonds={{ fonds.cote }}"
-       class="inline-flex items-center gap-1.5 rounded hover:bg-gray-50"
-       style="padding:6px 14px;font-size:13px;color:#374151;border:1px solid rgba(0,0,0,0.10);">
+       class="bouton">
       {% if est_lecture_seule() %}Retour{% else %}Annuler{% endif %}
     </a>
     {% if est_lecture_seule() %}
-      <span style="padding:6px 14px;font-size:13px;color:#92400e;font-style:italic;">
+      <span class="mention-lecture-seule">
         Enregistrement désactivé (mode lecture seule)
       </span>
     {% else %}
-      <button type="submit"
-              class="inline-flex items-center gap-1.5 rounded"
-              style="padding:6px 14px;font-size:13px;background:#1f1f1f;color:white;border:1px solid #1f1f1f;">
+      <button type="submit" class="bouton bouton-principal">
         Enregistrer
       </button>
     {% endif %}
@@ -244,24 +231,23 @@
 </form>
 
 {% if not est_lecture_seule() %}
-<section style="margin-top:48px;padding:20px;border:1px solid #fca5a5;border-radius:8px;background:#fef2f2;">
-  <h2 style="font-size:13px;font-weight:600;color:#991b1b;margin-bottom:8px;">
+<section class="zone-suppression">
+  <h2 class="zone-suppression-titre">
     Zone de suppression
   </h2>
-  <p style="font-size:13px;color:#7f1d1d;margin-bottom:14px;">
+  <p class="zone-suppression-texte">
     Supprimer cet item détruira définitivement <strong>tous ses fichiers et annotations</strong>,
     et le retirera de toutes ses collections (y compris la miroir). Action irréversible.
   </p>
   <form method="post" action="/item/{{ item.cote }}/supprimer?fonds={{ fonds.cote }}"
         data-cote-confirmer="{{ item.cote }}"
-        style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
-    <label for="confirmer-item" style="font-size:13px;color:#7f1d1d;">
-      Pour confirmer, recopiez la cote <code style="font-family:monospace;background:#fee2e2;padding:1px 6px;border-radius:3px;">{{ item.cote }}</code> :
+        class="zone-suppression-formulaire">
+    <label for="confirmer-item">
+      Pour confirmer, recopiez la cote <code class="cote-a-recopier">{{ item.cote }}</code> :
     </label>
     <input id="confirmer-item" type="text" name="confirmer" required autocomplete="off"
-           style="padding:5px 10px;font-size:13px;border:1px solid #fca5a5;border-radius:4px;background:white;font-family:monospace;">
-    <button type="submit"
-            style="padding:6px 14px;font-size:13px;background:#991b1b;color:white;border:1px solid #991b1b;border-radius:4px;cursor:pointer;">
+           class="champ-confirmation">
+    <button type="submit" class="bouton bouton-destructif">
       Supprimer définitivement
     </button>
   </form>

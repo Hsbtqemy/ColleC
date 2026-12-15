@@ -23,26 +23,23 @@
 </header>
 
 <form method="post" action="/fonds/{{ fonds.cote }}/modifier"
-      style="max-width:680px;">
+      class="formulaire">
 
   {# Verrou optimiste : version lue à l'ouverture remontée au save. #}
   <input type="hidden" name="version" value="{{ fonds.version }}">
   {% include "components/banner_conflit_version.html" %}
 
-  <section style="margin-bottom:28px;">
-    <h2 style="font-size:11px;font-weight:500;color:#9ca3af;letter-spacing:.04em;text-transform:uppercase;margin-bottom:12px;">
+  <section class="formulaire-section">
+    <h2 class="surtitre">
       Identification
     </h2>
-    <div style="margin-bottom:14px;">
-      <label style="display:block;font-size:12px;font-weight:500;color:#374151;margin-bottom:4px;">
+    <div class="champ-groupe">
+      <label class="champ-libelle">
         Cote
       </label>
       <input type="text" value="{{ fonds.cote }}" disabled
-             class="w-full font-mono"
-             style="padding:6px 10px;font-size:13px;
-                    border:1px solid rgba(0,0,0,0.08);border-radius:4px;
-                    background:#f9fafb;color:#6b7280;">
-      <p style="font-size:12px;color:#9ca3af;margin-top:4px;">
+             class="champ-texte font-mono">
+      <p class="champ-aide">
         La cote ne peut pas être modifiée — elle sert d'identifiant
         stable pour les fichiers, exports et références externes.
       </p>
@@ -50,8 +47,8 @@
     {{ champ('titre', 'Titre', formulaire.titre, obligatoire=true) }}
   </section>
 
-  <section style="margin-bottom:28px;">
-    <h2 style="font-size:11px;font-weight:500;color:#9ca3af;letter-spacing:.04em;text-transform:uppercase;margin-bottom:12px;">
+  <section class="formulaire-section">
+    <h2 class="surtitre">
       Description
     </h2>
     {{ textarea('description', 'Description courte (libre / interne)',
@@ -66,8 +63,8 @@
                 lignes=6) }}
   </section>
 
-  <section style="margin-bottom:28px;">
-    <h2 style="font-size:11px;font-weight:500;color:#9ca3af;letter-spacing:.04em;text-transform:uppercase;margin-bottom:12px;">
+  <section class="formulaire-section">
+    <h2 class="surtitre">
       Origine et responsabilité
     </h2>
     {{ champ('personnalite_associee', 'Personnalité ou entité associée',
@@ -76,8 +73,8 @@
              formulaire.responsable_archives) }}
   </section>
 
-  <section style="margin-bottom:28px;">
-    <h2 style="font-size:11px;font-weight:500;color:#9ca3af;letter-spacing:.04em;text-transform:uppercase;margin-bottom:12px;">
+  <section class="formulaire-section">
+    <h2 class="surtitre">
       Période
     </h2>
     <div class="grid grid-cols-2 gap-3">
@@ -89,21 +86,17 @@
     </div>
   </section>
 
-  <div class="flex items-center justify-end gap-2"
-       style="border-top:1px solid rgba(0,0,0,0.08);padding-top:16px;">
+  <div class="formulaire-pied">
     <a href="/fonds/{{ fonds.cote }}"
-       class="inline-flex items-center gap-1.5 rounded hover:bg-gray-50"
-       style="padding:6px 14px;font-size:13px;color:#374151;border:1px solid rgba(0,0,0,0.10);">
+       class="bouton">
       {% if est_lecture_seule() %}Retour{% else %}Annuler{% endif %}
     </a>
     {% if est_lecture_seule() %}
-      <span style="padding:6px 14px;font-size:13px;color:#92400e;font-style:italic;">
+      <span class="mention-lecture-seule">
         Enregistrement désactivé (mode lecture seule)
       </span>
     {% else %}
-      <button type="submit"
-              class="inline-flex items-center gap-1.5 rounded"
-              style="padding:6px 14px;font-size:13px;background:#1f1f1f;color:white;border:1px solid #1f1f1f;">
+      <button type="submit" class="bouton bouton-principal">
         Enregistrer
       </button>
     {% endif %}
@@ -111,25 +104,24 @@
 </form>
 
 {% if not est_lecture_seule() %}
-<section style="margin-top:48px;padding:20px;border:1px solid #fca5a5;border-radius:8px;background:#fef2f2;">
-  <h2 style="font-size:13px;font-weight:600;color:#991b1b;margin-bottom:8px;">
+<section class="zone-suppression">
+  <h2 class="zone-suppression-titre">
     Zone de suppression
   </h2>
-  <p style="font-size:13px;color:#7f1d1d;margin-bottom:14px;">
+  <p class="zone-suppression-texte">
     Supprimer ce fonds détruira définitivement <strong>tous ses items et leurs fichiers</strong>,
     ainsi que sa collection miroir. Les collections libres qui lui sont rattachées
     deviendront transversales (préservation du travail de classement). Action irréversible.
   </p>
   <form method="post" action="/fonds/{{ fonds.cote }}/supprimer"
         data-cote-confirmer="{{ fonds.cote }}"
-        style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
-    <label for="confirmer-fonds" style="font-size:13px;color:#7f1d1d;">
-      Pour confirmer, recopiez la cote <code style="font-family:monospace;background:#fee2e2;padding:1px 6px;border-radius:3px;">{{ fonds.cote }}</code> :
+        class="zone-suppression-formulaire">
+    <label for="confirmer-fonds">
+      Pour confirmer, recopiez la cote <code class="cote-a-recopier">{{ fonds.cote }}</code> :
     </label>
     <input id="confirmer-fonds" type="text" name="confirmer" required autocomplete="off"
-           style="padding:5px 10px;font-size:13px;border:1px solid #fca5a5;border-radius:4px;background:white;font-family:monospace;">
-    <button type="submit"
-            style="padding:6px 14px;font-size:13px;background:#991b1b;color:white;border:1px solid #991b1b;border-radius:4px;cursor:pointer;">
+           class="champ-confirmation">
+    <button type="submit" class="bouton bouton-destructif">
       Supprimer définitivement
     </button>
   </form>

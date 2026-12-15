@@ -3224,8 +3224,9 @@ a.pagination-page:hover {
 .champ-libelle {
   display: block;
   margin-bottom: var(--espace-4);
+  font-size: var(--texte-secondaire);
   font-weight: 500;
-  color: var(--gris-900);
+  color: var(--gris-700);
 }
 
 .champ-texte {
@@ -3924,6 +3925,159 @@ summary.surtitre {
 .annotation-libelle-vide {
   font-style: italic;
   color: var(--gris-400);
+}
+
+/* --- Formulaires d'édition (item, fonds, collection) ---
+   .champ-groupe : libellé + champ + aide ou erreur.
+   aria-invalid="true" sur le champ : bordure d'erreur. */
+
+.formulaire {
+  max-width: 680px;
+}
+
+.formulaire-section {
+  margin-bottom: var(--espace-32);
+}
+
+.formulaire-section > .surtitre {
+  margin-bottom: var(--espace-12);
+}
+
+.champ-groupe {
+  margin-bottom: var(--espace-16);
+}
+
+.obligatoire {
+  color: var(--state-err);
+}
+
+.champ-texte[aria-invalid="true"] {
+  border-color: var(--state-err);
+}
+
+.champ-texte:disabled {
+  color: var(--gris-500);
+  background: var(--gris-50);
+  border-color: var(--trait);
+}
+
+textarea.champ-texte {
+  resize: vertical;
+}
+
+/* Valeur fixe présentée comme un champ (rattachement verrouillé). */
+.champ-fixe {
+  padding: var(--espace-8) var(--espace-12);
+  font-size: var(--texte-courant);
+  color: var(--gris-700);
+  background: var(--gris-50);
+  border: 1px solid var(--trait);
+  border-radius: var(--arrondi);
+}
+
+.champ-aide,
+.champ-erreur {
+  margin-top: var(--espace-4);
+  font-size: var(--texte-secondaire);
+}
+
+.champ-aide {
+  color: var(--gris-400);
+}
+
+.champ-erreur {
+  color: var(--state-err);
+}
+
+.case-option {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--espace-8);
+  font-size: var(--texte-courant);
+  color: var(--gris-700);
+}
+
+.case-option > input {
+  width: 14px;
+  height: 14px;
+}
+
+.formulaire-pied {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--espace-8);
+  padding-top: var(--espace-16);
+  border-top: 1px solid var(--trait);
+}
+
+.mention-lecture-seule {
+  padding: var(--espace-6) var(--espace-12);
+  font-size: var(--texte-courant);
+  font-style: italic;
+  color: var(--avert-texte);
+}
+
+.sous-titre-page {
+  margin-left: var(--espace-8);
+}
+
+/* --- Zone de suppression : recopier la cote pour confirmer --- */
+
+.zone-suppression {
+  margin-top: var(--espace-48);
+  padding: var(--espace-20);
+  background: var(--rouge-50);
+  border: 1px solid var(--rouge-300);
+  border-radius: var(--arrondi-grand);
+}
+
+.zone-suppression-titre {
+  margin-bottom: var(--espace-8);
+  font-size: var(--texte-courant);
+  font-weight: 500;
+  color: var(--erreur-texte);
+}
+
+.zone-suppression-texte {
+  margin-bottom: var(--espace-16);
+  font-size: var(--texte-courant);
+  color: var(--rouge-900);
+}
+
+.zone-suppression-formulaire {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--espace-12);
+  font-size: var(--texte-courant);
+  color: var(--rouge-900);
+}
+
+.cote-a-recopier {
+  padding: var(--espace-2) var(--espace-6);
+  font-family: var(--police-mono);
+  background: var(--rouge-100);
+  border-radius: var(--arrondi);
+}
+
+.champ-confirmation {
+  padding: var(--espace-6) var(--espace-12);
+  font-family: var(--police-mono);
+  font-size: var(--texte-courant);
+  background: var(--blanc);
+  border: 1px solid var(--rouge-300);
+  border-radius: var(--arrondi);
+}
+
+.bouton-destructif {
+  color: var(--blanc);
+  background: var(--erreur-texte);
+  border-color: var(--erreur-texte);
+}
+
+.bouton-destructif:not([aria-disabled="true"]):hover {
+  background: var(--rouge-900);
 }
 
 /* ========================================================================

@@ -9,10 +9,9 @@
                 help_text='', mono=false, lecture_seule=false,
                 obligatoire=false, slug_depuis='', slug_sans_chiffre=false) %}
   {% set en_erreur = nom in erreurs %}
-  <div style="margin-bottom:14px;">
-    <label for="champ-{{ nom }}"
-           style="display:block;font-size:12px;font-weight:500;color:#374151;margin-bottom:4px;">
-      {{ label }}{% if obligatoire %} <span style="color:var(--state-err);">*</span>{% endif %}
+  <div class="champ-groupe">
+    <label for="champ-{{ nom }}" class="champ-libelle">
+      {{ label }}{% if obligatoire %} <span class="obligatoire">*</span>{% endif %}
     </label>
     <input id="champ-{{ nom }}" type="{{ type }}" name="{{ nom }}"
            value="{{ valeur }}"
@@ -21,16 +20,12 @@
            {% if obligatoire %}required{% endif %}
            {% if slug_depuis %}data-slug-depuis="champ-{{ slug_depuis }}"{% endif %}
            {% if slug_sans_chiffre %}data-slug-sans-chiffre-initial{% endif %}
-           class="w-full {% if mono %}font-mono{% endif %}"
-           style="padding:6px 10px;font-size:13px;
-                  border:1px solid {% if en_erreur %}var(--state-err){% else %}rgba(0,0,0,0.16){% endif %};
-                  border-radius:4px;
-                  background:{% if lecture_seule %}#f9fafb{% else %}#fff{% endif %};
-                  color:{% if lecture_seule %}#6b7280{% else %}inherit{% endif %};">
+           {% if en_erreur %}aria-invalid="true"{% endif %}
+           class="champ-texte{% if mono %} font-mono{% endif %}">
     {% if en_erreur %}
-      <p style="font-size:12px;color:var(--state-err);margin-top:4px;">{{ erreurs[nom] }}</p>
+      <p class="champ-erreur">{{ erreurs[nom] }}</p>
     {% elif help_text %}
-      <p style="font-size:12px;color:#9ca3af;margin-top:4px;">{{ help_text }}</p>
+      <p class="champ-aide">{{ help_text }}</p>
     {% endif %}
   </div>
 {% endmacro %}
@@ -38,22 +33,19 @@
 {% macro textarea(nom, label, valeur='', placeholder='', help_text='',
                    lignes=3, obligatoire=false) %}
   {% set en_erreur = nom in erreurs %}
-  <div style="margin-bottom:14px;">
-    <label for="champ-{{ nom }}"
-           style="display:block;font-size:12px;font-weight:500;color:#374151;margin-bottom:4px;">
-      {{ label }}{% if obligatoire %} <span style="color:var(--state-err);">*</span>{% endif %}
+  <div class="champ-groupe">
+    <label for="champ-{{ nom }}" class="champ-libelle">
+      {{ label }}{% if obligatoire %} <span class="obligatoire">*</span>{% endif %}
     </label>
     <textarea id="champ-{{ nom }}" name="{{ nom }}" rows="{{ lignes }}"
               {% if placeholder %}placeholder="{{ placeholder }}"{% endif %}
               {% if obligatoire %}required{% endif %}
-              class="w-full"
-              style="padding:6px 10px;font-size:13px;
-                     border:1px solid {% if en_erreur %}var(--state-err){% else %}rgba(0,0,0,0.16){% endif %};
-                     border-radius:4px;background:#fff;resize:vertical;">{{ valeur }}</textarea>
+              {% if en_erreur %}aria-invalid="true"{% endif %}
+              class="champ-texte">{{ valeur }}</textarea>
     {% if en_erreur %}
-      <p style="font-size:12px;color:var(--state-err);margin-top:4px;">{{ erreurs[nom] }}</p>
+      <p class="champ-erreur">{{ erreurs[nom] }}</p>
     {% elif help_text %}
-      <p style="font-size:12px;color:#9ca3af;margin-top:4px;">{{ help_text }}</p>
+      <p class="champ-aide">{{ help_text }}</p>
     {% endif %}
   </div>
 {% endmacro %}
@@ -75,17 +67,14 @@
      qui ne matche pas le vocabulaire actuel. Aligné avec
      l'éditeur en ligne (`partials/inline_htmx_editeur.html`). #}
   {% set en_erreur = nom in erreurs %}
-  <div style="margin-bottom:14px;">
-    <label for="champ-{{ nom }}"
-           style="display:block;font-size:12px;font-weight:500;color:#374151;margin-bottom:4px;">
-      {{ label }}{% if obligatoire %} <span style="color:var(--state-err);">*</span>{% endif %}
+  <div class="champ-groupe">
+    <label for="champ-{{ nom }}" class="champ-libelle">
+      {{ label }}{% if obligatoire %} <span class="obligatoire">*</span>{% endif %}
     </label>
     <select id="champ-{{ nom }}" name="{{ nom }}"
             {% if obligatoire %}required{% endif %}
-            class="w-full"
-            style="padding:6px 10px;font-size:13px;
-                   border:1px solid {% if en_erreur %}var(--state-err){% else %}rgba(0,0,0,0.16){% endif %};
-                   border-radius:4px;background:#fff;">
+            {% if en_erreur %}aria-invalid="true"{% endif %}
+            class="champ-texte">
       {% if libelle_vide is not none %}
         <option value="" {% if not valeur %}selected{% endif %}>{{ libelle_vide }}</option>
       {% endif %}
@@ -99,9 +88,9 @@
       {% endif %}
     </select>
     {% if en_erreur %}
-      <p style="font-size:12px;color:var(--state-err);margin-top:4px;">{{ erreurs[nom] }}</p>
+      <p class="champ-erreur">{{ erreurs[nom] }}</p>
     {% elif help_text %}
-      <p style="font-size:12px;color:#9ca3af;margin-top:4px;">{{ help_text }}</p>
+      <p class="champ-aide">{{ help_text }}</p>
     {% endif %}
   </div>
 {% endmacro %}
@@ -111,25 +100,23 @@
   {# Sélection multiple via checkboxes. `valeurs` : liste pré-cochée.
      Le name est le même pour toutes les cases : FastAPI parse en list. #}
   {% set en_erreur = nom in erreurs %}
-  <div style="margin-bottom:14px;">
-    <label style="display:block;font-size:12px;font-weight:500;color:#374151;margin-bottom:6px;">
-      {{ label }}{% if obligatoire %} <span style="color:var(--state-err);">*</span>{% endif %}
+  <div class="champ-groupe">
+    <label class="champ-libelle">
+      {{ label }}{% if obligatoire %} <span class="obligatoire">*</span>{% endif %}
     </label>
     <div class="grid grid-cols-2 gap-x-4 gap-y-2">
       {% for opt in options %}
-        <label class="inline-flex items-center gap-2"
-               style="font-size:13px;color:#374151;">
+        <label class="case-option">
           <input type="checkbox" name="{{ nom }}" value="{{ opt }}"
-                 {% if opt in valeurs %}checked{% endif %}
-                 style="width:14px;height:14px;">
+                 {% if opt in valeurs %}checked{% endif %}>
           <span>{{ libelles[opt] if libelles and opt in libelles else opt }}</span>
         </label>
       {% endfor %}
     </div>
     {% if en_erreur %}
-      <p style="font-size:12px;color:var(--state-err);margin-top:4px;">{{ erreurs[nom] }}</p>
+      <p class="champ-erreur">{{ erreurs[nom] }}</p>
     {% elif help_text %}
-      <p style="font-size:12px;color:#9ca3af;margin-top:4px;">{{ help_text }}</p>
+      <p class="champ-aide">{{ help_text }}</p>
     {% endif %}
   </div>
 {% endmacro %}

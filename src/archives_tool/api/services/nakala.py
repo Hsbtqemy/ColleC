@@ -731,6 +731,9 @@ class CibleRapatriement:
     crees: list[str] = field(default_factory=list)
     deja_existants: list[str] = field(default_factory=list)
     collection_id: int | None = None  # posé à l'application
+    # Droit de la clé sur la collection Nakala (drapeaux lus) ; False : celle
+    # d'un autre déposant, ColleC n'y écrira rien. None : inconnu.
+    modifiable: bool | None = None
 
 
 @dataclass
@@ -883,6 +886,7 @@ def planifier_cibles(
                 action=action,
                 prefixe=prefixe or cote,
                 description=description_collection_nakala(meta),
+                modifiable=modifiable_depuis_donnee(meta),
             )
         )
     return fonds, cote_fonds, cibles
@@ -923,7 +927,8 @@ def _preparer_cible(
 ) -> None:
     """Crée la collection cible ou y pose le DOI (réel seulement), et note
     son id. Le titre Nakala lu va dans `titre_nakala` : un push suivant le
-    garde au lieu de le recalculer depuis l'arbre."""
+    garde au lieu de le recalculer depuis l'arbre. Le droit de la clé sur la
+    collection Nakala va dans `nakala_modifiable`."""
     if cible.action == CIBLE_CREEE:
         col = creer_collection_libre(
             db,
@@ -937,6 +942,8 @@ def _preparer_cible(
             ),
             cree_par=cree_par,
         )
+        col.nakala_modifiable = cible.modifiable
+        db.commit()
         cible.collection_id = col.id
         return
     col = db.scalar(
@@ -951,7 +958,9 @@ def _preparer_cible(
             col.titre_nakala = cible.titre_nakala
         if not col.description and cible.description:
             col.description = cible.description
-        db.commit()
+    if cible.modifiable is not None:
+        col.nakala_modifiable = cible.modifiable
+    db.commit()
     cible.collection_id = col.id
 
 

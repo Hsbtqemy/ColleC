@@ -36,9 +36,10 @@ class BaseAMettreAJour(SchemaIncompatible):
     appliquée."""
 
     def __init__(self, colonne: str) -> None:
+        """`colonne` : « table.colonne »."""
         super().__init__(
             f"Le schéma de cette base n'est pas à jour (colonne "
-            f"collection.{colonne} absente) : la mettre à jour avec `uv run "
+            f"{colonne} absente) : la mettre à jour avec `uv run "
             "alembic -x db=<chemin de la base> upgrade head`. Une base de "
             "démonstration se recrée avec `archives-tool demo init --force`."
         )
@@ -49,6 +50,7 @@ class BaseAMettreAJour(SchemaIncompatible):
 _COLONNES_POSTERIEURES: tuple[tuple[str, str], ...] = (
     ("collection", "titre_nakala"),
     ("item", "nakala_modifiable"),
+    ("collection", "nakala_modifiable"),
 )
 
 
@@ -77,7 +79,7 @@ def verifier_schema(
             colonnes if table == "collection" else _colonnes(dbapi_connection, table)
         )
         if presentes and colonne not in presentes:
-            raise BaseAMettreAJour(colonne)
+            raise BaseAMettreAJour(f"{table}.{colonne}")
 
 
 def _colonnes(dbapi_connection, table: str) -> set[str]:  # noqa: ANN001

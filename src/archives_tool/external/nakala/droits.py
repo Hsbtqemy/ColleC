@@ -27,8 +27,10 @@ PAGES_MAX = 1000  # borne anti-boucle : 100 000 données
 
 
 def modifiable_depuis_donnee(brut: dict[str, Any]) -> bool | None:
-    """Droit de modifier lu dans une donnée de `GET /datas/{id}` ; None si
-    la projection ne porte pas les drapeaux (listing de collection)."""
+    """Droit de modifier lu dans une donnée de `GET /datas/{id}` ou une
+    collection de `GET /collections/{id}` (mêmes drapeaux, vérifié le
+    2026-12-16) ; None si la projection ne les porte pas (listing de
+    collection)."""
     if not any(cle in brut for cle in DRAPEAUX_MODIFIER):
         return None
     return any(bool(brut.get(cle)) for cle in DRAPEAUX_MODIFIER)

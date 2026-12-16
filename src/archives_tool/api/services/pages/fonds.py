@@ -150,8 +150,9 @@ class FondsDetail:
 
     @property
     def nakala_en_lecture_seule(self) -> bool:
-        """Tous les items sont en lecture seule sur Nakala : déposer, pousser,
-        publier ou synchroniser n'aurait rien à écrire."""
+        """Tous les items sont en lecture seule sur Nakala : pousser ou
+        publier n'aurait rien à écrire. Déposer et synchroniser restent
+        possibles : ranger dépend des droits sur les collections."""
         return 0 < self.nb_items == self.nb_items_lecture_seule
 
     @property

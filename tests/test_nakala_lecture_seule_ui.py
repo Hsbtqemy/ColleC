@@ -181,11 +181,17 @@ def test_le_fonds_signale_ses_items_en_lecture_seule(base: Path) -> None:
     assert "1 item(s) en lecture seule" in page
 
 
-def test_un_fonds_tout_en_lecture_seule_n_offre_aucune_ecriture(base: Path) -> None:
+def test_un_fonds_tout_en_lecture_seule_se_range_mais_ne_se_pousse_pas(
+    base: Path,
+) -> None:
+    """Sans droit sur aucune donnée : ni push ni publication ; déposer reste
+    offert (créer sa collection et y ranger les données, ORG-1)."""
     _maj(base, nakala_modifiable=False)
     page = TestClient(app).get("/fonds/HK").text
     assert "la clé n’a le droit de modifier aucune" in page
-    for bouton in ("Pousser vers Nakala", "Publier la collection", "Déposer sur"):
+    assert "ranger dans ses propres collections" in page
+    assert "Déposer sur Nakala" in page
+    for bouton in ("Pousser vers Nakala", "Publier la collection"):
         assert bouton not in page
 
 

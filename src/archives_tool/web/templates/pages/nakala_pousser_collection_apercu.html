@@ -13,7 +13,9 @@
 </p>
 
 {% set mc = rapport.meta_collection %}
-{% if mc is none %}
+{% if rapport.collection_lecture_seule %}
+<p class="text-sm text-gray-500 mb-3" id="collection-lecture-seule-nakala">La collection Nakala est à un autre déposant : son titre et sa description ne sont pas poussés, seuls les items modifiables le seront.</p>
+{% elif mc is none %}
 <p class="text-sm text-gray-500 mb-3">La collection n'a pas de DOI Nakala — seuls ses items seront poussés.</p>
 {% elif not mc.diffs %}
 <p class="text-sm text-gray-500 mb-3">Métadonnées de collection : aucun changement.</p>

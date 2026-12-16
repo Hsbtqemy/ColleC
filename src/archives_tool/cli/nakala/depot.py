@@ -14,6 +14,7 @@ from archives_tool.api.services.items import (
 
 from archives_tool.api.services.nakala_depot import (
     DepotImpossible,
+    LectureSeuleNakala,
     deposer_collection,
     deposer_item,
     pousser_collection,
@@ -193,6 +194,9 @@ def cmd_nakala_deposer_collection(
                     cree_par=config.utilisateur,
                     dry_run=not no_dry_run,
                 )
+            except LectureSeuleNakala as e:
+                typer.echo(f"Erreur : {e}", err=True)
+                raise typer.Exit(code=1) from e
             except ErreurNakala as e:
                 _sortie_erreur_nakala_ecriture(e)
 
@@ -229,7 +233,6 @@ def cmd_nakala_deposer_collection(
                         for r in rapport.rattaches
                     ],
                     "non_deposables": list(rapport.non_deposables),
-                    "lecture_seule": list(rapport.lecture_seule),
                     "erreurs": [
                         {"cote": c, "detail": detail} for c, detail in rapport.erreurs
                     ],
@@ -253,7 +256,6 @@ def cmd_nakala_deposer_collection(
     )
     for r in rapport.rattaches:
         typer.echo(f"  ↳ {r.cote} → {', '.join(r.manquantes)}")
-    afficher_lecture_seule(rapport.lecture_seule, "ni rattaché(s) ni modifié(s)")
     for c, detail in rapport.erreurs:
         typer.echo(f"  ✗ {c} : {detail}", err=True)
     if not no_dry_run:
@@ -554,6 +556,7 @@ def cmd_nakala_pousser_collection(
                     "inchanges": [r.cote for r in rapport.inchanges],
                     "non_lies": list(rapport.non_lies),
                     "lecture_seule": list(rapport.lecture_seule),
+                    "collection_lecture_seule": rapport.collection_lecture_seule,
                     "erreurs": [
                         {"cote": c, "detail": detail} for c, detail in rapport.erreurs
                     ],
@@ -567,7 +570,12 @@ def cmd_nakala_pousser_collection(
     mode = "RÉEL" if no_dry_run else "DRY-RUN"
     # Entité collection (titre/description) d'abord.
     mc = rapport.meta_collection
-    if mc is None:
+    if rapport.collection_lecture_seule:
+        typer.echo(
+            f"Collection {collection.cote} : à un autre déposant sur Nakala — "
+            "métadonnées de collection non poussées (items uniquement)."
+        )
+    elif mc is None:
         typer.echo(
             f"Collection {collection.cote} : pas de DOI Nakala — "
             "métadonnées de collection non poussées (items uniquement)."

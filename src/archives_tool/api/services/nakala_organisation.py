@@ -53,6 +53,7 @@ from archives_tool.api.services.nakala_depot import (
     diff_push,
     fusionner_metas_collection,
 )
+from archives_tool.external.nakala.droits import modifiable_depuis_donnee
 from archives_tool.external.nakala.client import ClientLectureNakala, ErreurNakala
 from archives_tool.external.nakala.collection import iterer_donnees_collection
 from archives_tool.external.nakala.write_client import (
@@ -147,9 +148,9 @@ class PlanOrganisation:
     hors_collec: list[tuple[str, str]] = field(default_factory=list)
     # Collections connues illisibles sur Nakala : (cote, détail).
     erreurs: list[tuple[str, str]] = field(default_factory=list)
-    # Items dont la couche Nakala est en lecture seule : ni rattachés ni
-    # détachés (cotes triées).
-    lecture_seule: list[str] = field(default_factory=list)
+    # Collections d'un autre déposant (la clé n'a pas le droit de les
+    # modifier) : ni titre corrigé, ni donnée rangée ou retirée (cotes).
+    collections_lecture_seule: list[str] = field(default_factory=list)
 
     @property
     def a_faire(self) -> bool:
@@ -203,6 +204,13 @@ def _membres_nakala(client: ClientLectureNakala, doi: str) -> set[str]:
     }
 
 
+def _collection_modifiable(brut: dict, collection: Collection) -> bool:
+    """Droit de la clé sur la collection : les drapeaux lus sur Nakala, à
+    défaut ce que la base en sait (vide = modifiable)."""
+    lu = modifiable_depuis_donnee(brut)
+    return lu if lu is not None else not collection.nakala_en_lecture_seule
+
+
 def planifier_organisation(
     db: Any, client: ClientLectureNakala, fonds: Fonds
 ) -> PlanOrganisation:
@@ -230,12 +238,19 @@ def planifier_organisation(
         r.cibles.append(cible)
 
     # Membres actuels des collections connues, lus avant toute décision.
+    # Ranger une donnée dépend des droits sur la collection, pas sur la
+    # donnée (sonde du 2026-12-16) : une collection d'un autre déposant est
+    # laissée entière de côté, les données des autres se rangent ailleurs.
     membres: dict[int, set[str]] = {}
     for c, _ in arbre:
         if not c.doi_nakala:
             continue
         try:
-            distant = client.lire_collection(c.doi_nakala).get("metas") or []
+            brut = client.lire_collection(c.doi_nakala)
+            if not _collection_modifiable(brut, c):
+                plan.collections_lecture_seule.append(c.cote)
+                continue
+            distant = brut.get("metas") or []
             membres[c.id] = _membres_nakala(client, c.doi_nakala)
         except ErreurNakala as exc:
             plan.erreurs.append((c.cote, str(exc)))
@@ -258,18 +273,9 @@ def planifier_organisation(
         else {}
     )
 
-    bloques: set[str] = set()
-
-    def _modifiables(items: dict[str, Item]) -> list[Item]:
-        bloques.update(i.cote for i in items.values() if i.nakala_en_lecture_seule)
-        return sorted(
-            (i for i in items.values() if not i.nakala_en_lecture_seule),
-            key=lambda i: i.cote,
-        )
-
     for c, profondeur in arbre:
         attendus = voulus[c.id]
-        a_ranger = _modifiables(attendus)
+        a_ranger = sorted(attendus.values(), key=lambda i: i.cote)
         if not c.doi_nakala:
             plan.creations.append(
                 CreationPrevue(
@@ -280,7 +286,7 @@ def planifier_organisation(
                 _rattacher(item, Cible(c.id, c.cote, None))
             continue
         if c.id not in membres:
-            continue  # illisible : déjà dans `erreurs`
+            continue  # illisible ou à un autre déposant : déjà noté
         actuels = membres[c.id]
         for item in a_ranger:
             if item.doi_nakala not in actuels:
@@ -290,9 +296,6 @@ def planifier_organisation(
             if item is None:
                 plan.hors_collec.append((c.cote, doi))
                 continue
-            if item.nakala_en_lecture_seule:
-                bloques.add(item.cote)
-                continue
             plan.detachements.append(
                 DetachementPrevu(item.id, item.cote, doi, c.id, c.cote, c.doi_nakala)
             )
@@ -300,7 +303,6 @@ def planifier_organisation(
             plan.videes.append(CollectionVidee(c.cote, c.doi_nakala, len(actuels)))
 
     plan.rattachements = sorted(a_rattacher.values(), key=lambda r: r.cote)
-    plan.lecture_seule = sorted(bloques)
     plan.detachements.sort(key=lambda d: (d.item_cote, d.collection_cote))
     return plan
 
@@ -387,6 +389,7 @@ def _creer_collections(
             )
             continue
         collection.doi_nakala = doi
+        collection.nakala_modifiable = True
         db.commit()
         nouveaux[creation.collection_id] = doi
         rapport.creees.append((creation.cote, doi))

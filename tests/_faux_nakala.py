@@ -34,14 +34,21 @@ class FauxNakala:
         self.echec_pour: set[str] = set()
         self._n = 0
 
-    def ajouter(self, doi, metas, membres=()):
-        self.collections[doi] = {"metas": list(metas), "membres": set(membres)}
+    def ajouter(self, doi, metas, membres=(), drapeaux=None):
+        """`drapeaux` : droits de la clé (`isOwner`…) que `GET /collections`
+        renverrait ; absents par défaut (droit inconnu)."""
+        self.collections[doi] = {
+            "metas": list(metas),
+            "membres": set(membres),
+            "drapeaux": dict(drapeaux or {}),
+        }
 
     # ---- lecture
     def lire_collection(self, doi):
         if doi not in self.collections:
             raise ErreurNakala(f"404 {doi}")
-        return {"metas": list(self.collections[doi]["metas"])}
+        c = self.collections[doi]
+        return {"metas": list(c["metas"]), **c["drapeaux"]}
 
     def lister_depots_collection(self, doi, *, page=1, taille=25):
         membres = sorted(self.collections[doi]["membres"])

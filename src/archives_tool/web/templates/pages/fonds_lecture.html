@@ -76,24 +76,30 @@
            title="Re-tirer la collection Nakala et comparer aux items liés">
           Rafraîchir depuis Nakala
         </a>
+        {# ORG-1 : sans droit sur aucune donnée, rien à pousser ni à publier ;
+           ranger (synchroniser) dépend des droits sur les collections. #}
         {% if detail.miroir_resume and not detail.nakala_en_lecture_seule %}
           <a href="/nakala/pousser-collection?cote={{ detail.miroir_resume.cote | urlencode }}&fonds={{ detail.fonds.cote | urlencode }}"
              class="bouton"
              title="Pousser les métadonnées locales vers Nakala (entité + items)">
             Pousser vers Nakala
           </a>
+        {% endif %}
+        {% if detail.miroir_resume %}
           <a href="/nakala/organisation?fonds={{ detail.fonds.cote | urlencode }}"
              class="bouton"
              title="Créer les collections manquantes, corriger les titres, ranger les items dans les collections de leur arbre (aperçu d'abord)">
             Synchroniser l'organisation
           </a>
+        {% endif %}
+        {% if detail.miroir_resume and not detail.nakala_en_lecture_seule %}
           <a href="/nakala/publier-collection?cote={{ detail.miroir_resume.cote | urlencode }}&fonds={{ detail.fonds.cote | urlencode }}"
              class="bouton bouton-danger"
              title="Publier définitivement les items sur Nakala (irréversible)">
             Publier la collection
           </a>
         {% endif %}
-      {% elif detail.miroir_resume and not est_lecture_seule() and not detail.nakala_en_lecture_seule %}
+      {% elif detail.miroir_resume and not est_lecture_seule() %}
         {# D4 (backlog dépôt UI) : bouton de dépôt phase 1 — création de
            la collection Nakala + réservation des DOI des items (statut
            `pending`, réversible). N'apparaît que si la miroir n'a PAS
@@ -118,13 +124,13 @@
     <p class="message message-info mt-3" id="fonds-lecture-seule-nakala">
       {% if detail.nakala_en_lecture_seule %}
         Lecture seule sur Nakala : la clé n’a le droit de modifier aucune
-        donnée de ce fonds. On peut le rafraîchir et le travailler dans
-        ColleC (état, notes, organisation), pas le déposer, le pousser ni
-        le publier.
+        donnée de ce fonds. Leurs métadonnées ne se poussent ni ne se
+        publient ; on peut les travailler dans ColleC (état, notes,
+        organisation) et les ranger dans ses propres collections Nakala.
       {% else %}
         {{ detail.nb_items_lecture_seule }} item(s) en lecture seule sur
-        Nakala : les dépôts, pushs, publications et synchronisations les
-        laissent de côté.
+        Nakala : les pushs et publications les laissent de côté ; on peut
+        toujours les ranger dans ses propres collections Nakala.
       {% endif %}
     </p>
   {% endif %}

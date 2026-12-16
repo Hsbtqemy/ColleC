@@ -560,6 +560,7 @@ def cmd_nakala_rapatrier_collection(
                             "collection_cote": c.collection_cote,
                             "action": c.action,
                             "prefixe": c.prefixe,
+                            "modifiable": c.modifiable,
                         }
                         for c in rapport.cibles
                     ],
@@ -592,6 +593,11 @@ def cmd_nakala_rapatrier_collection(
         typer.echo(
             f"  {c.doi} « {c.titre_nakala} » → collection {c.collection_cote} "
             f"({c.action}), cotes {c.prefixe}-…"
+            + (
+                " — à un autre déposant, rien n'y sera écrit"
+                if c.modifiable is False
+                else ""
+            )
         )
     afficher_lecture_seule(rapport.lecture_seule, "seule leur couche ColleC s'éditera")
     for doi_err, detail in rapport.erreurs:

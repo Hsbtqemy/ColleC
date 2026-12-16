@@ -32,6 +32,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from sqlalchemy import (
+    Boolean,
     CheckConstraint,
     ForeignKey,
     Index,
@@ -99,6 +100,10 @@ class Collection(Base, TracabiliteMixin):
     )
 
     doi_nakala: Mapped[str | None] = mapped_column(Text)
+    # Droits de la clé Nakala sur la collection (ORG-1) : False = on ne peut
+    # ni corriger son titre ni y ranger ou retirer des données ; None = pas
+    # liée ou inconnu, traitée comme modifiable.
+    nakala_modifiable: Mapped[bool | None] = mapped_column(Boolean)
 
     personnalite_associee: Mapped[str | None] = mapped_column(String(255))
     responsable_archives: Mapped[str | None] = mapped_column(String(255))
@@ -151,6 +156,12 @@ class Collection(Base, TracabiliteMixin):
     # `c.type_collection == TypeCollection.MIROIR.value` dans les
     # consommateurs (services, rendus, contrôles qa). Définis ici une
     # fois pour rester cohérents avec le CHECK + l'invariant 1.
+    @property
+    def nakala_en_lecture_seule(self) -> bool:
+        """La clé Nakala n'a pas le droit de modifier la collection (celle
+        d'un autre déposant) : ColleC n'y écrit rien (ORG-1)."""
+        return self.nakala_modifiable is False
+
     @property
     def est_miroir(self) -> bool:
         return self.type_collection == TypeCollection.MIROIR.value

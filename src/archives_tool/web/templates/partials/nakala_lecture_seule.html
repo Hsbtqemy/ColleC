@@ -1,8 +1,9 @@
-{# ORG-1 : items dont la clé Nakala n'a pas le droit de modifier la donnée.
-   Variables : `cotes` (liste), `consequence` (ce que l'opération en fait). #}
+{# ORG-1 : items (ou collections) que la clé Nakala n'a pas le droit de
+   modifier. Variables : `cotes` (liste), `consequence` (ce que l'opération
+   en fait), `quoi` (« item(s) » par défaut). #}
 {% if cotes %}
 <details class="details-liste mb-4" id="nakala-lecture-seule">
-  <summary data-ton="avert">{{ cotes|length }} item(s) en lecture seule sur Nakala — {{ consequence }}</summary>
+  <summary data-ton="avert">{{ cotes|length }} {{ quoi or "item(s)" }} en lecture seule sur Nakala — {{ consequence }}</summary>
   <ul data-ton="avert">
     {% for c in cotes[:200] %}<li><code>{{ c }}</code></li>{% endfor %}
     {% if cotes|length > 200 %}<li>… et {{ cotes|length - 200 }} autre(s)</li>{% endif %}

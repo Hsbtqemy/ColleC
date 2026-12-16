@@ -121,6 +121,7 @@ class Item(Base, TracabiliteMixin):
     @property
     def nakala_en_lecture_seule(self) -> bool:
         """La clé Nakala n'a pas le droit de modifier la donnée : sa couche
-        Nakala (métadonnées, fichiers, appartenance aux collections Nakala)
-        ne s'édite pas et ne se pousse pas (ORG-1)."""
+        Nakala (métadonnées, fichiers) ne s'édite pas et ne se pousse pas.
+        La ranger dans une collection reste possible : cela dépend des droits
+        sur la collection (ORG-1, sonde du 2026-12-16)."""
         return self.nakala_modifiable is False

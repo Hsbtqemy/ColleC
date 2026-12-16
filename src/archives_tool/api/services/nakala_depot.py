@@ -84,14 +84,16 @@ class DepotImpossible(Exception):
 
 
 class LectureSeuleNakala(DepotImpossible):
-    """La clé Nakala n'a pas le droit de modifier la donnée de l'item : sa
-    couche Nakala est en lecture seule (ORG-1, droits par donnée)."""
+    """La clé Nakala n'a pas le droit de modifier la donnée de l'item (sa
+    couche Nakala est en lecture seule) ou la collection visée (celle d'un
+    autre déposant) : ORG-1, droits par donnée et par collection."""
 
 
 def refuser_si_lecture_seule(item: Item) -> None:
     """Lève `LectureSeuleNakala` si l'item est en lecture seule sur Nakala :
-    toute écriture vers sa donnée (métadonnées, fichiers, publication,
-    collections) est refusée."""
+    toute écriture vers sa donnée (métadonnées, fichiers, publication) est
+    refusée. La ranger dans une collection ne l'est pas : cela dépend des
+    droits sur la collection (`collections_nakala_voulues`)."""
     if item.nakala_en_lecture_seule:
         raise LectureSeuleNakala(
             f"Item {item.cote!r} : la clé Nakala n'a pas le droit de modifier "
@@ -245,12 +247,13 @@ def collections_nakala_voulues(
 ) -> list[str]:
     """DOI des collections Nakala où l'item doit figurer : ses collections
     directes et tous leurs ancêtres (appartenance calculée, ORG-1), pour
-    celles qui sont déposées ; plus `en_plus` (la collection en cours de
-    dépôt). Trié, sans doublon."""
+    celles qui sont déposées et que la clé peut modifier (une collection
+    d'un autre déposant est laissée de côté) ; plus `en_plus` (la collection
+    en cours de dépôt). Trié, sans doublon."""
     dois = {
         c.doi_nakala
         for c in collections_et_ancetres_de_item(db, item.id)
-        if c.doi_nakala
+        if c.doi_nakala and not c.nakala_en_lecture_seule
     }
     if en_plus:
         dois.add(en_plus)
@@ -504,10 +507,13 @@ def rattacher_item(
     rien et pas idempotent (sonde du 2026-12-15), on n'envoie donc que la
     différence. N'ajoute jamais de détachement : c'est la synchronisation,
     avec aperçu, qui les propose. En dry-run, `collection_a_creer` ajoute
-    au plan la collection que le dépôt va créer."""
+    au plan la collection que le dépôt va créer.
+
+    Vaut aussi pour la donnée d'un autre déposant : ranger ne modifie pas la
+    donnée, et Nakala le permet avec les seuls droits sur la collection
+    (sonde du 2026-12-16)."""
     if not item.doi_nakala:
         raise DepotImpossible(f"Item {item.cote!r} n'est pas déposé.")
-    refuser_si_lecture_seule(item)
     voulues = collections_nakala_voulues(db, item, en_plus=collection_doi)
     actuelles = set(client.lire_collections_depot(item.doi_nakala))
     manquantes = [d for d in voulues if d not in actuelles]
@@ -544,8 +550,6 @@ class RapportDepotCollection:
     rattaches: list[RapportRattachement] = field(default_factory=list)
     non_deposables: list[str] = field(default_factory=list)  # aucun fichier local
     erreurs: list[tuple[str, str]] = field(default_factory=list)
-    # Déjà déposés mais en lecture seule sur Nakala : ni rattachés, ni touchés.
-    lecture_seule: list[str] = field(default_factory=list)
 
 
 def deposer_collection(
@@ -596,6 +600,12 @@ def deposer_collection(
     défaut ``None`` préserve le comportement existant : tous les callers
     actuels (CLI, tests directs) restent inchangés.
     """
+    if collection.nakala_en_lecture_seule:
+        raise LectureSeuleNakala(
+            f"Collection {collection.cote!r} : la clé Nakala n'a pas le droit "
+            f"de modifier la collection {collection.doi_nakala} ; on n'y dépose "
+            "rien."
+        )
     rapport = RapportDepotCollection(
         collection_cote=collection.cote,
         dry_run=dry_run,
@@ -625,6 +635,7 @@ def deposer_collection(
         rapport.collection_doi = extraire_doi(reponse)
         rapport.collection_creee = True
         collection.doi_nakala = rapport.collection_doi
+        collection.nakala_modifiable = True
         db.commit()
         logger.info(
             "depot collection ENTITE CREEE cote=%s doi=%s statut=%s",
@@ -651,12 +662,10 @@ def deposer_collection(
         except (MetaInvalide, ErreurNakala) as exc:
             rapport.erreurs.append((item.cote, str(exc)))
         else:
-            if r.deja_depose and item.nakala_en_lecture_seule:
-                rapport.lecture_seule.append(item.cote)
-            elif r.deja_depose:
+            if r.deja_depose:
                 rapport.sautes.append(item.cote)
                 # ORG-1 : déjà déposé → rattaché à ses collections au lieu
-                # d'être seulement sauté.
+                # d'être seulement sauté, même la donnée d'un autre déposant.
                 try:
                     rr = rattacher_item(
                         db,
@@ -1042,6 +1051,8 @@ class RapportPushCollection:
     non_lies: list[str] = field(default_factory=list)  # items sans doi_nakala
     erreurs: list[tuple[str, str]] = field(default_factory=list)
     lecture_seule: list[str] = field(default_factory=list)  # sans droits Nakala
+    # La collection elle-même est à un autre déposant : titre non poussé.
+    collection_lecture_seule: bool = False
 
 
 def pousser_collection(
@@ -1073,7 +1084,9 @@ def pousser_collection(
         nb_items,
         collection.doi_nakala or "—",
     )
-    if collection.doi_nakala:
+    if collection.nakala_en_lecture_seule:
+        rapport.collection_lecture_seule = True
+    elif collection.doi_nakala:
         try:
             rapport.meta_collection = pousser_metadonnees_collection(
                 db, client_lecture, client_ecriture, collection, dry_run=dry_run

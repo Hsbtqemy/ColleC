@@ -296,6 +296,36 @@ def test_nakala_modifiable_monte_et_descend_sans_perdre_le_fts(
     assert fts == fts_avant
 
 
+def test_droits_des_collections_montent_et_descendent_sans_perdre_le_fts(
+    tmp_path: Path,
+) -> None:
+    """ORG-1 : `collection.nakala_modifiable` par ALTER TABLE direct ; les
+    triggers FTS restent en place."""
+    db_path = tmp_path / "droits_collections.db"
+    cfg = _config_alembic(db_path)
+
+    def etat() -> tuple[set[str], set[tuple[str, str]]]:
+        engine = create_engine(f"sqlite:///{db_path.as_posix()}")
+        cols = {c["name"] for c in inspect(engine).get_columns("collection")}
+        fts = _objets_fts(engine)
+        engine.dispose()
+        return cols, fts
+
+    command.upgrade(cfg, "org1_nakala_modifiable")
+    cols, fts_avant = etat()
+    assert "nakala_modifiable" not in cols
+
+    command.upgrade(cfg, "org1_collection_nakala_modifiable")
+    cols, fts = etat()
+    assert "nakala_modifiable" in cols
+    assert fts == fts_avant
+
+    command.downgrade(cfg, "org1_nakala_modifiable")
+    cols, fts = etat()
+    assert "nakala_modifiable" not in cols
+    assert fts == fts_avant
+
+
 def test_migration_head_base_head(tmp_path: Path) -> None:
     """La descente défait tout (base vide), la remontée refait le même
     schéma : le `downgrade` de la migration de départ est complet."""

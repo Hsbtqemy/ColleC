@@ -19,7 +19,7 @@
   <tbody>
     {% for c in rapport.cibles %}
     <tr>
-      <td>« {{ c.titre_nakala }} »<br><code class="text-xs">{{ c.doi }}</code></td>
+      <td>« {{ c.titre_nakala }} »<br><code class="text-xs">{{ c.doi }}</code>{% if c.modifiable is false %}<br><span class="text-xs text-gray-500">à un autre déposant : rien n’y sera écrit</span>{% endif %}</td>
       <td><code>{{ c.collection_cote }}</code> ({{ c.action }})</td>
       <td><code>{{ c.prefixe }}-…</code></td>
       <td>{{ c.crees|length }} à créer{% if c.deja_existants %}, {{ c.deja_existants|length }} déjà présent(s){% endif %}</td>

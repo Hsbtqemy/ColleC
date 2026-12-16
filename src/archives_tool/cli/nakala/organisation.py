@@ -137,7 +137,7 @@ def _payload_json(rapport: RapportOrganisation) -> dict:
             for d in plan.detachements
         ],
         "videes": [{"cote": v.cote, "doi": v.doi} for v in plan.videes],
-        "lecture_seule": list(plan.lecture_seule),
+        "collections_lecture_seule": list(plan.collections_lecture_seule),
         "hors_collec": [{"collection_cote": c, "doi": d} for c, d in plan.hors_collec],
         "erreurs_lecture": [{"cote": c, "detail": e} for c, e in plan.erreurs],
         "creees": [{"cote": c, "doi": d} for c, d in rapport.creees],
@@ -175,7 +175,11 @@ def _afficher(rapport: RapportOrganisation, creer: set[int], cles: set[str]) -> 
         )
     if plan.hors_collec:
         typer.echo(f"  {len(plan.hors_collec)} dépôt(s) inconnu(s) de ColleC laissé(s)")
-    afficher_lecture_seule(plan.lecture_seule, "ni rattaché(s) ni détaché(s)")
+    afficher_lecture_seule(
+        plan.collections_lecture_seule,
+        "titre non corrigé, rien n'y est rangé ni retiré",
+        quoi="collection(s)",
+    )
     for c, e in plan.erreurs:
         typer.echo(f"  ✗ {c} illisible : {e}", err=True)
     if rapport.dry_run:

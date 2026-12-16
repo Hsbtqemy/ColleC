@@ -9,6 +9,8 @@ a reçu le droit de modifier aaa1.
 
 from __future__ import annotations
 
+from pathlib import Path
+
 import pytest
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -25,6 +27,7 @@ from archives_tool.api.services.nakala_mise_a_jour import (
     appliquer_mise_a_jour,
     planifier_mise_a_jour,
 )
+from archives_tool.db import creer_engine, creer_session_factory
 from archives_tool.external.nakala.mapper import mapper_depot
 from archives_tool.models import Collection, Fonds, Item, ItemCollection
 
@@ -132,6 +135,37 @@ def nakala_apres() -> _Nakala:
         editables=["aaa1", "bbb2"],
         titre="Manuscritos de Armonía Somers",
     )
+
+
+#: Couche ColleC posée sur un item avant une mise à jour (tests web et CLI).
+COUCHE_COLLEC = {
+    "etat_catalogage": "verifie",
+    "notes_internes": "à relire",
+    "numero": "12",
+}
+
+
+def poser_couche_collec(db: Path, cote: str) -> None:
+    """Pose `COUCHE_COLLEC` et une clé de `metadonnees` propre à ColleC."""
+    engine = creer_engine(db)
+    with creer_session_factory(engine)() as session:
+        item = _item(session, cote)
+        for champ, valeur in COUCHE_COLLEC.items():
+            setattr(item, champ, valeur)
+        item.metadonnees = {**(item.metadonnees or {}), "note_collec": "vu"}
+        session.commit()
+    engine.dispose()
+
+
+def couche_collec(db: Path, cote: str) -> dict:
+    """La couche ColleC de l'item, à comparer à `COUCHE_COLLEC`."""
+    engine = creer_engine(db)
+    with creer_session_factory(engine)() as session:
+        item = _item(session, cote)
+        lue = {champ: getattr(item, champ) for champ in COUCHE_COLLEC}
+        lue["note_collec"] = (item.metadonnees or {}).get("note_collec")
+    engine.dispose()
+    return lue
 
 
 def _item(session: Session, cote: str) -> Item:
@@ -247,6 +281,21 @@ def test_sans_cle_les_droits_ne_bougent_pas(
     assert plan.droits == []
 
 
+def test_sans_cle_une_nouvelle_donnee_arrive_en_lecture_seule(
+    session: Session, fonds_tiers: Fonds
+) -> None:
+    """Vérification d'ORG-1 : sans clé, rien n'est modifiable, comme au
+    rapatriement ; la nouvelle donnée n'est pas laissée sans droit connu."""
+    nakala = nakala_apres()
+    nakala.api_key = None
+    plan = planifier_mise_a_jour(session, nakala, fonds_tiers)
+    assert [n.cote for n in plan.nouvelles] == ["AS-ccc3"]
+    appliquer_mise_a_jour(session, nakala, fonds_tiers, dry_run=False)
+    ccc3 = _item(session, "AS-ccc3")
+    assert ccc3.nakala_modifiable is False
+    assert ccc3.nakala_en_lecture_seule
+
+
 def test_la_portee_d_une_collection(session: Session, fonds_tiers: Fonds) -> None:
     autre = creer_collection_libre(
         session,
@@ -269,3 +318,45 @@ def test_une_metadonnee_retiree_sur_nakala_disparait_en_local(
     assert [(d.champ, d.apres) for d in aaa1.metas] == [("sujets", None)]
     appliquer_mise_a_jour(session, nakala, fonds_tiers, dry_run=False)
     assert "sujets" not in (_item(session, "AS-aaa1").metadonnees or {})
+
+
+def test_la_mise_a_jour_tire_la_couche_nakala_d_une_collection_tierce(
+    session: Session, fonds_tiers: Fonds
+) -> None:
+    man = session.scalar(select(Collection).where(Collection.cote == "MAN"))
+    man.titre = "Manuscrits (titre local)"
+    man.description_interne = "Note d'équipe"
+    man.description_publique = "Texte du site"
+    man.phase = "revision"
+    session.commit()
+
+    appliquer_mise_a_jour(session, nakala_apres(), fonds_tiers, dry_run=False)
+
+    session.refresh(man)
+    assert man.titre_nakala == "Manuscritos de Armonía Somers"
+    assert man.titre == "Manuscrits (titre local)"
+    assert man.description_interne == "Note d'équipe"
+    assert man.description_publique == "Texte du site"
+    assert man.phase == "revision"
+
+
+def test_la_miroir_d_un_fonds_tiers_tire_aussi_son_titre_nakala(
+    session: Session, fonds_tiers: Fonds
+) -> None:
+    """Le rapatriement garde le titre Nakala de la miroir : la mise à jour le
+    suit, le titre local du fonds reste."""
+    miroir = fonds_tiers.collection_miroir
+    miroir.doi_nakala = "10.34847/nkl.som"
+    miroir.titre_nakala = "Archivo Somers"
+    miroir.nakala_modifiable = False
+    session.commit()
+
+    plan = planifier_mise_a_jour(session, nakala_apres(), fonds_tiers)
+    assert ("SOM", [("titre_nakala", "Manuscritos de Armonía Somers")]) in [
+        (c.cote, [(d.champ, d.apres) for d in c.diffs])
+        for c in plan.collections_tierces
+    ]
+    appliquer_mise_a_jour(session, nakala_apres(), fonds_tiers, dry_run=False)
+    session.refresh(miroir)
+    assert miroir.titre_nakala == "Manuscritos de Armonía Somers"
+    assert miroir.titre == "Somers"

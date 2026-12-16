@@ -183,7 +183,8 @@ def reserver_job(
     (UUID4 hex). Le runner consommera ce job_id pour mettre à jour l'état
     au fil de l'eau.
 
-    ``total`` doit être ``len(collection.items)`` calculé par l'appelant
+    ``total`` doit être le nombre d'items du périmètre (`items_du_perimetre`,
+    sous-collections comprises), calculé par l'appelant
     avant la réservation (évite un round-trip DB dans cette fonction
     critique sous lock).
     """

@@ -53,6 +53,7 @@ from archives_tool.api.services.nakala import (
 from archives_tool.api.services.nakala_depot import (
     DepotImpossible,
     deposer_collection,
+    items_du_perimetre,
     pousser_collection,
     pousser_item,
     publier_collection,
@@ -258,7 +259,9 @@ def _executer_rapatriement(
     `(None, redirection d'erreur)`."""
     dois = _dois_colles(doi)
     if not dois:
-        return None, _redirect_erreur("Collez au moins un DOI de collection.")
+        return None, _redirect_erreur(
+            "Collez ou cochez au moins une collection Nakala."
+        )
     client = _client_ou_none(config)
     if client is None:
         return None, _redirect_erreur("Section `nakala:` absente de la config locale.")
@@ -293,7 +296,7 @@ def _ou_none(valeur: str | None) -> str | None:
 @router.get("/nakala/rapatrier", response_class=HTMLResponse, response_model=None)
 def apercu_rapatrier(
     request: Request,
-    doi: list[str] = Query(...),
+    doi: list[str] = Query([]),
     fonds: str | None = Query(None),
     collection: str | None = Query(None),
     prefixe: str | None = Query(None),
@@ -306,7 +309,8 @@ def apercu_rapatrier(
 ) -> HTMLResponse | RedirectResponse:
     """Aperçu (dry-run) du rapatriement d'une ou plusieurs collections.
     `doi` : collé (plusieurs par champ) ou coché dans une recherche (champ
-    répété)."""
+    répété) ; absent (rien de coché), retour à la page Nakala avec un
+    message."""
     parametres = {
         "fonds": _ou_none(fonds),
         "collection": _ou_none(collection),
@@ -983,7 +987,7 @@ def lancer_depot_collection(
             fonds or cote,
             f"Collection {collection.cote} déjà déposée.",
         )
-    total = len(collection.items)
+    total = len(items_du_perimetre(db, collection))
     try:
         job_id = reserver_job(
             fonds_cote=collection.fonds.cote if collection.fonds else "",

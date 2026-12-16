@@ -176,6 +176,20 @@ def test_une_recherche_vide_renvoie_sur_la_page_nakala(web: TestClient) -> None:
     assert r.status_code == 303 and "erreur=" in r.headers["location"]
 
 
+def test_rapatrier_sans_rien_cocher_renvoie_sur_la_page_nakala(
+    web: TestClient,
+) -> None:
+    r = web.get(
+        "/nakala/rapatrier",
+        params={"nouveau_fonds_cote": "SOM"},
+        follow_redirects=False,
+    )
+    assert r.status_code == 303
+    assert "au moins une collection" in unquote(r.headers["location"])
+    page = web.get(r.headers["location"])
+    assert page.status_code == 200 and "au moins une collection" in page.text
+
+
 def test_cocher_puis_rapatrier_dans_un_nouveau_fonds(
     web: TestClient, base: Path
 ) -> None:

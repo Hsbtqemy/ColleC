@@ -559,6 +559,16 @@ class RapportDepotCollection:
     erreurs: list[tuple[str, str]] = field(default_factory=list)
 
 
+def items_du_perimetre(db: Any, collection: Collection) -> list[Item]:
+    """Les items d'une collection, sous-collections comprises (ORG-1) : le
+    dépôt, le push et la publication d'une collection en couvrent tous."""
+    return list(
+        db.scalars(
+            select(Item).where(filtre_perimetre(collection.id)).order_by(Item.cote)
+        ).all()
+    )
+
+
 def deposer_collection(
     db: Any,
     client: NakalaEcritureClient,
@@ -619,12 +629,7 @@ def deposer_collection(
         collection_doi=collection.doi_nakala,
     )
 
-    # Le périmètre : items directs et ceux des sous-collections (ORG-1).
-    items = list(
-        db.scalars(
-            select(Item).where(filtre_perimetre(collection.id)).order_by(Item.cote)
-        ).all()
-    )
+    items = items_du_perimetre(db, collection)
     total = len(items)
     logger.info(
         "depot collection START cote=%s dry_run=%s nb_items=%d doi_existant=%s",
@@ -1082,7 +1087,8 @@ def pousser_collection(
     modifie_par: str | None = None,
     licence_defaut: str = LICENCE_DEFAUT,
 ) -> RapportPushCollection:
-    """Pousse les métadonnées de la collection **puis** de ses items liés.
+    """Pousse les métadonnées de la collection **puis** de ses items liés,
+    sous-collections comprises.
 
     L'entité collection (titre/description) est poussée si elle a un
     `doi_nakala` (`meta_collection`). Puis chaque item : sans DOI →
@@ -1092,7 +1098,8 @@ def pousser_collection(
     `forcer_publie` propage à `pousser_item` (passe 22 : garde-fou
     published cross-service)."""
     rapport = RapportPushCollection(collection_cote=collection.cote, dry_run=dry_run)
-    nb_items = len(collection.items)
+    items = items_du_perimetre(db, collection)
+    nb_items = len(items)
     logger.info(
         "push collection START cote=%s dry_run=%s nb_items=%d doi_collection=%s",
         collection.cote,
@@ -1109,7 +1116,7 @@ def pousser_collection(
             )
         except (MetaInvalide, ErreurNakala) as exc:
             rapport.erreurs.append((f"collection:{collection.cote}", str(exc)))
-    for item in collection.items:
+    for item in items:
         if not item.doi_nakala:
             rapport.non_lies.append(item.cote)
             continue
@@ -1170,14 +1177,16 @@ def publier_collection(
     modifie_par: str | None = None,
     licence_defaut: str = LICENCE_DEFAUT,
 ) -> RapportPublicationCollection:
-    """Publie tous les items liés (doi_nakala) d'une collection (**irréversible**).
+    """Publie tous les items liés (doi_nakala) d'une collection, sous-collections
+    comprises (**irréversible**).
 
     Boucle `publier_item`. Items sans DOI → `non_lies` ; échec → `erreurs`
     (n'arrête pas le lot). Dry-run (défaut) → liste ce qui serait publié."""
     rapport = RapportPublicationCollection(
         collection_cote=collection.cote, dry_run=dry_run
     )
-    nb_items = len(collection.items)
+    items = items_du_perimetre(db, collection)
+    nb_items = len(items)
     if not dry_run:
         logger.warning(
             "publication collection IRREVERSIBLE START cote=%s nb_items=%d",
@@ -1190,7 +1199,7 @@ def publier_collection(
             collection.cote,
             nb_items,
         )
-    for item in collection.items:
+    for item in items:
         if not item.doi_nakala:
             rapport.non_lies.append(item.cote)
             continue

@@ -17,7 +17,13 @@ import archives_tool.api.routes.nakala_web as nakala_web
 from archives_tool.api.main import app
 from archives_tool.db import assurer_tables_fts, creer_engine, creer_session_factory
 from archives_tool.models import Base, Item
-from test_nakala_mise_a_jour import amorcer_fonds_tiers, nakala_apres
+from test_nakala_mise_a_jour import (
+    COUCHE_COLLEC,
+    amorcer_fonds_tiers,
+    couche_collec,
+    nakala_apres,
+    poser_couche_collec,
+)
 
 
 def _base(tmp_path: Path) -> Path:
@@ -98,6 +104,8 @@ def test_l_apercu_montre_les_cases_sans_rien_ecrire(
 def test_appliquer_ecrit_seulement_les_cases_cochees(
     client: TestClient, tmp_path: Path
 ) -> None:
+    db = tmp_path / "test.db"
+    poser_couche_collec(db, "AS-bbb2")
     r = client.post(
         "/nakala/mise-a-jour",
         data={"fonds": "SOM", "ecrire": ["AS-bbb2"]},
@@ -107,12 +115,14 @@ def test_appliquer_ecrit_seulement_les_cases_cochees(
     assert r.headers["location"].startswith("/nakala/mise-a-jour?fonds=SOM&faits=1")
     assert "items=1" in r.headers["location"] and "creees=0" in r.headers["location"]
     assert _item(tmp_path, "AS-bbb2").titre == "Carta segunda"
+    assert couche_collec(db, "AS-bbb2") == {**COUCHE_COLLEC, "note_collec": "vu"}
     assert _item(tmp_path, "AS-aaa1").titre == "Carta 1"
     assert _item(tmp_path, "AS-ccc3") is None  # case « creer » absente
     # Le bilan s'affiche au-dessus de ce qui reste.
     r = client.get(r.headers["location"])
     assert "Mise à jour faite : 1 item(s) réécrit(s)" in r.text
     assert 'name="ecrire" value="AS-aaa1"' in r.text
+    assert 'name="ecrire" value="AS-bbb2"' not in r.text  # plus rien à tirer
 
 
 def test_appliquer_une_collection_revient_sur_son_apercu(

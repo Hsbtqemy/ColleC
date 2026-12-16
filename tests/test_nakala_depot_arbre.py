@@ -243,3 +243,41 @@ def test_une_erreur_de_rattachement_n_arrete_pas_le_lot(
     )
     assert rapport.erreurs == [("PR-1", "Data X is already in collection Y.")]
     assert rapport.rattaches == []
+
+
+def test_pousser_et_publier_une_collection_couvrent_ses_sous_collections(
+    session: Session,
+) -> None:
+    """Vérification d'ORG-1 : comme le dépôt, le push et la publication
+    d'une collection parcourent aussi les items de ses sous-collections."""
+    from archives_tool.api.services.nakala_depot import (
+        pousser_collection,
+        publier_collection,
+    )
+
+    fonds = creer_fonds(session, FormulaireFonds(cote="SR", titre="Séries"))
+    parent = creer_collection_libre(
+        session, FormulaireCollection(cote="SR-P", titre="Parent", fonds_id=fonds.id)
+    )
+    enfant = creer_collection_libre(
+        session,
+        FormulaireCollection(
+            cote="SR-E", titre="Enfant", fonds_id=fonds.id, parent_id=parent.id
+        ),
+    )
+    sans_doi = creer_item(
+        session, FormulaireItem(cote="SR-1", titre="Sans DOI", fonds_id=fonds.id)
+    )
+    tiers = creer_item(
+        session, FormulaireItem(cote="SR-2", titre="Tiers", fonds_id=fonds.id)
+    )
+    tiers.doi_nakala = "10.34847/nkl.tiers001"
+    tiers.nakala_modifiable = False
+    session.commit()
+    for item in (sans_doi, tiers):
+        ajouter_item_a_collection(session, item.id, enfant.id)
+
+    push = pousser_collection(session, None, None, parent)
+    assert (push.non_lies, push.lecture_seule) == (["SR-1"], ["SR-2"])
+    publication = publier_collection(session, None, None, parent)
+    assert (publication.non_lies, publication.lecture_seule) == (["SR-1"], ["SR-2"])

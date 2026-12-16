@@ -9,8 +9,9 @@ montre en aperçu avant d'écrire :
   pour un item en lecture seule (Nakala fait foi), décochée pour un item
   modifiable (la version locale peut être plus récente, à pousser plutôt) ;
 - les droits de la clé, relus (portée `editable`) : appliqués d'office ;
-- titre et description des collections d'un autre déposant (celles de la clé
-  se poussent, `nakala_organisation`) : appliqués d'office ;
+- titre Nakala et description des collections d'un autre déposant, miroir
+  comprise (celles de la clé se poussent, `nakala_organisation`) : appliqués
+  d'office ; ils ne s'éditent pas dans ColleC (`couche_nakala`) ;
 - les données apparues dans une collection : proposées, cochées, avec leur
   future cote (même préfixe que leurs voisines) ;
 - les données retirées d'une collection : signalées, jamais supprimées.
@@ -18,8 +19,10 @@ montre en aperçu avant d'écrire :
 Les fichiers de chaque item suivent sa case (ajoutés, remplacés en place,
 modifiés, ordre ; retirés et binaires locaux différents signalés) :
 `nakala_mise_a_jour_fichiers`. Ne touche jamais la couche ColleC (état,
-numéro, notes, rangement local, transcription, index, annotations ; folio,
-type de page et notes d'un fichier). Décisions du 2026-12-16.
+numéro, notes, rangement local, transcription saisie dans ColleC, index,
+annotations ; folio, type de page et notes d'un fichier). La description
+d'un fichier, elle, vient de Nakala et suit la mise à jour. Décisions du
+2026-12-16.
 """
 
 from __future__ import annotations
@@ -382,8 +385,6 @@ def _comparer_collection_tierce(
         "titre_nakala": titre_collection_nakala(meta),
         "description": description_collection_nakala(meta),
     }
-    if col.est_miroir:
-        lus.pop("titre_nakala")  # la miroir garde le titre du fonds
     diffs = [
         ChampDiff(champ, getattr(col, champ) or None, valeur)
         for champ, valeur in lus.items()
@@ -395,17 +396,26 @@ def _comparer_collection_tierce(
         )
 
 
+def _nouvelles_en_lecture_seule(plan: PlanMiseAJour) -> None:
+    for nouvelle in plan.nouvelles:
+        plan._droits_nouvelles[normaliser_identifiant_nakala(nouvelle.doi)] = False
+
+
 def _relire_droits(
     client: ClientLectureNakala, plan: PlanMiseAJour, par_doi: dict[str, Item]
 ) -> None:
-    """Droits de la clé relus sur la portée `editable`. Sans clé, on ne sait
-    rien : les droits connus restent tels quels."""
+    """Droits de la clé relus sur la portée `editable`. Sans clé, ou si la
+    portée est illisible, on ne sait rien : les droits connus restent tels
+    quels, et une nouvelle donnée arrive en lecture seule, comme au
+    rapatriement (vérification d'ORG-1, 2026-12-16)."""
     if not getattr(client, "api_key", None):
+        _nouvelles_en_lecture_seule(plan)
         return
     try:
         modifiables = dois_modifiables(client)
     except ErreurNakala as exc:
         plan.erreurs.append(("droits", str(exc)))
+        _nouvelles_en_lecture_seule(plan)
         return
     for doi in plan._depots:
         item = par_doi.get(doi)

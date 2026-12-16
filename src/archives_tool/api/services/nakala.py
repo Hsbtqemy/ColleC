@@ -964,8 +964,10 @@ def _preparer_cible(
 ) -> None:
     """Crée la collection cible ou y pose le DOI (réel seulement), et note
     son id. Le titre Nakala lu va dans `titre_nakala` : un push suivant le
-    garde au lieu de le recalculer depuis l'arbre. Le droit de la clé sur la
-    collection Nakala va dans `nakala_modifiable`."""
+    garde au lieu de le recalculer depuis l'arbre. Miroir comprise : sinon
+    elle enverrait le titre du fonds, et la synchronisation renommerait la
+    collection Nakala (vérification d'ORG-1, apitest, 2026-12-16). Le droit
+    de la clé sur la collection Nakala va dans `nakala_modifiable`."""
     if cible.action == CIBLE_CREEE:
         col = creer_collection_libre(
             db,
@@ -991,7 +993,7 @@ def _preparer_cible(
     )
     if cible.action in (CIBLE_DOI_POSE, CIBLE_MIROIR):
         col.doi_nakala = cible.doi
-        if not col.est_miroir and not col.titre_nakala:
+        if not col.titre_nakala:
             col.titre_nakala = cible.titre_nakala
         if not col.description and cible.description:
             col.description = cible.description

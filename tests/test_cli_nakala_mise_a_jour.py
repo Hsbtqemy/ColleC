@@ -16,7 +16,13 @@ import archives_tool.cli._clients as clients_cli
 from archives_tool.cli import app
 from archives_tool.db import assurer_tables_fts, creer_engine, creer_session_factory
 from archives_tool.models import Base, Item
-from test_nakala_mise_a_jour import amorcer_fonds_tiers, nakala_apres
+from test_nakala_mise_a_jour import (
+    COUCHE_COLLEC,
+    amorcer_fonds_tiers,
+    couche_collec,
+    nakala_apres,
+    poser_couche_collec,
+)
 
 runner = CliRunner()
 
@@ -85,12 +91,20 @@ def test_le_dry_run_montre_le_plan_et_les_cles(options) -> None:
 
 
 def test_appliquer_avec_les_cases_par_defaut(options) -> None:
+    db = Path(options[-1])
+    poser_couche_collec(db, "AS-aaa1")
     r = _lancer(options, "--no-dry-run")
     assert r.exit_code == 0, r.output
     assert "1 item(s) réécrit(s), 1 donnée(s) ajoutée(s)" in r.output
     assert _titre(options, "AS-aaa1") == "Carta primera"
     assert _titre(options, "AS-bbb2") == "Carta 2"
     assert _titre(options, "AS-ccc3") == "Carta 3"
+    # Couche ColleC intacte ; une relance ne propose plus l'item réécrit.
+    assert couche_collec(db, "AS-aaa1") == {**COUCHE_COLLEC, "note_collec": "vu"}
+    relance = _lancer(options)
+    assert relance.exit_code == 0, relance.output
+    assert "AS-aaa1 (" not in relance.output  # ni ~ ni · : plus de diff
+    assert "+ nouvelle" not in relance.output
 
 
 def test_appliquer_des_lignes_choisies(options) -> None:

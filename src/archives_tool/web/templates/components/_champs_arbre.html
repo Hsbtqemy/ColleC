@@ -6,12 +6,15 @@
    - `titre_nakala` : valeur saisie ('' : calculé)
    - `prefixe_racine` : début du titre calculé sans parent (« Fonds / »)
    - `titre` : titre courant de la collection, pour le titre proposé
+   - `titre_fige` : titre Nakala non éditable (collection en lecture seule
+     sur Nakala)
 
    Le titre Nakala proposé se calcule ici pour l'affichage initial ;
    `titre_nakala_propose.js` le recalcule quand on change de parent ou de
    titre. Chaque option porte son préfixe en `data-prefixe` (attribut
    échappé par Jinja, jamais une chaîne JS). #}
-{% macro champs_arbre(options, parent_id, titre_nakala, prefixe_racine, titre) %}
+{% macro champs_arbre(options, parent_id, titre_nakala, prefixe_racine, titre,
+                      titre_fige=false) %}
   {% set prefixe = namespace(valeur=prefixe_racine) %}
   {% for o in options %}{% if o.id == parent_id %}{% set prefixe.valeur = o.prefixe_nakala %}{% endif %}{% endfor %}
   <div class="champ-groupe">
@@ -43,6 +46,7 @@
            value="{{ titre_nakala }}"
            placeholder="{{ prefixe.valeur }}{{ titre }}"
            data-titre-nakala
+           {% if titre_fige %}disabled{% endif %}
            {% if 'titre_nakala' in erreurs %}aria-invalid="true"{% endif %}
            class="champ-texte">
     {% if 'titre_nakala' in erreurs %}

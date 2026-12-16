@@ -55,6 +55,7 @@ from archives_tool.api.services.fonds import (
     lister_fonds,
 )
 from archives_tool.api.services.conflits import ConflitVersion
+from archives_tool.api.services.couche_nakala import champs_figes_collection
 from archives_tool.api.services.items import (
     ids_rattaches_directement,
     lister_items_collection,
@@ -465,6 +466,7 @@ def page_collection_modifier(
             erreurs={},
             fonds_query=fonds,
             phases=list(PhaseChantier),
+            champs_figes=champs_figes_collection(collection),
             **_contexte_arbre(db, collection.fonds, collection),
         ),
     )
@@ -520,6 +522,7 @@ def soumettre_collection_modifier(
                 },
                 fonds_query=fonds,
                 phases=list(PhaseChantier),
+                champs_figes=champs_figes_collection(collection),
                 **_contexte_arbre(db, collection.fonds, collection),
             ),
             status_code=409,
@@ -536,6 +539,7 @@ def soumettre_collection_modifier(
                 erreurs=e.erreurs,
                 fonds_query=fonds,
                 phases=list(PhaseChantier),
+                champs_figes=champs_figes_collection(collection),
                 **_contexte_arbre(db, collection.fonds, collection),
             ),
             status_code=400,

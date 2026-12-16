@@ -57,7 +57,10 @@ from archives_tool.api.services.fonds import (
     modifier_fonds,
 )
 from archives_tool.api.services.conflits import ConflitVersion
-from archives_tool.api.services.couche_nakala import est_champ_nakala
+from archives_tool.api.services.couche_nakala import (
+    CHAMPS_COLLECTION_NAKALA,
+    est_champ_nakala,
+)
 from archives_tool.api.services.pages.champs_editables import (
     CHAMPS_COLLECTION_EDITABLES_INLINE,
     CHAMPS_FONDS_EDITABLES_INLINE,
@@ -397,6 +400,18 @@ def _verifier_champ(entite: _Entite, field: str) -> None:
         )
 
 
+def _verifier_couche_collection(col, field: str) -> None:
+    """403 sur la couche Nakala d'une collection en lecture seule (ORG-1)."""
+    if col.nakala_en_lecture_seule and field in CHAMPS_COLLECTION_NAKALA:
+        raise HTTPException(
+            status_code=403,
+            detail=(
+                f"Champ {field!r} en lecture seule : la clé Nakala n'a pas le "
+                "droit de modifier cette collection."
+            ),
+        )
+
+
 def _valeur(obj, field: str) -> str:
     return getattr(obj, field, None) or ""
 
@@ -513,6 +528,7 @@ def ouvrir_editeur_collection(
     _refuser_en_lecture_seule()
     _verifier_champ(_COLLECTION, field)
     col = _lire_collection(db, cote, fonds)
+    _verifier_couche_collection(col, field)
     urls = url_champ("collection", col.cote, fonds)
     return _editeur_entite(
         request, db, _COLLECTION, urls, field, _valeur(col, field), col.version
@@ -555,6 +571,7 @@ def soumettre_edition_inline_collection(
     """Modifie un champ d'une collection (contrat : docstring du module)."""
     _verifier_champ(_COLLECTION, field)
     col = _lire_collection(db, cote, fonds)
+    _verifier_couche_collection(col, field)
     urls = url_champ("collection", col.cote, fonds)
     return _enregistrer_entite(
         request, db, _COLLECTION, col, urls, field, valeur, version, utilisateur

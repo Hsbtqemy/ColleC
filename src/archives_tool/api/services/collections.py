@@ -21,6 +21,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session, selectinload
 
+from archives_tool.api.services.couche_nakala import garder_couche_nakala_collection
 from archives_tool.api.services.conflits import (
     convertir_stale_data,
     verifier_et_incrementer_version,
@@ -259,14 +260,18 @@ def modifier_collection(
     """Met à jour une collection.
 
     Refuse de changer `fonds_id` d'une miroir (rattachement immuable
-    par invariant). Les autres champs sont libres. Conflit de cote
-    rattrapé via IntegrityError.
+    par invariant). Sur une collection en lecture seule sur Nakala, la
+    couche Nakala (titre Nakala, description, DOI) garde sa valeur : elle
+    ne change que par une mise à jour tirée de Nakala. Les autres champs
+    sont libres. Conflit de cote rattrapé via IntegrityError.
     """
     erreurs = valider_cote_titre(formulaire.cote, formulaire.titre)
     if erreurs:
         raise CollectionInvalide(erreurs)
 
     col = lire_collection(db, collection_id)
+    if col.nakala_en_lecture_seule:
+        garder_couche_nakala_collection(formulaire, col)
 
     if (
         col.type_collection == TypeCollection.MIROIR.value

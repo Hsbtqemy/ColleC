@@ -5,7 +5,9 @@
    - `fonds_query` (cote du fonds parent ou None — pour les liens
      de retour en cas d'annulation et le redirect après succès)
    - `phases` (list[PhaseChantier])
-   - `options_parent`, `prefixe_racine` : place dans l'arbre (ORG-1) #}
+   - `options_parent`, `prefixe_racine` : place dans l'arbre (ORG-1)
+   - `champs_figes` : couche Nakala non éditable (collection en lecture
+     seule sur Nakala), vide sinon #}
 {% extends "base.html" %}
 {% from "components/_champ_form.html" import champ, textarea, selecteur with context %}
 {% from "components/_champs_arbre.html" import champs_arbre with context %}
@@ -38,6 +40,14 @@
   {# Verrou optimiste : version lue à l'ouverture remontée au save. #}
   <input type="hidden" name="version" value="{{ collection.version }}">
   {% include "components/banner_conflit_version.html" %}
+  {% if champs_figes %}
+    <p class="message message-info" id="lecture-seule-nakala">
+      Lecture seule sur Nakala : la clé n’a pas le droit de modifier cette
+      collection. Titre sur Nakala, description courte et DOI ne changent que
+      par une mise à jour tirée de Nakala ; le titre, la place dans l’arbre,
+      les descriptions publique et interne et la phase restent modifiables.
+    </p>
+  {% endif %}
 
   <section class="formulaire-section">
     <h2 class="surtitre">
@@ -64,14 +74,16 @@
       Place dans l'arbre
     </h2>
     {{ champs_arbre(options_parent, formulaire.parent_id, formulaire.titre_nakala,
-                    prefixe_racine, formulaire.titre) }}
+                    prefixe_racine, formulaire.titre,
+                    titre_fige='titre_nakala' in champs_figes) }}
   </section>
 
   <section class="formulaire-section">
     <h2 class="surtitre">
       Description
     </h2>
-    {{ textarea('description', 'Description courte', formulaire.description) }}
+    {{ textarea('description', 'Description courte', formulaire.description,
+                lecture_seule='description' in champs_figes) }}
     {{ textarea('description_publique', 'Description publique',
                 formulaire.description_publique,
                 help_text='Destinée aux exports Dublin Core / Nakala.',
@@ -100,7 +112,8 @@
     </h2>
     {{ champ('doi_nakala', 'DOI Nakala',
              formulaire.doi_nakala,
-             placeholder='10.34847/nkl.xxxxxxxx', mono=true) }}
+             placeholder='10.34847/nkl.xxxxxxxx', mono=true,
+             lecture_seule='doi_nakala' in champs_figes) }}
   </section>
 
   <div class="formulaire-pied">

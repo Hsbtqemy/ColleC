@@ -26,6 +26,9 @@
 {% set base_url_avec_fonds = base_url ~ ('?fonds=' ~ fonds_query if fonds_query else '') %}
 {# Édition en ligne (htmx 4) : routes /collection/<cote>/champ/<cle>. #}
 {% set _url_champ = url_champ('collection', col.cote, detail.fonds_parent.cote if detail.fonds_parent else None) %}
+{# Couche Nakala (description, DOI) : pas d'éditeur sur une collection en
+   lecture seule sur Nakala (ORG-1) ; elle ne change que par une mise à jour. #}
+{% set _url_champ_nakala = none if col.nakala_en_lecture_seule else _url_champ %}
 
 {% block title %}{{ col.titre }} — archives-tool{% endblock %}
 
@@ -86,7 +89,7 @@
         {% call zone_editable("phase", _url_champ) %}{{ affichage("phase", col.phase) }}{% endcall %}
       </p>
       <p class="text-sm text-gray-700 mt-1">
-        {% call zone_editable("description", _url_champ) %}{{ affichage("description", col.description, q_surligne) }}{% endcall %}
+        {% call zone_editable("description", _url_champ_nakala) %}{{ affichage("description", col.description, q_surligne) }}{% endcall %}
       </p>
       {# DOI Nakala : déplacé dans la boîte Synthèse (cf.
          components/synthese_collection.html section Identifiants).

@@ -296,6 +296,45 @@ def test_une_seule_collection_dans_un_nouveau_fonds_nomme_devient_sa_miroir(
     assert fonds.titre == "Archivo Somers / Manuscritos"
 
 
+def test_la_miroir_d_un_nouveau_fonds_nomme_garde_le_titre_nakala(session) -> None:
+    """Vérification d'ORG-1 : un fonds nommé autrement que la collection
+    Nakala ; sa miroir envoie le titre Nakala lu, pas celui du fonds (sinon
+    la synchronisation renommerait la collection sur Nakala)."""
+    from archives_tool.api.services.nakala_depot import collection_vers_metas
+
+    rapatrier_collections(
+        session,
+        _client_somers(),
+        [SOM_A],
+        nouveau_fonds_cote="SOM",
+        nouveau_fonds_titre="Fonds Somers",
+    )
+    fonds = session.scalar(select(Fonds).where(Fonds.cote == "SOM"))
+    miroir = fonds.collection_miroir
+    assert miroir.titre == "Fonds Somers"
+    assert miroir.titre_nakala == "Archivo Somers / Manuscritos"
+    titres = [
+        m["value"]
+        for m in collection_vers_metas(miroir)
+        if m["propertyUri"] == f"{_NKL}title"
+    ]
+    assert titres == ["Archivo Somers / Manuscritos"]
+
+
+def test_la_miroir_d_un_fonds_existant_qui_recoit_le_doi_garde_le_titre_nakala(
+    session,
+) -> None:
+    creer_fonds(session, FormulaireFonds(cote="PRESSE", titre="Fonds de presse"))
+    rapatrier_collection(
+        session, _client_por_favor(), PF, fonds_cote="PRESSE", collection_cote="PRESSE"
+    )
+    miroir = session.scalar(
+        select(Fonds).where(Fonds.cote == "PRESSE")
+    ).collection_miroir
+    assert miroir.doi_nakala == PF
+    assert titre_nakala_effectif(miroir) == "Por Favor"
+
+
 @pytest.mark.parametrize(
     ("kwargs", "motif"),
     [

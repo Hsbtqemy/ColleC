@@ -33,13 +33,14 @@
 {% endset %}
 {% call cadre(_resume) %}
 
-  {# DOI Nakala de la collection, éditable en ligne (`_url_champ`, défini
-     par collection_lecture.html). Toujours affiché, même vide, pour
+  {# DOI Nakala de la collection, éditable en ligne (`_url_champ_nakala`,
+     défini par collection_lecture.html : aucun éditeur si la collection est
+     en lecture seule sur Nakala). Toujours affiché, même vide, pour
      permettre l'ajout hors de la page Modifier. #}
   <div class="synthese-identifiants">
     <span class="synthese-identifiant">
       <span class="synthese-identifiant-libelle">DOI Nakala</span>
-      {% call zone_editable("doi_nakala", _url_champ, classes="synthese-doi") %}{{ affichage("doi_nakala", synthese.doi_nakala) }}{% endcall %}
+      {% call zone_editable("doi_nakala", _url_champ_nakala, classes="synthese-doi") %}{{ affichage("doi_nakala", synthese.doi_nakala) }}{% endcall %}
     </span>
   </div>
 

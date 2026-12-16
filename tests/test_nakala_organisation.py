@@ -20,6 +20,7 @@ from archives_tool.api.services.collections import (
     ajouter_item_a_collection,
     creer_collection_libre,
     definir_parent,
+    retirer_item_de_collection,
 )
 from archives_tool.api.services.fonds import FormulaireFonds, creer_fonds
 from archives_tool.api.services.items import FormulaireItem, creer_item
@@ -242,3 +243,51 @@ def test_il_faut_une_miroir_deposee(session: Session, fonds_arbre: dict) -> None
     session.commit()
     with pytest.raises(DepotImpossible, match="miroir"):
         planifier_organisation(session, fonds_arbre["nakala"], fonds_arbre["fonds"])
+
+
+_TIERS = {"isOwner": False, "isAdmin": False, "isEditor": False, "isDepositor": False}
+
+
+def test_organiser_localement_un_fonds_tiers_ne_pousse_rien(session: Session) -> None:
+    """Fonds rapatrié d'un autre déposant : miroir et collections à plat, en
+    lecture seule. Les ranger en arbre, les renommer, déplacer une donnée de
+    l'une à l'autre reste local : la synchronisation n'a rien à faire et
+    n'écrit rien sur Nakala."""
+    fonds = creer_fonds(session, FormulaireFonds(cote="SOM", titre="Somers"))
+    miroir = fonds.collection_miroir
+    miroir.doi_nakala, miroir.titre_nakala = MIROIR, "Archivo Somers"
+    nakala = FauxNakala()
+    cols = {}
+    for cote, doi in (("CARTAS", PF), ("MANUS", PF74)):
+        col = creer_collection_libre(
+            session, FormulaireCollection(cote=cote, titre=cote, fonds_id=fonds.id)
+        )
+        col.doi_nakala, col.titre_nakala = doi, cote.capitalize()
+        cols[cote] = col
+    for col in (miroir, *cols.values()):
+        col.nakala_modifiable = False
+    carta = creer_item(
+        session, FormulaireItem(cote="AS-1", titre="Carta", fonds_id=fonds.id)
+    )
+    carta.doi_nakala, carta.nakala_modifiable = D1, False
+    ajouter_item_a_collection(session, carta.id, cols["CARTAS"].id)
+    session.commit()
+    nakala.ajouter(MIROIR, collection_vers_metas(miroir), [D1], _TIERS)
+    nakala.ajouter(PF, collection_vers_metas(cols["CARTAS"]), [D1], _TIERS)
+    nakala.ajouter(PF74, collection_vers_metas(cols["MANUS"]), [], _TIERS)
+
+    # Organisation locale : MANUS sous CARTAS, renommée ; la carta passe
+    # de CARTAS à MANUS.
+    definir_parent(session, cols["MANUS"].id, cols["CARTAS"].id)
+    cols["MANUS"].titre = "Manuscrits (rangement local)"
+    ajouter_item_a_collection(session, carta.id, cols["MANUS"].id)
+    retirer_item_de_collection(session, carta.id, cols["CARTAS"].id)
+    session.commit()
+
+    plan = planifier_organisation(session, nakala, fonds)
+    assert sorted(plan.collections_lecture_seule) == ["CARTAS", "MANUS", "SOM"]
+    assert not plan.a_faire
+    rapport = appliquer_organisation(session, nakala, nakala, fonds, dry_run=False)
+    assert rapport.creees == [] and rapport.titres_corriges == []
+    assert rapport.nb_rattachements == 0 and rapport.nb_detachements == 0
+    assert nakala.ecritures == []

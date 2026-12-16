@@ -168,8 +168,11 @@ portée `editable` de la clé (`external/nakala/droits.py`, une lecture paginée
 par rapatriement) ; un dépôt par ColleC le met à vrai. La couche Nakala d'un
 item (`api/services/couche_nakala.py`) : titre, description, date, langue,
 type COAR, DOI, et les clés de `metadonnees` remplies depuis Nakala
-(créateurs, auteurs, sujets, licence, langues, `dcterms_*`). Sur un item en
-lecture seule, le formulaire la montre figée, l'édition en ligne la refuse
+(créateurs, auteurs, sujets, licence, langues, `dcterms_*`), et pour chaque
+fichier son nom, son contenu, son embargo et sa description, qui est aussi
+la transcription du scan (`Fichier.description_externe`). Sur un item en
+lecture seule, le formulaire la montre figée, la transcription d'un scan ne
+s'édite plus (403, formulaire masqué), l'édition en ligne la refuse
 (403), le service ignore ce qu'un formulaire y change ; seule une mise à jour
 tirée de Nakala l'écrit. Pousser, publier et pousser des fichiers la refusent
 (`LectureSeuleNakala`). Publier demande plus que modifier : le propriétaire
@@ -216,9 +219,32 @@ vers Nakala. L'aperçu montre, sans rien écrire :
 - les données retirées d'une collection Nakala : signalées, **jamais
   supprimées** en local (notes, transcription et rangement restent).
 
+Les **fichiers** d'un item suivent sa case
+(`api/services/nakala_mise_a_jour_fichiers.py`), appariés par sha1 puis, pour
+les restes, par nom :
+
+- **ajouté** sur Nakala : un `Fichier` est créé (une référence Nakala ;
+  ColleC ne télécharge pas de binaire) ;
+- **remplacé** (même nom, nouveau sha1) : mis à jour en place ; folio, type
+  de page, notes et annotations restent, les aperçus locaux sont effacés
+  pour être refaits ;
+- **modifié** (même sha1) : nom, description, embargo repris ; l'ordre
+  devient celui de Nakala ;
+- **retiré** de Nakala : signalé, jamais supprimé. Son lien marche encore :
+  une donnée publiée sert toujours, par son sha1, le téléchargement et
+  l'image IIIF d'un fichier retiré, avec ou sans clé (sonde
+  `scripts/explorer_fichier_retire_nakala.py`, 2026-12-16) ;
+- **contenu différent** d'un fichier qui a un binaire local : signalé
+  seulement. Prendre le sha1 de Nakala ferait renvoyer l'ancien binaire au
+  prochain push, classé « modifié », sans garde-fou ; sans rien changer, le
+  push voit le fichier de Nakala comme orphelin et refuse par défaut.
+
+Un fichier purement local (sans `sha1_nakala`) n'est jamais touché ; il
+passe après ceux de Nakala.
+
 La couche ColleC n'est jamais touchée : état, numéro, notes, rangement
-local, clés de `metadonnees` propres à ColleC. Les fichiers non plus : leur
-mise à jour sera un lot à part. Une donnée présente dans deux collections
+local, clés de `metadonnees` propres à ColleC ; d'un fichier, folio, type de
+page, notes, annotations. Une donnée présente dans deux collections
 relues n'est comparée qu'une fois. Ce mécanisme remplace, sur la page du
 fonds, le bouton « Rafraîchir depuis Nakala », qui ne relisait que la miroir.
 

@@ -870,7 +870,13 @@ d'une version reste **téléchargeable par son sha1** via le DOI de base
 (`GET /data/{doi}/{sha1}` → 200) **et** via le DOI versionné
 (`/data/{doi}.vN/{sha1}`). Les octets sont archivés / adressés par contenu —
 « retirer » ne détruit rien (un retrait via push n'entraîne donc pas de perte
-de donnée côté Nakala).
+de donnée côté Nakala). L'image IIIF suit (sonde
+`scripts/explorer_fichier_retire_nakala.py`, 2026-12-16, donnée publiée) :
+après le retrait, `/iiif/{doi}/{sha1}/info.json` répond toujours 200, avec ou
+sans clé, comme par `/iiif/{doi}.vN/{sha1}/info.json`. Au passage :
+`…/full/!200,200/0/default.jpg` renvoie **500** sur une image plus petite que
+200 px (IIIF 3 refuse d'agrandir sans `^` ; `full/^!200,200` → 200), fichier
+présent ou retiré.
 
 ⚠️ **Nuance majeure : les versions snapshotent les FICHIERS, pas les
 métadonnées.** Résoudre `.v1`/`.v2`/`.v3` renvoie pour chacune un **jeu de

@@ -9,7 +9,14 @@ statut: interrompu
 collections imbriquées, projection à plat vers Nakala, rapatriement de n'importe quel
 fonds, deux couches. Le schéma (`parent_id`, colonnes retirées) se fait dans REF-4.
 
-**Arrêté sur** — lot « Mise à jour depuis Nakala » (`76a4cb2`, 16 décembre) : un bouton sur la
+**Arrêté sur** — lot « Fichiers mis à jour depuis Nakala » (`93d40e4`, 16 décembre) : la mise à
+jour tire aussi les fichiers de chaque item, avec sa case : ajoutés, remplacés en place
+(folio, notes, annotations gardés), nom, description, embargo et ordre de Nakala ; un
+fichier retiré (son lien marche encore, sonde du 16 décembre) ou dont le binaire local
+diffère est signalé, jamais changé. La transcription d'un scan, description du fichier
+sur Nakala, est figée sur un item en lecture seule. Vérifié en lecture sur apitest.
+Suite 2373.
+Avant : lot « Mise à jour depuis Nakala » (`76a4cb2`, 16 décembre) : un bouton sur la
 page du fonds et sur celle d'une collection, et `nakala mettre-a-jour`, tirent ce qui a
 changé sur Nakala, en aperçu d'abord : items à réécrire (une case chacun, cochée pour
 la lecture seule), nouvelles données (cochées, cote au préfixe des voisines), droits
@@ -24,9 +31,9 @@ collections de la clé ; une collection d'un autre déposant ne reçoit rien. V�
 de bout en bout sur apitest (collection perso, une donnée à soi et une d'un autre
 compte). Publier demande d'être propriétaire ou administrateur de la donnée (un
 partage en édition modifie mais ne publie pas, sonde à deux comptes). Suite 2364. Lots précédents : Rapatriement, cibles (`7219d0f`),
-Synchronisation (`fb5fafc`), Dépôt (`50496bc`), Organisation (`fc7df4e`). Suite : la
-mise à jour des fichiers depuis Nakala (lot à part), le rapatriement d'un fonds public
-d'un autre déposant de bout en bout, l'import vers une collection.
+Synchronisation (`fb5fafc`), Dépôt (`50496bc`), Organisation (`fc7df4e`). Suite : le
+rapatriement d'un fonds public d'un autre déposant de bout en bout, l'import vers une
+collection, les titres multilingues.
 
 ## Reste
 
@@ -60,8 +67,11 @@ d'un autre déposant de bout en bout, l'import vers une collection.
 - [x] La mise à jour d'un fonds tiers ne fait que tirer, avec un aperçu, et ne touche
   pas la couche ColleC (tests service, web et CLI : état, notes et clés ColleC intacts
   après application ; une relance n'a plus rien à faire)
-- [ ] La mise à jour depuis Nakala tire aussi les fichiers ajoutés, retirés ou
-  remplacés, avec un aperçu (lot à part)
+- [x] La mise à jour depuis Nakala tire aussi les fichiers ajoutés, retirés ou
+  remplacés, avec un aperçu (tests : un remplacé garde folio et notes, un retiré et un
+  binaire local différent ne sont que signalés, une relance n'a plus rien à écrire)
+- [x] Sur un item en lecture seule, la transcription d'un scan (description du fichier
+  sur Nakala) s'affiche sans s'éditer ; la route la refuse en 403 (test)
 - [ ] L'import (assistant et profils) vise une collection, pas seulement le fonds
 - [x] Une collection créée par rapatriement reçoit le titre Nakala lu dans
   `titre_nakala` : un push suivant ne le recalcule pas
@@ -124,5 +134,15 @@ un item modifiable (la version locale peut être plus récente) ; les fichiers d
 lot à part. Une donnée retirée de Nakala est signalée, jamais supprimée (§ 6). Le
 bouton « Rafraîchir depuis Nakala » de la page du fonds est remplacé ; la route et
 les commandes `rafraichir` restent.
+
+Fichiers (choix de Hugo, 16 décembre) : un fichier retiré de Nakala est signalé et
+gardé ; un remplacé (même nom) est mis à jour en place ; ils suivent la case de
+l'item ; un fichier qui a un binaire local n'est que signalé si son contenu a changé
+sur Nakala (prendre le sha1 ferait renvoyer l'ancien binaire au push, sans garde-fou).
+La transcription d'un scan est de la couche Nakala : figée en lecture seule ; celle d'un
+fonds tiers ira dans le texte de la couche ColleC (TRA-1). Sonde du 16 décembre
+(`scripts/explorer_fichier_retire_nakala.py`, donnée publiée `nkl.111biasj`, versions
+1 → 3) : un fichier retiré reste servi par son sha1, téléchargement et IIIF, avec ou
+sans clé.
 
 Dépend de REF-4.

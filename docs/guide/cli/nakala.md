@@ -219,6 +219,15 @@ affiché en dry-run :
 - **`!`** : un item dont la donnée n'est plus dans sa collection Nakala.
   ColleC ne le supprime jamais.
 
+Les fichiers d'un item suivent sa ligne `~` / `·` : `fichier ajouté`,
+`fichier remplacé` (même nom, nouveau contenu, mis à jour en place : folio,
+notes et annotations restent), `fichier modifié` (nom, description,
+embargo), `ordre des fichiers`. Deux cas sont seulement signalés par une
+ligne `!` : un fichier retiré de Nakala (gardé, son lien marche encore) et un
+fichier dont le binaire local diffère de celui de Nakala (ColleC ne télécharge
+pas de binaire ; le prochain `pousser-fichiers` refusera tant que ce n'est
+pas tranché).
+
 ```bash
 # Le plan
 archives-tool nakala mettre-a-jour SOM
@@ -231,7 +240,7 @@ archives-tool nakala mettre-a-jour SOM --collection MAN --no-dry-run \
 La page du fonds et celle d'une collection proposent la même opération
 (« Mettre à jour depuis Nakala »), avec une case par item et par nouvelle
 donnée. En JSON : `items` (avec `lecture_seule`, `coche_par_defaut`,
-`champs`), `nouvelles`, `droits`, `collections_tierces`, `retirees`, puis,
+`champs`, `fichiers`, `ordre_fichiers`), `fichiers_signales`, `nouvelles`, `droits`, `collections_tierces`, `retirees`, puis,
 une fois appliqué, `items_ecrits`, `creees`, `droits_poses`,
 `collections_ecrites`, `erreurs`.
 

@@ -15,9 +15,20 @@
 | Unité | La **page d'un fichier** : `(fichier, page)`, page 1 pour une image. Une page de PDF se rend en image pour être vue et annotée comme une image |
 | Pseudonymes | Une **variante** de la personne par défaut ; un pseudonyme collectif, ou qui a sa propre carrière, devient une **personne à part, liée** à chacune des vraies |
 | Annotorious | **Passage à la version 3**, ouvert par une page de test sous la CSP de ColleC ; si elle échoue, on garde la 2.7 |
-| Ordre des lots | Texte, puis Annotorious 3 et index de personnes, puis commentaires sur un passage, puis mode transcription et moteurs |
+| Ordre des lots | Texte, puis index de personnes, puis Annotorious 3 et zones, puis commentaires sur un passage, puis mode transcription et moteurs (revu après l'exploration de Por Favor, § 10) |
+| Pages en double | Un PDF et des images des mêmes pages s'apparient (page *n* = image *n*) ; texte, zones et index vont sur l'image (§ 3) |
+| Rôle d'un fichier | `Fichier.role` : `page`, `document` ou `annexe` (§ 3) |
+| Index importé | Depuis un index tabulaire et depuis un ours, avec aperçu, lot annulable, sans doublon à la relance (§ 6) |
 | Moteurs | **EasyOCR** au départ (éprouvé dans BéDéditeur), **Tesseract** à évaluer |
 | Autorités | **Lien manuel** (IdRef, BnF, VIAF, Wikidata) dès l'index ; la recherche assistée (API IdRef) plus tard, en lot à part |
+
+**Corpus d'essai.** ColleC n'est pas encore en service : il mûrit d'abord
+(précisé par Hugo le 2026-12-16). Por Favor (`10.34847/nkl.716dhx95`, PDF à
+couche texte) est un **corpus d'exemple** qu'on explore avec ColleC pour
+éprouver chaque lot, dans une base à part, pas un fonds qu'on met en
+exploitation. La base de travail (`archives.db`) reste vide. Ce que sa
+première exploration a appris est au § 12 ; les §§ 3, 6 et 10 en tiennent
+compte (validé le même jour).
 
 ## 2. Ce qui existe, ce qui change
 
@@ -65,6 +76,45 @@ recadré : on la ramène par un facteur d'échelle (BéDéditeur
 **`AnnotationRegion.page`** : entier, 1 par défaut ; la migration met 1 aux
 zones existantes.
 
+### Plusieurs représentations d'une même page
+
+Un item peut porter **les mêmes pages deux fois** : Por Favor dépose chaque
+numéro en un PDF complet et en une image par page (§ 12). Le texte se lit dans
+le PDF, mais on regarde, annote et indexe les images (servies en IIIF, nettes).
+
+- **Appariement** : la page *n* du PDF correspond à l'image *n* de l'item.
+  Il est proposé seulement si le nombre de pages du PDF égale le nombre
+  d'images ; si les noms portent un numéro de page (`…_num-2.pdf`,
+  `…_num-2_06.jpg`), il doit concorder. Sinon, rien n'est apparié et c'est
+  signalé. L'appariement se montre en aperçu avant d'écrire (principe 3).
+- **Où va le texte** : sur la page de l'**image** (`page_fichier` de l'image,
+  numéro 1), source `pdf`, avec la provenance (fichier PDF et page) dans
+  `texte_moteur`. Les zones, les emplacements et les commentaires vont aussi
+  sur l'image. Une page de PDF ne se rend pour être vue que si elle n'a pas
+  d'image.
+- **Coordonnées** : les boîtes de mots du PDF (en points) se ramènent aux
+  pixels de l'image, page par page (largeur de l'image / largeur de la page ;
+  les pages d'un même numéro ne font pas toutes la même taille).
+- **Dimensions** des images rapatriées : absentes de la base ; elles se lisent
+  dans le `info.json` IIIF de l'image, à l'appariement ou au premier affichage.
+
+### Le rôle d'un fichier dans l'item
+
+Un item mêle des pages et d'autres fichiers : chez Por Favor, le PDF du
+numéro, un tableur et un JSON (§ 12). Aujourd'hui tous ont un `ordre` de page
+et `type_page = page` : la liseuse les compterait parmi les pages. D'où
+une colonne `Fichier.role` (couche ColleC), déduite au rapatriement et à
+l'import, modifiable :
+
+- `page` : une image affichée dans la liseuse (le défaut) ;
+- `document` : une autre représentation des pages (le PDF complet), offerte au
+  téléchargement et source de texte ;
+- `annexe` : des données jointes (tableur, JSON, texte), offertes au
+  téléchargement, sources possibles de l'index (§ 6).
+
+`type_page` (couverture, planche…) reste la nature d'une page ; il ne
+s'applique qu'au rôle `page`.
+
 **Rendu.** Une page de PDF se rend à la demande (pypdfium2) et se met en
 cache comme un dérivé ; OpenSeadragon l'affiche comme une image, Annotorious y
 trace des zones. Le binaire vient du fichier local, sinon de Nakala, téléchargé
@@ -82,6 +132,10 @@ fichier de l'utilisateur, jamais la vérité (principe 1).
    souvent de transcription chez les déposants. Jamais pour un PDF de plusieurs
    pages (une description pour N pages).
 3. **`fichier`** : un texte ou un ALTO déposé avec la donnée.
+
+Le texte extrait se **normalise** : NFC, et les césures en fin de ligne
+recollées (l'extracteur rend une césure conditionnelle par un caractère de
+remplacement : « no por￾que », § 12).
 4. **`ocr:<moteur>`** : un moteur de l'extra `[ocr]` (lot 4).
 5. **`manuel`** : la saisie.
 
@@ -153,6 +207,50 @@ Règles :
 - Les zones `identifying` existantes ne sont pas converties : ColleC n'a pas
   encore servi sur des données réelles, elles restent des annotations.
 
+### Importer un index
+
+L'index le plus riche n'est pas toujours dans les métadonnées : chez Por
+Favor, Nakala ne déclare qu'un créateur par numéro (le directeur), alors que
+chaque numéro joint **un tableur des dessins page par page** et **son ours**
+en JSON (§ 12). Saisir à la main ce qui existe déjà n'a pas de sens : l'index
+s'importe.
+
+Deux formes, généralisées au-delà de Por Favor :
+
+1. **Un index tabulaire** : une ligne par emplacement. Un profil dit quelle
+   colonne désigne l'image (nom de fichier, code, ou numéro d'ordre), laquelle
+   la personne, et le rôle (une colonne, ou une valeur fixe : la colonne
+   « Gráficos » de Por Favor veut dire « dessin »). Chaque ligne donne une
+   pièce sur cette image, avec une participation. Des lignes consécutives de
+   la même personne (Perich p. 6, 7, 8) restent des pièces distinctes : rien
+   ne dit que c'est un seul dessin ; on les fusionne à la main.
+2. **Un ours** : une liste « rôle : nom ». Chaque entrée donne une
+   participation à une pièce **sans emplacement** de type « ours », au niveau
+   de l'item (« Forges, conseil de direction, n° 2 »).
+
+Le tableur ou l'ours vient d'un fichier `annexe` de l'item (téléchargé de
+Nakala comme le reste), ou d'un tableur unique pour tout un fonds. Règles :
+
+- **Aperçu avant d'écrire** (principe 3) : pièces créées, personnes
+  rapprochées, personnes nouvelles, lignes non comprises (image introuvable,
+  nom vide).
+- **Rapprochement des noms** : un nom égal (après NFC, casse et accents
+  ignorés) à une forme retenue ou à une variante désigne la personne ; sinon
+  une personne nouvelle est proposée, avec ce nom comme forme retenue. Jamais
+  de rapprochement approché sans validation (« M. Vázquez Montalban » et
+  « Manuel Vázquez Montalbán » se relient à la main, par une variante).
+- **Rôles** : les intitulés lus (« Colaboradores », « Consejo de
+  dirección », « Diseño gráfico »…) se rangent dans le vocabulaire des rôles
+  par une table de correspondance du profil ; un intitulé inconnu est montré
+  dans l'aperçu, pas inventé.
+- **Certitude** : celle que déclare le profil (par défaut `attribuee` : un
+  index n'est pas une signature lue).
+- **Un lot annulable** : l'import a un identifiant de lot ; l'annuler retire ce
+  qu'il a créé (pièces, participations, personnes restées sans pièce), sur le
+  modèle de `OperationFichier` (principe 4).
+- **Relancer** n'ajoute pas de doublon : une pièce importée garde la trace de
+  sa ligne d'origine (fichier, ligne) et n'est pas recréée.
+
 ## 7. Les commentaires
 
 Un seul modèle, `AnnotationRegion`, deux ancrages sur une même page :
@@ -221,15 +319,23 @@ Règles reprises de BéDéditeur :
 
 ## 10. Les lots
 
-1. **Texte** : `page_fichier`, téléchargement du binaire Nakala en cache,
-   couche texte des PDF (pdfplumber), description Nakala d'une image comme
-   source, `page_fts`, résultats de recherche avec extrait et lien vers la
-   page. Por Favor devient cherchable.
-2. **Annotorious 3 et index de personnes** : la page de test, la migration
-   d'Annotorious, les pages de PDF rendues et annotables, puis les tables de
-   l'index, la saisie des pièces et la page d'une personne.
-3. **Commentaires sur un passage** : ancrage par citation et réancrage.
-4. **Mode transcription et moteurs** : la page dédiée, l'extra `[ocr]`,
+Revu le 2026-12-16 après l'exploration de Por Favor : l'index n'a pas besoin
+de zones pour être éprouvé (un emplacement sans zone désigne une image
+entière) et Por Favor fournit de quoi le remplir ; il passe donc avant
+Annotorious, qui formait avec lui le lot 2 du premier ordre.
+
+1. **Texte** : `page_fichier`, rôle des fichiers, téléchargement du binaire
+   Nakala en cache, couche texte des PDF (pdfplumber) et appariement PDF ↔
+   images, description Nakala d'une image comme source, `page_fts`, résultats
+   de recherche avec extrait et lien vers la page. Por Favor sert à l'éprouver
+   (§ 1).
+2. **Index de personnes** : les tables, l'import d'un index tabulaire et d'un
+   ours, la page d'une personne, les échelles calculées ; saisie à la main sans
+   zone.
+3. **Annotorious 3 et zones** : la page de test, la migration, les zones sur
+   les emplacements, les pages de PDF sans image rendues et annotables.
+4. **Commentaires sur un passage** : ancrage par citation et réancrage.
+5. **Mode transcription et moteurs** : la page dédiée, l'extra `[ocr]`,
    EasyOCR puis l'évaluation de Tesseract.
 
 ## 11. Laissé ouvert
@@ -237,7 +343,42 @@ Règles reprises de BéDéditeur :
 - **Public ou privé** : ce qui passe dans le site se tranche dans SITE-1 ;
   d'ici là, tout est interne.
 - **Effort de saisie** de l'index (créer une pièce en traçant sa zone, garder
-  rôle et personne d'une pièce à la suivante) : à régler au lot 2, à l'usage.
+  rôle et personne d'une pièce à la suivante) : à régler aux lots 2 et 3, à
+  l'usage.
 - **Recherche IdRef assistée** : un lot à part, après une sonde de l'API.
 - **Surlignage** des mots trouvés dans l'image : après le lot 1, si l'usage le
   demande (il faudrait garder les boîtes des mots).
+
+## 12. Constats sur Por Favor (exploration du 2026-12-16)
+
+Rapatrié sans clé, en lecture seule, dans une base d'exploration à part
+(`data/exploration.db`) ; rien n'a été écrit sur Nakala. Fonds PF, 178 items,
+7459 fichiers.
+
+- **Fichiers par numéro** : un PDF complet (173 items), une image JPG par page
+  (6936 en tout, environ 40 par numéro, servies en IIIF), un tableur `.xls`
+  (172 ; 5 `.ods`), un `.json` (173). Tous rangés comme des pages, `type_page
+  = page`, avec un ordre (le tableur en premier sur le numéro 2).
+- **Numéro 2 (1974)** : le PDF a 36 pages et l'item 36 images ; les noms
+  concordent (`Por Favor_1974_ano-1_num-2.pdf`, `…_num-2_01.jpg` à `_36`). Pages
+  de 675 à 684 points de large, pas toutes égales.
+- **Couche texte du PDF** (même numéro, lue avec pypdfium2) : environ 2 000
+  caractères par page en moyenne ; de 2 000 à 6 600 sur les pages d'articles,
+  presque rien (0 à 400) sur les pages de dessins. Texte lisible sur les
+  articles, bruité sur les titres en graphisme ; césures marquées par un
+  caractère de remplacement.
+- **Métadonnées Nakala** d'un item : titre, date, type, langue, description,
+  deux sujets, licence, **un seul créateur** (le directeur, « Arce,
+  Eduardo »). Pas de contributeur.
+- **Le `.xls`** (numéro 2) : colonnes `Código`, `Página`, `Gráficos` ; une
+  ligne par page de dessin : code de l'image (`…_num-2_06`), numéro de page,
+  dessinateur (Perich, Cesc, Forges, Máximo, Reiser, Oski). 13 lignes.
+- **Le `.json`** (numéro 2) : un Dublin Core en clés françaises (`Titre`,
+  `Créateur`, `Contributeur`, `Format`…), dont l'**ours** sous
+  `Contributeur` : « Consejo de dirección : Forges », « Redactor jefe : Juan
+  Marsé », « Colaboradores : Cesc »… 27 entrées « rôle : nom » ; `Format`
+  donne « 300 x 235 mm, 36 p. ».
+- **Dimensions** des images : absentes de la base (`largeur_px` vide).
+- À vérifier sur l'ensemble avant de s'y fier : que tous les PDF ont autant de
+  pages que d'images (un seul numéro vérifié), et que tous les tableurs ont les
+  mêmes colonnes.

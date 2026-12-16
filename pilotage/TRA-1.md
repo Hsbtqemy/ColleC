@@ -15,7 +15,10 @@ partie.
 (`docs/developpeurs/texte-index-annotation-cadrage.md`, 16 décembre) : texte dans une
 table à part (`page_fichier`), unité = page d'un fichier, pseudonymes en variante ou
 personne liée, Annotorious 3 après une page de test sous la CSP, EasyOCR puis
-Tesseract à évaluer, liens d'autorité manuels. Rien de codé. Prochain lot : Texte.
+Tesseract à évaluer, liens d'autorité manuels. Complétée après l'exploration de Por
+Favor (base à part, lecture seule) : PDF et images des mêmes pages appariés, rôle d'un
+fichier, index importé d'un tableur et d'un ours ; l'index passe avant Annotorious.
+Rien de codé. Prochain lot : Texte.
 
 ## Reste
 
@@ -32,33 +35,46 @@ Tesseract à évaluer, liens d'autorité manuels. Rien de codé. Prochain lot : 
 ### Texte
 - [ ] Le texte d'une page vit dans `page_fichier`, avec sa source ; la description
   Nakala d'un fichier n'est jamais écrite par une passe (test)
+- [ ] Chaque fichier a un rôle (`page`, `document`, `annexe`) déduit au rapatriement et
+  à l'import ; la liseuse ne montre que les pages (test sur un item à la Por Favor)
 - [ ] La couche texte d'un PDF remplit le texte de ses pages, local ou téléchargé de
-  Nakala dans un cache purgeable (test sur un PDF de plusieurs pages)
+  Nakala dans un cache purgeable ; césures recollées, texte en NFC (test sur un PDF de
+  plusieurs pages)
+- [ ] Un PDF et les images des mêmes pages s'apparient seulement si nombres et noms
+  concordent, avec un aperçu ; le texte va sur l'image, avec sa provenance (test, y
+  compris un refus quand les nombres diffèrent)
 - [ ] Le texte d'une image entre dans la recherche ; un résultat donne un extrait et
   ouvre la bonne image (test)
-- [ ] Le texte d'une page de PDF entre dans la recherche ; un résultat ouvre la bonne
-  page (test)
+- [ ] Le texte d'une page de PDF sans image entre dans la recherche ; un résultat ouvre
+  la bonne page (test)
 - [ ] Le texte reconnu pré-remplit sans jamais écraser une saisie humaine ; une page
   verrouillée est écartée des passes (test)
-
-### Annotorious 3
-- [ ] Une page de test servie avec la CSP de ColleC trace, modifie et supprime une zone
-  avec Annotorious 3, sans violation dans la console ; sinon la note dit qu'on garde
-  la 2.7
-- [ ] Les zones existantes passent de 2.7 à 3 sans perte (aller-retour W3C, test)
-- [ ] Une page de PDF s'affiche dans la visionneuse et reçoit des zones, stockées avec
-  leur page en pixels de référence (300 dpi)
 
 ### Index de personnes
 - [ ] Une pièce sur quatre images apparaît une seule fois sur la page de la personne
   (test)
 - [ ] L'index d'une revue et celui d'un fonds se calculent en remontant les collections,
   sans saisie supplémentaire (test)
+- [ ] Un index tabulaire s'importe avec un profil (image, personne, rôle) : aperçu,
+  personnes rapprochées par nom exact (accents et casse ignorés), nouvelles proposées,
+  lignes non comprises montrées (test sur le tableur d'un numéro de Por Favor)
+- [ ] Un ours « rôle : nom » s'importe en participations sans emplacement ; un rôle
+  inconnu de la table de correspondance est montré, pas inventé (test)
+- [ ] Un import se relance sans doublon et s'annule en lot (test)
 - [ ] Les créateurs Nakala d'un item rapatrié sont proposés, jamais écrits d'office
 - [ ] Un pseudonyme collectif est une personne liée à chacun de ses membres ; ses
   pièces apparaissent sur sa page (test)
 - [ ] L'index sort en tableur ; une participation sur une zone sort en annotation W3C
   `identifying` (test)
+
+### Annotorious 3
+- [ ] Une page de test servie avec la CSP de ColleC trace, modifie et supprime une zone
+  avec Annotorious 3, sans violation dans la console ; sinon la note dit qu'on garde
+  la 2.7
+- [ ] Les zones existantes passent de 2.7 à 3 sans perte (aller-retour W3C, test)
+- [ ] Un emplacement de l'index reçoit une zone tracée sur son image
+- [ ] Une page de PDF sans image s'affiche dans la visionneuse et reçoit des zones,
+  stockées avec leur page en pixels de référence (300 dpi)
 
 ### Commentaires
 - [ ] Un commentaire s'ancre sur un passage du texte d'une page ; après une correction

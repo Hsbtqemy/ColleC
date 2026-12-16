@@ -30,6 +30,30 @@ class TypePage(enum.StrEnum):
     AUTRE = "autre"
 
 
+class RoleFichier(enum.StrEnum):
+    """Rôle d'un fichier dans son item (TRA-1, cadrage § 3), couche ColleC.
+
+    `page` : une image affichée dans la liseuse ; `document` : une autre
+    représentation des pages (le PDF complet), source de texte ; `annexe` :
+    des données jointes (tableur, JSON, texte)."""
+
+    PAGE = "page"
+    DOCUMENT = "document"
+    ANNEXE = "annexe"
+
+
+class SourceTexte(enum.StrEnum):
+    """Qui a écrit en dernier le texte d'une page (TRA-1, cadrage § 4).
+
+    Une passe de reconnaissance écrit `ocr:<moteur>` (lot 5), hors de cette
+    énumération fermée."""
+
+    PDF = "pdf"
+    NAKALA = "nakala"
+    FICHIER = "fichier"
+    MANUEL = "manuel"
+
+
 class TypeOperationFichier(enum.StrEnum):
     RENAME = "rename"
     MOVE = "move"

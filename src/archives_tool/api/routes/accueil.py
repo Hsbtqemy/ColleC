@@ -66,6 +66,9 @@ def page_recherche(
         description="Raffinement query (concaténé à q avec AND FTS5).",
     ),
     page: int = Query(1, ge=1, description="Numéro de page (1-based)."),
+    page_textes: int = Query(
+        1, ge=1, description="Page des résultats dans le texte des pages."
+    ),
     par_page: int = Query(
         50,
         ge=10,
@@ -100,6 +103,7 @@ def page_recherche(
         calculer_options_filtres_recherche,
         parser_filtres_recherche,
         rechercher,
+        rechercher_pages,
     )
     from archives_tool.models import Collection, Fonds
 
@@ -143,6 +147,12 @@ def page_recherche(
         par_page=par_page,
     )
 
+    # TRA-1 : le texte des pages, à part (son propre classement, sa propre
+    # pagination), même portée et mêmes filtres d'items.
+    pages_textes = rechercher_pages(
+        db, q, scope=scope, filtres=filtres, page=page_textes
+    )
+
     fonds_scope = None
     collection_scope = None
     if fonds_id is not None:
@@ -173,6 +183,7 @@ def page_recherche(
             filtres=filtres,
             options_filtres=options_filtres,
             etats_disponibles=list(EtatCatalogage),
+            pages_textes=pages_textes,
         ),
     )
 

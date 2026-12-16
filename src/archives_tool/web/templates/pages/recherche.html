@@ -332,7 +332,8 @@
      2. on a des résultats → compteur + liste (que ce soit en mode query ou « tout afficher »)
      3. rien de posé → invitation « Tapez une requête ». #}
   {% set intention_posee = q or (filtres and filtres.actifs) or fonds_scope or collection_scope or (types_filtres|length) %}
-  {% if intention_posee and not resultats %}
+  {% set _a_pages = pages_textes is defined and pages_textes.total %}
+  {% if intention_posee and not resultats and not _a_pages %}
     <p class="text-sm text-gray-500 italic">
       Aucun résultat{% if q %} pour <strong>« {{ q }} »</strong>{% endif %}{% if fonds_scope %}
       dans le fonds {{ fonds_scope.cote }}{% endif %}{% if collection_scope %}
@@ -461,11 +462,55 @@
         </nav>
       </div>
     {% endif %}
-  {% else %}
+  {% elif not _a_pages %}
     <p class="text-sm text-gray-500 italic">
       Tapez une requête pour rechercher dans les cotes, titres,
-      descriptions et métadonnées de l'outil.
+      descriptions et métadonnées de l'outil, et dans le texte des pages.
     </p>
+  {% endif %}
+
+  {# TRA-1 — résultats dans le texte des pages, à part : une ligne par page,
+     extrait surligné, lien vers la bonne page du bon item dans la liseuse.
+     Pagination propre (`page_textes`), qui garde la page des autres
+     résultats. #}
+  {% if _a_pages %}
+  <section class="resultats-pages" id="resultats-pages" aria-labelledby="titre-resultats-pages">
+    <h2 id="titre-resultats-pages" class="surtitre">
+      Dans le texte des pages
+      <span class="font-tabular text-gray-700">{{ pages_textes.total }}</span>
+    </h2>
+    <ul class="space-y-3">
+      {% for r in pages_textes.resultats %}
+        <li class="resultat">
+          <div class="resultat-entete">
+            <span class="type-entite" data-type="page">Page</span>
+            <a href="{{ r.lien }}" class="cote">{{ r.item_cote }}</a>
+            <span class="resultat-titre">{{ r.item_titre or '(sans titre)' }}</span>
+            <span class="resultat-contexte">
+              {{ r.fichier_nom }}{% if r.page_pdf %}, p. {{ r.page_pdf }}{% endif %}
+              · <code class="font-mono">{{ r.fonds_cote }}</code>
+            </span>
+          </div>
+          {% if r.snippet %}
+            <p class="resultat-extrait">{{ r.snippet | snippet_fts_safe }}</p>
+          {% endif %}
+        </li>
+      {% endfor %}
+    </ul>
+    {% if pages_textes.nb_pages > 1 %}
+      <nav class="pagination pagination-libre" aria-label="Pagination du texte des pages">
+        {% if pages_textes.page > 1 %}
+          <a href="{{ _query_string(page_num=page) }}&page_textes={{ pages_textes.page - 1 }}"
+             class="pagination-page" aria-label="Pages précédentes">‹</a>
+        {% endif %}
+        <span class="pagination-compte">{{ pages_textes.page }} / {{ pages_textes.nb_pages }}</span>
+        {% if pages_textes.page < pages_textes.nb_pages %}
+          <a href="{{ _query_string(page_num=page) }}&page_textes={{ pages_textes.page + 1 }}"
+             class="pagination-page" aria-label="Pages suivantes">›</a>
+        {% endif %}
+      </nav>
+    {% endif %}
+  </section>
   {% endif %}
 
 </div>

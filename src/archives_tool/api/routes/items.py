@@ -57,6 +57,7 @@ from archives_tool.api.templating import templates
 from archives_tool.models import (
     EtatCatalogage,
     Fichier,
+    fichiers_pour_liseuse,
     normaliser_transcription,
 )
 
@@ -134,6 +135,7 @@ def page_item_visionneuse(
     request: Request,
     fonds: str = Query(...),
     fichier_courant: int = Query(1, ge=1),
+    page: int = Query(1, ge=1, description="Page d'un PDF (texte à saisir)"),
     q: str = Query(""),
     db: Session = Depends(get_db),
     nom_base: str = Depends(get_nom_base),
@@ -141,11 +143,12 @@ def page_item_visionneuse(
 ) -> HTMLResponse:
     """Ancien layout V0.9.2-gamma : 3 zones cartouche / visionneuse /
     panneau fichiers. Reste utile pour le catalogage page-par-page —
-    ``/item/<cote>`` envoie sur la fiche depuis V0.9.5."""
+    ``/item/<cote>`` envoie sur la fiche depuis V0.9.5. Montre tous les
+    fichiers de l'item, quel que soit leur rôle (TRA-1)."""
     fonds_obj = _charger_fonds_ou_404(db, fonds)
     try:
         detail = composer_page_item(
-            db, cote, fonds_obj, fichier_courant_pos=fichier_courant
+            db, cote, fonds_obj, fichier_courant_pos=fichier_courant, page_courante=page
         )
     except ItemIntrouvable as e:
         raise HTTPException(
@@ -172,6 +175,10 @@ def page_lire_item(
     cote: str,
     request: Request,
     fichier: int = Query(1, ge=1, description="Position 1-indexée du fichier courant"),
+    autre: int | None = Query(
+        None, description="Id d'un document hors de la séquence des pages"
+    ),
+    page: int = Query(1, ge=1, description="Page à ouvrir dans un PDF"),
     db: Session = Depends(get_db),
     nom_base: str = Depends(get_nom_base),
     utilisateur: str = Depends(get_utilisateur_courant),
@@ -181,10 +188,22 @@ def page_lire_item(
     Layout 3 colonnes : métadonnées (gauche) | visionneuse (centre) |
     vignettes (droite). Navigation HTMX swap pour changer de fichier
     sans reload. Navigation reload classique pour changer d'item.
+
+    TRA-1 : la séquence ne montre que les pages (`fichiers_pour_liseuse`) ;
+    `autre` ouvre un document hors séquence, `page` la page d'un PDF (lien
+    d'un résultat de recherche dans le texte).
     """
     fonds_obj = _charger_fonds_ou_404(db, fonds_cote)
     try:
-        detail = composer_page_item(db, cote, fonds_obj, fichier_courant_pos=fichier)
+        detail = composer_page_item(
+            db,
+            cote,
+            fonds_obj,
+            fichier_courant_pos=fichier,
+            pour_liseuse=True,
+            autre_fichier_id=autre,
+            page_courante=page,
+        )
     except ItemIntrouvable as e:
         raise HTTPException(
             status_code=404, detail=f"Item {cote!r} introuvable."
@@ -250,14 +269,23 @@ def page_lire_item_visionneuse_partial(
             detail="Fichier introuvable dans cet item.",
         )
 
-    # Position 1-indexée du fichier dans l'ordre courant. Recompose
+    # Position 1-indexée du fichier dans la séquence de la liseuse (les
+    # pages, TRA-1) ; hors séquence (un document), position 0. Recompose
     # le detail item pour avoir bandeau + vignettes à jour.
-    fichiers_tries = sorted(item.fichiers, key=lambda f: f.ordre)
+    sequence = fichiers_pour_liseuse(item.fichiers)
     position = next(
-        (i + 1 for i, f in enumerate(fichiers_tries) if f.id == fichier_id),
-        1,
+        (i + 1 for i, f in enumerate(sequence) if f.id == fichier_id),
+        0,
     )
-    detail = composer_page_item(db, cote, fonds_obj, fichier_courant_pos=position)
+    detail = composer_page_item(
+        db,
+        cote,
+        fonds_obj,
+        fichier_courant_pos=max(1, position),
+        pour_liseuse=True,
+        autre_fichier_id=fichier_id if position == 0 else None,
+    )
+    position = detail.position_courante
     fichier_precedent_id = detail.fichiers[position - 2].id if position > 1 else None
     fichier_suivant_id = (
         detail.fichiers[position].id if position < len(detail.fichiers) else None
@@ -277,8 +305,8 @@ def page_lire_item_visionneuse_partial(
     )
 
 
-@router.post("/item/{cote}/fichiers/{fichier_id}/transcription")
-def item_fichier_transcription(
+@router.post("/item/{cote}/fichiers/{fichier_id}/description-nakala")
+def item_fichier_description_nakala(
     cote: str,
     fichier_id: int,
     fonds: str = Query(...),
@@ -286,11 +314,12 @@ def item_fichier_transcription(
     fichier_courant: int = Form(1),
     db: Session = Depends(get_db),
 ) -> RedirectResponse:
-    """Enregistre la transcription (description publique) d'un scan (S7).
+    """Enregistre la description d'un fichier sur Nakala (S7), poussée avec
+    la donnée. Ce n'est plus la transcription : le texte des pages vit dans
+    `page_fichier` (TRA-1, routes `texte`).
 
-    Surface d'édition = viewer de catalogage (`/item/<cote>/visionneuse`,
-    même page que « Annoter ») ; la liseuse l'affiche en lecture seule.
-    Vérifie l'appartenance fichier→item→fonds (anti-confused-deputy) avant
+    Surface d'édition = panneau des fichiers de la visionneuse de catalogage
+    (`/item/<cote>/visionneuse`). Vérifie l'appartenance fichier→item→fonds (anti-confused-deputy) avant
     d'écrire. Texte vide → `None` (pas de transcription). Bloqué 423 en
     lecture seule par le middleware, 403 sur un item en lecture seule sur
     Nakala (ORG-1 : couche Nakala) ; le formulaire est masqué côté
@@ -313,13 +342,12 @@ def item_fichier_transcription(
             detail="Fichier introuvable dans cet item.",
         )
     if item.nakala_en_lecture_seule:
-        # ORG-1 : la transcription est la description du fichier sur Nakala
-        # (couche Nakala) ; sans droit sur la donnée, elle ne change que par
-        # une mise à jour tirée de Nakala.
+        # ORG-1 : la description du fichier est de la couche Nakala ; sans
+        # droit sur la donnée, elle ne change que par une mise à jour tirée
+        # de Nakala.
         raise HTTPException(
             status_code=403,
-            detail="Lecture seule sur Nakala : la transcription suit la "
-            "description du fichier sur Nakala.",
+            detail="Lecture seule sur Nakala : la description du fichier suit Nakala.",
         )
     nouvelle = normaliser_transcription(texte)
     if nouvelle != fichier.description_externe:

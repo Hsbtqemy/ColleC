@@ -32,6 +32,21 @@
     }
   }
 
+  // TRA-1 : le panneau « Texte de la page » de la liseuse (une section par
+  // page, `data-texte-pages` = id du fichier) suit la page visible.
+  function montrerTextePage(fichierId, page) {
+    const panneau = document.querySelector(`[data-texte-pages="${fichierId}"]`);
+    if (!panneau) return;
+    let trouve = false;
+    panneau.querySelectorAll("[data-texte-page]").forEach(function (bloc) {
+      const visible = parseInt(bloc.dataset.textePage, 10) === page;
+      bloc.hidden = !visible;
+      trouve = trouve || visible;
+    });
+    const absent = panneau.querySelector("[data-texte-absent]");
+    if (absent) absent.hidden = trouve;
+  }
+
   function initialiser(wrapper, pdfjsLib) {
     if (wrapper.dataset.pdfReady === "1") return;
     wrapper.dataset.pdfReady = "1";
@@ -81,6 +96,7 @@
       zoomInfo.textContent = `${Math.round(zoomMult * 100)} %`;
       btnZoomOut.disabled = zoomMult <= ZOOM_MIN + 1e-6;
       btnZoomIn.disabled = zoomMult >= ZOOM_MAX - 1e-6;
+      montrerTextePage(wrapper.dataset.fichierId, pageVisible);
     }
 
     let hauteurEstimee = 600;  // mise à jour par calculerScaleCible
@@ -319,6 +335,12 @@
       recreerPages();
       maj_compteur();
       observerPages();
+      // TRA-1 : ouvrir à la page demandée (résultat de recherche).
+      const initiale = parseInt(wrapper.dataset.pageInitiale || "1", 10);
+      if (initiale > 1 && initiale <= nbPages) {
+        const cible = pagesContainer.querySelector(`[data-page-num="${initiale}"]`);
+        if (cible) cible.scrollIntoView({ block: "start" });
+      }
     }).catch(function (err) {
       console.error("PDF load error:", err);
       afficherErreur(`Impossible de charger ${nom} : ${err.message || err}`);

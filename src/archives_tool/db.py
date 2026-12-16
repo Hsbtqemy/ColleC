@@ -52,6 +52,7 @@ _COLONNES_POSTERIEURES: tuple[tuple[str, str], ...] = (
     ("item", "nakala_modifiable"),
     ("collection", "nakala_modifiable"),
     ("session_import", "cible_data"),
+    ("fichier", "role"),
 )
 
 
@@ -353,6 +354,53 @@ _SQL_PEUPLEMENT_FTS: list[str] = [
 ]
 
 
+#: Index du texte des pages (TRA-1, cadrage § 5) : une ligne par page qui a
+#: du texte, `rowid` = `page_fichier.id`. À part de `item_fts` : modifier un
+#: item ne rebalaie pas ses pages, et le texte ne noie pas le titre dans le
+#: classement. Mode standard (texte stocké) pour `snippet()`. Distinct des
+#: listes ci-dessus : `alembic/helpers.py` ne recrée que les triggers des
+#: tables `item`, `fonds` et `collection`. La migration `tra1_texte` en porte
+#: une copie figée.
+_SQL_TABLE_PAGE_FTS = """
+    CREATE VIRTUAL TABLE IF NOT EXISTS page_fts USING fts5(
+        texte,
+        tokenize='unicode61 remove_diacritics 2'
+    )
+"""
+
+_NOMS_TRIGGERS_PAGE_FTS: tuple[str, ...] = (
+    "page_fts_insert",
+    "page_fts_delete",
+    "page_fts_update",
+)
+
+_SQL_TRIGGERS_PAGE_FTS: list[str] = [
+    """
+    CREATE TRIGGER page_fts_insert AFTER INSERT ON page_fichier
+    WHEN new.texte IS NOT NULL BEGIN
+      INSERT INTO page_fts(rowid, texte) VALUES (new.id, new.texte);
+    END
+    """,
+    """
+    CREATE TRIGGER page_fts_delete AFTER DELETE ON page_fichier BEGIN
+      DELETE FROM page_fts WHERE rowid = old.id;
+    END
+    """,
+    """
+    CREATE TRIGGER page_fts_update AFTER UPDATE OF texte ON page_fichier BEGIN
+      DELETE FROM page_fts WHERE rowid = old.id;
+      INSERT INTO page_fts(rowid, texte)
+      SELECT new.id, new.texte WHERE new.texte IS NOT NULL;
+    END
+    """,
+]
+
+_SQL_PEUPLEMENT_PAGE_FTS = """
+    INSERT INTO page_fts(rowid, texte)
+    SELECT id, texte FROM page_fichier WHERE texte IS NOT NULL
+"""
+
+
 def assurer_tables_fts(engine: Engine) -> None:
     """Crée les tables virtuelles FTS5 + leurs triggers de synchro si
     pas déjà présentes. Idempotent (CREATE TABLE IF NOT EXISTS,
@@ -384,10 +432,16 @@ def assurer_tables_fts(engine: Engine) -> None:
             conn.execute(text(f"DROP TRIGGER IF EXISTS {trigger}"))
         for sql in _SQL_TRIGGERS_FTS:
             conn.execute(text(sql))
+        conn.execute(text(_SQL_TABLE_PAGE_FTS))
+        for trigger in _NOMS_TRIGGERS_PAGE_FTS:
+            conn.execute(text(f"DROP TRIGGER IF EXISTS {trigger}"))
+        for sql in _SQL_TRIGGERS_PAGE_FTS:
+            conn.execute(text(sql))
 
 
 def reindexer_fts(engine: Engine) -> dict[str, int]:
-    """Vide puis repeuple les 3 tables FTS depuis les tables source.
+    """Vide puis repeuple les tables FTS (items, fonds, collections, texte
+    des pages) depuis les tables source.
 
     À appeler :
     - après un upgrade qui ajoute le FTS sur une base existante
@@ -408,8 +462,10 @@ def reindexer_fts(engine: Engine) -> dict[str, int]:
         conn.execute(text("DELETE FROM item_fts"))
         conn.execute(text("DELETE FROM fonds_fts"))
         conn.execute(text("DELETE FROM collection_fts"))
+        conn.execute(text("DELETE FROM page_fts"))
         for sql in _SQL_PEUPLEMENT_FTS:
             conn.execute(text(sql))
+        conn.execute(text(_SQL_PEUPLEMENT_PAGE_FTS))
         counts["item"] = conn.execute(
             text("SELECT COUNT(*) FROM item_fts")
         ).scalar_one()
@@ -418,5 +474,8 @@ def reindexer_fts(engine: Engine) -> dict[str, int]:
         ).scalar_one()
         counts["collection"] = conn.execute(
             text("SELECT COUNT(*) FROM collection_fts")
+        ).scalar_one()
+        counts["page"] = conn.execute(
+            text("SELECT COUNT(*) FROM page_fts")
         ).scalar_one()
     return counts

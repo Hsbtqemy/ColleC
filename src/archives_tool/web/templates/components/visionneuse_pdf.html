@@ -16,14 +16,18 @@
    - url : URL du PDF
    - nom : nom du fichier (pour fallback message)
    - id : id du Fichier (suffixe DOM unique)
+   - page_initiale : page à ouvrir (1 par défaut)
 #}
 
-{% macro visionneuse_pdf(url, nom, id) -%}
-{# Styles : « Visionneuse PDF » dans collec.css. #}
+{% macro visionneuse_pdf(url, nom, id, page_initiale=1) -%}
+{# Styles : « Visionneuse PDF » dans collec.css. `page_initiale` : page à
+   ouvrir (résultat de recherche dans le texte, TRA-1). #}
 <div class="visionneuse-pdf"
      id="visionneuse-pdf-{{ id }}"
      data-pdf-url="{{ url }}"
-     data-pdf-nom="{{ nom }}">
+     data-pdf-nom="{{ nom }}"
+     data-fichier-id="{{ id }}"
+     data-page-initiale="{{ page_initiale or 1 }}">
 
   {# Barre de contrôles : navigation pages, zoom, rotation, télécharger.
      Le compteur "N / M" devient un input pour aller à une page précise.

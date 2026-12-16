@@ -53,7 +53,9 @@
   <div id="zone-visionneuse" class="zone-visionneuse-liseuse">
     {{ visionneuse_consultation(f_courant, item.cote, fonds_cote,
                                 annotations_lecture_seule=True,
-                                transcription_lecture=True) }}
+                                transcription_lecture=True,
+                            textes=detail.textes,
+                            page_courante=detail.page_courante) }}
   </div>
 
   {# Droite : vignettes en colonne fixe. Variante simple (pas le
@@ -74,6 +76,34 @@
                          item.cote, fonds.cote,
                          mode_consultation=True) }}
     </div>
+    {# TRA-1 — fichiers hors de la séquence des pages (le PDF complet, un
+       tableur, un JSON) : ouverts à part (un PDF dans la visionneuse) ou
+       téléchargés. #}
+    {% if detail.autres_fichiers %}
+    <section class="autres-fichiers" id="autres-fichiers" aria-labelledby="titre-autres-fichiers">
+      <h3 id="titre-autres-fichiers" class="surtitre">Autres fichiers</h3>
+      <ul>
+        {% for f in detail.autres_fichiers %}
+        {% set _src = f.url_telechargement_externe or ('/item/' ~ item.cote ~ '/fichiers/' ~ f.id ~ '?fonds=' ~ fonds.cote) %}
+        <li>
+          <span class="vignette-nom">{{ f.nom_fichier }}</span>
+          <span class="text-xs text-gray-500">{{ f.role }}</span>
+          {% if f.extension == 'pdf' %}
+          <a hx-get="/lire/{{ fonds.cote }}/{{ item.cote }}/visionneuse/{{ f.id }}"
+             hx-target="#zone-visionneuse" hx-swap="innerHTML"
+             hx-push-url="/lire/{{ fonds.cote }}/{{ item.cote }}?autre={{ f.id }}"
+             href="/lire/{{ fonds.cote }}/{{ item.cote }}?autre={{ f.id }}"
+             class="lien-discret">Ouvrir</a>
+          {% endif %}
+          {# url_safe : iiif_url_nakala peut venir d'un import malicieux. #}
+          <a href="{{ _src | url_safe }}"
+             {% if f.url_telechargement_externe %}target="_blank" rel="noopener"{% endif %}
+             class="lien-discret">Télécharger</a>
+        </li>
+        {% endfor %}
+      </ul>
+    </section>
+    {% endif %}
   </aside>
 </div>
 

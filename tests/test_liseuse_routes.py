@@ -318,6 +318,9 @@ def test_liseuse_vignette_placeholder_couleur_pdf(
             chemin_relatif=None,
             nom_fichier="thumb-test.pdf",
             ordre=95,
+            # TRA-1 : un PDF est un `document`, hors des vignettes de la
+            # liseuse ; rangé en page ici pour tester son placeholder.
+            role="page",
             iiif_url_nakala="https://api.nakala.fr/data/10.1/x/jklm",
         )
         db.add(f_pdf)
@@ -368,7 +371,7 @@ def test_liseuse_pdf_mode_scroll_continu(
         fid = f_pdf.id
 
     try:
-        response = client_demo.get("/lire/HK/HK-001?fichier=94")
+        response = client_demo.get(f"/lire/HK/HK-001?autre={fid}")
         assert response.status_code == 200
         # Conteneur scrollable + parent des wrappers
         assert "visionneuse-pdf-scroll" in response.text
@@ -458,7 +461,7 @@ def test_liseuse_dispatcher_pdf_charge_pdfjs(
         fid = f_pdf.id
 
     try:
-        response = client_demo.get("/lire/HK/HK-001?fichier=99")
+        response = client_demo.get(f"/lire/HK/HK-001?autre={fid}")
         assert response.status_code == 200
         # Marqueurs du composant visionneuse_pdf
         assert 'class="visionneuse-pdf"' in response.text
@@ -506,7 +509,7 @@ def test_liseuse_dispatcher_xlsx_tombe_en_fallback(
         fid = f_xlsx.id
 
     try:
-        response = client_demo.get("/lire/HK/HK-001?fichier=98")
+        response = client_demo.get(f"/lire/HK/HK-001?autre={fid}")
         assert response.status_code == 200
         # Fallback message visible (texte exact dispatcher)
         assert "Aucun aperçu disponible pour ce type" in response.text

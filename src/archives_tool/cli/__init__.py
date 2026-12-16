@@ -26,6 +26,7 @@ import archives_tool.cli.collections  # noqa: F401
 import archives_tool.cli.items  # noqa: F401
 import archives_tool.cli.fonds  # noqa: F401
 import archives_tool.cli.annotations  # noqa: F401
+import archives_tool.cli.texte  # noqa: F401
 import archives_tool.cli.nakala  # noqa: F401
 import archives_tool.cli.sharedocs  # noqa: F401
 import archives_tool.cli.utilisateurs  # noqa: F401

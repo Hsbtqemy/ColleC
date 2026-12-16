@@ -123,7 +123,7 @@
 {%- endmacro %}
 
 
-{% macro panneau_fichiers(fichiers, position_courante, cote, fonds_cote, mode_visionneuse=False) -%}
+{% macro panneau_fichiers(fichiers, position_courante, cote, fonds_cote, mode_visionneuse=False, fichier_courant=None, item=None) -%}
 {# État épinglé gardé entre navigations (data-memoriser, formulaires.js). #}
 <input type="checkbox" id="panneau-fichiers-pin" class="hidden"
        data-memoriser="panneau-fichiers-pin">
@@ -155,6 +155,47 @@
     </div>
 
     {{ liste_vignettes(fichiers, position_courante, cote, fonds_cote, mode_visionneuse=mode_visionneuse) }}
+
+    {# TRA-1 — le fichier courant : son rôle dans l'item (couche ColleC) et sa
+       description sur Nakala (couche Nakala, poussée avec la donnée ; figée
+       sur un item en lecture seule sur Nakala). #}
+    {% if fichier_courant and item %}
+    <section class="panneau-fichier-courant" aria-labelledby="titre-fichier-courant">
+      <h4 id="titre-fichier-courant" class="surtitre">Fichier courant</h4>
+      <p class="vignette-nom">{{ fichier_courant.nom_fichier }}</p>
+      {% if est_lecture_seule() %}
+        <p class="text-xs text-gray-500">Rôle : {{ fichier_courant.role }}</p>
+        <div class="transcription-texte">{{ fichier_courant.description_externe or '— aucune description sur Nakala —' }}</div>
+      {% else %}
+      <form method="post" class="fichier-role"
+            action="/item/{{ cote }}/fichiers/{{ fichier_courant.id }}/role?fonds={{ fonds_cote }}">
+        <input type="hidden" name="fichier_courant" value="{{ position_courante }}">
+        <label>Rôle
+          <select name="role">
+            {% for valeur, libelle in [('page', 'page (liseuse)'), ('document', 'document (PDF complet…)'), ('annexe', 'annexe (données jointes)')] %}
+            <option value="{{ valeur }}"{% if fichier_courant.role == valeur %} selected{% endif %}>{{ libelle }}</option>
+            {% endfor %}
+          </select>
+        </label>
+        <button type="submit" class="bouton bouton-compact">Changer</button>
+      </form>
+      <h5 class="surtitre">Description sur Nakala</h5>
+      {% if item.nakala_en_lecture_seule %}
+        <div class="transcription-texte">{{ fichier_courant.description_externe or '— aucune —' }}</div>
+        <p class="text-xs text-gray-500" id="description-lecture-seule-nakala">Lecture seule sur Nakala : elle suit la description du fichier sur Nakala.</p>
+      {% else %}
+      <form method="post"
+            action="/item/{{ cote }}/fichiers/{{ fichier_courant.id }}/description-nakala?fonds={{ fonds_cote }}">
+        <input type="hidden" name="fichier_courant" value="{{ position_courante }}">
+        <textarea name="texte" rows="3" class="champ-transcription"
+                  placeholder="Description du fichier, poussée vers Nakala avec la donnée…"
+        >{{ fichier_courant.description_externe or '' }}</textarea>
+        <button type="submit" class="bouton bouton-compact">Enregistrer</button>
+      </form>
+      {% endif %}
+      {% endif %}
+    </section>
+    {% endif %}
 
     <div class="panneau-fichiers-pied">
       <span aria-disabled="true"

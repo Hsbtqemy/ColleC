@@ -46,7 +46,9 @@
    liseuse reste en lecture seule, même après navigation). #}
 {{ visionneuse_consultation(f_courant, item.cote, fonds_cote,
                             annotations_lecture_seule=True,
-                            transcription_lecture=True) }}
+                            transcription_lecture=True,
+                            textes=detail.textes,
+                            page_courante=detail.page_courante) }}
 
 {# OSD est ré-instancié après l'échange par visionneuse_osd.js (écouteur
    ColleCHtmx.apresEchange), qui émet `visionneuse:pret` pour qu'

@@ -219,8 +219,9 @@ def test_migration_cree_les_objets_fts(engine_alembic: Engine, engine) -> None:
         "item_fts",
         "fonds_fts",
         "collection_fts",
+        "page_fts",
     }
-    assert len([n for t, n in fts if t == "trigger"]) == 9
+    assert len([n for t, n in fts if t == "trigger"]) == 12
     assert fts == _objets_fts(engine)
 
 
@@ -343,6 +344,62 @@ def test_cible_d_import_monte_et_descend(tmp_path: Path) -> None:
     assert "cible_data" in colonnes()
     command.downgrade(cfg, "org1_collection_nakala_modifiable")
     assert "cible_data" not in colonnes()
+
+
+def test_texte_des_pages_monte_et_descend(tmp_path: Path) -> None:
+    """TRA-1 : `fichier.role` déduit du nom pour les fichiers existants,
+    `page_fichier` et `page_fts` créés puis retirés ; les triggers FTS des
+    items restent en place."""
+    db_path = tmp_path / "texte.db"
+    cfg = _config_alembic(db_path)
+    command.upgrade(cfg, "org1_import_cible")
+    engine = create_engine(f"sqlite:///{db_path.as_posix()}")
+    with engine.begin() as conn:
+        conn.execute(
+            text("INSERT INTO fonds (id, cote, titre, version) VALUES (1, 'F', 'F', 1)")
+        )
+        conn.execute(
+            text(
+                "INSERT INTO item (id, fonds_id, cote, etat_catalogage, version, "
+                "nakala_modifiable) VALUES (1, 1, 'I', 'brouillon', 1, 1)"
+            )
+        )
+        for i, nom in enumerate(["p_01.jpg", "numero.pdf", "index.xls", "sans_ext"], 1):
+            conn.execute(
+                text(
+                    "INSERT INTO fichier (item_id, nom_fichier, iiif_url_nakala, "
+                    "ordre, type_page, etat, derive_genere, version) "
+                    "VALUES (1, :n, 'https://x', :o, 'page', 'actif', 0, 1)"
+                ),
+                {"n": nom, "o": i},
+            )
+    fts_avant = _objets_fts(engine)
+    engine.dispose()
+
+    command.upgrade(cfg, "tra1_texte")
+    engine = create_engine(f"sqlite:///{db_path.as_posix()}")
+    with engine.connect() as conn:
+        roles = dict(conn.execute(text("SELECT nom_fichier, role FROM fichier")).all())
+    fts = _objets_fts(engine)
+    engine.dispose()
+    assert roles == {
+        "p_01.jpg": "page",
+        "numero.pdf": "document",
+        "index.xls": "annexe",
+        "sans_ext": "page",
+    }
+    assert ("table", "page_fts") in fts
+    assert fts_avant <= fts
+
+    command.downgrade(cfg, "org1_import_cible")
+    engine = create_engine(f"sqlite:///{db_path.as_posix()}")
+    cols = {c["name"] for c in inspect(engine).get_columns("fichier")}
+    tables = _noms_tables(engine)
+    fts = _objets_fts(engine)
+    engine.dispose()
+    assert "role" not in cols
+    assert "page_fichier" not in tables
+    assert fts == fts_avant
 
 
 def test_migration_head_base_head(tmp_path: Path) -> None:

@@ -30,7 +30,7 @@
 
 {%- set _EXTENSIONS_OSD = ['jpg', 'jpeg', 'png', 'tif', 'tiff', 'gif', 'webp', 'bmp', 'jp2', 'svg'] -%}
 
-{% macro visionneuse_consultation(fichier, cote, fonds_cote, annotations_lecture_seule=False, transcription_lecture=False) -%}
+{% macro visionneuse_consultation(fichier, cote, fonds_cote, annotations_lecture_seule=False, transcription_lecture=False, textes=(), page_courante=1) -%}
 {%- if not fichier %}
   <div class="visionneuse-vide">
     <p class="visionneuse-message">Aucun fichier rattaché à cet item.</p>
@@ -40,7 +40,7 @@
      a besoin d'une URL atteignable avec CORS (Nakala expose CORS). #}
   {%- set pdf_url = fichier.url_telechargement_externe or
        ('/item/' ~ cote ~ '/fichiers/' ~ fichier.id ~ '?fonds=' ~ fonds_cote) %}
-  {{ visionneuse_pdf(pdf_url, fichier.nom_fichier, fichier.id) }}
+  {{ visionneuse_pdf(pdf_url, fichier.nom_fichier, fichier.id, page_initiale=page_courante) }}
 {%- elif fichier.extension in _EXTENSIONS_OSD %}
   {{ visionneuse_osd(fichier, cote, fonds_cote,
                      annotations_lecture_seule=annotations_lecture_seule) }}
@@ -63,23 +63,32 @@
     </a>
   </div>
 {%- endif %}
-{#- S7 — Transcription en LECTURE SEULE (liseuse de consultation). Rendue
-    DANS le dispatcher pour voyager avec le swap HTMX `#zone-visionneuse`
-    (innerHTML) — la colonne méta gauche n'est pas swappée, elle serait
-    désynchronisée à chaque page. Pattern annotations : la liseuse affiche,
-    n'édite pas (édition sur le viewer de catalogage). N'apparaît que s'il y
-    a une transcription (comme le panneau annotations s'auto-masque). Flottant
-    bas-gauche, auto-ouvert pour les images, replié pour les non-images
-    (n'obstrue pas le scroll PDF.js). Nécessite un conteneur `position:relative`
-    (posé par la liseuse sur `#zone-visionneuse`). #}
-{%- if transcription_lecture and fichier and fichier.description_externe %}
-<details data-transcription-lecture="{{ fichier.id }}"
+{#- TRA-1 — Texte des pages en LECTURE SEULE (liseuse de consultation),
+    lu dans `page_fichier`. Rendu DANS le dispatcher pour voyager avec le swap
+    HTMX `#zone-visionneuse` (innerHTML). Pattern annotations : la liseuse
+    affiche, la saisie se fait sur le viewer de catalogage. N'apparaît que
+    s'il y a du texte. Pour un PDF, une section par page ; `visionneuse_pdf.js`
+    montre celle de la page visible (`data-texte-pages` = id du fichier).
+    Flottant bas-gauche, ouvert pour une image, replié pour un PDF (n'obstrue
+    pas son défilement). Conteneur `position:relative` posé par la liseuse. #}
+{%- set _avec_texte = textes | selectattr('texte') | list %}
+{%- if transcription_lecture and fichier and _avec_texte %}
+<details data-texte-pages="{{ fichier.id }}"
          {% if fichier.extension in _EXTENSIONS_OSD %}open{% endif %}
          class="transcription-flottante">
   <summary>
-    Transcription du scan
+    Texte de la page
   </summary>
-  <div class="transcription-corps transcription-texte">{{ fichier.description_externe }}</div>
+  {%- if fichier.extension == 'pdf' %}
+    {%- for t in _avec_texte %}
+  <div class="transcription-corps transcription-texte" data-texte-page="{{ t.numero }}"
+       {% if t.numero != page_courante %}hidden{% endif %}>{{ t.texte }}</div>
+    {%- endfor %}
+  <p class="transcription-corps texte-absent" data-texte-absent
+     {% if _avec_texte | selectattr('numero', 'equalto', page_courante) | list %}hidden{% endif %}>Pas de texte pour cette page.</p>
+  {%- else %}
+  <div class="transcription-corps transcription-texte">{{ _avec_texte[0].texte }}</div>
+  {%- endif %}
 </details>
 {%- endif %}
 {%- endmacro %}

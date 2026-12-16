@@ -23,6 +23,7 @@ import re
 from dataclasses import dataclass, field
 from math import ceil
 from typing import Literal
+from urllib.parse import quote
 
 from sqlalchemy import select, text
 from sqlalchemy.orm import Session
@@ -850,3 +851,147 @@ def parser_filtres_recherche(
         annee_max=a_max,
         q_dans_resultats=(q_dans_resultats or "").strip(),
     )
+
+
+# ---------------------------------------------------------------------------
+# Texte des pages (TRA-1, lot Texte)
+# ---------------------------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class ResultatPage:
+    """Une page dont le texte répond à la requête. `position` : rang du
+    fichier dans la liseuse (paramètre `fichier=`), `None` s'il n'y figure
+    pas (un PDF à côté des images, ouvert par `autre=`) ; `page_pdf` : la
+    page à ouvrir dans un PDF, `None` pour une image."""
+
+    item_cote: str
+    item_titre: str
+    fonds_cote: str
+    fichier_id: int
+    fichier_nom: str
+    position: int | None
+    page_pdf: int | None
+    snippet: str
+    score: float
+
+    @property
+    def lien(self) -> str:
+        """Lien de la liseuse vers la bonne page du bon item."""
+        cible = (
+            f"fichier={self.position}"
+            if self.position is not None
+            else f"autre={self.fichier_id}"
+        )
+        page = f"&page={self.page_pdf}" if self.page_pdf else ""
+        return f"/lire/{quote(self.fonds_cote)}/{quote(self.item_cote)}?{cible}{page}"
+
+
+@dataclass(frozen=True)
+class ResultatsPages:
+    resultats: list[ResultatPage]
+    total: int
+    page: int = 1
+    par_page: int = 20
+
+    @property
+    def nb_pages(self) -> int:
+        return max(1, ceil(self.total / self.par_page)) if self.par_page > 0 else 1
+
+
+def rechercher_pages(
+    db: Session,
+    q: str,
+    *,
+    scope: Scope | None = None,
+    filtres: FiltresRecherche | None = None,
+    page: int = 1,
+    par_page: int = 20,
+) -> ResultatsPages:
+    """Pages dont le texte (`page_fts`) répond à `q`, les meilleures
+    d'abord, avec un extrait. Même portée que les items (fonds, collection
+    et ses sous-collections) et mêmes filtres d'items. Sans requête : rien
+    (pas de mode « tout afficher » pour le texte)."""
+    filtres = filtres or FiltresRecherche()
+    scope = scope or Scope()
+    q_combinee = f"{q} {filtres.q_dans_resultats}".strip()
+    requete_fts = _preparer_requete_fts(q_combinee)
+    if requete_fts is None:
+        return ResultatsPages([], 0, page, par_page)
+    where_supp, params = _clause_pages(scope, filtres)
+    params["q"] = requete_fts
+    jointure = f"""
+        FROM page_fts
+        JOIN page_fichier ON page_fichier.id = page_fts.rowid
+        JOIN fichier ON fichier.id = page_fichier.fichier_id
+        JOIN item ON item.id = fichier.item_id
+        JOIN fonds ON fonds.id = item.fonds_id
+        WHERE page_fts MATCH :q{where_supp}
+    """
+    total = int(db.execute(text(f"SELECT COUNT(*) {jointure}"), params).scalar_one())
+    params.update(limite=par_page, decalage=max(0, (page - 1) * par_page))
+    lignes = db.execute(
+        text(
+            f"""
+            SELECT item.id AS item_id, item.cote AS item_cote,
+                   item.titre AS item_titre, fonds.cote AS fonds_cote,
+                   fichier.id AS fichier_id, fichier.nom_fichier AS fichier_nom,
+                   page_fichier.numero AS numero,
+                   snippet(page_fts, 0, '<mark>', '</mark>', '…', 24) AS snippet,
+                   bm25(page_fts) AS score
+            {jointure}
+            ORDER BY bm25(page_fts), item.cote, fichier.ordre, page_fichier.numero
+            LIMIT :limite OFFSET :decalage
+            """
+        ),
+        params,
+    ).all()
+    positions = _positions_liseuse(db, {ligne.item_id for ligne in lignes})
+    resultats = [
+        ResultatPage(
+            item_cote=ligne.item_cote,
+            item_titre=ligne.item_titre or "",
+            fonds_cote=ligne.fonds_cote,
+            fichier_id=ligne.fichier_id,
+            fichier_nom=ligne.fichier_nom,
+            position=positions.get(ligne.fichier_id),
+            page_pdf=ligne.numero
+            if ligne.fichier_nom.lower().endswith(".pdf")
+            else None,
+            snippet=ligne.snippet or "",
+            score=float(ligne.score),
+        )
+        for ligne in lignes
+    ]
+    return ResultatsPages(resultats, total, page, par_page)
+
+
+def _clause_pages(scope: Scope, filtres: FiltresRecherche) -> tuple[str, dict]:
+    where_supp = ""
+    params: dict = {}
+    if scope.fonds_id is not None:
+        where_supp = " AND item.fonds_id = :fonds_id"
+        params["fonds_id"] = scope.fonds_id
+    elif scope.collection_id is not None:
+        where_supp = f" AND item.id IN ({_SQL_ITEMS_PERIMETRE})"
+        params["collection_id"] = scope.collection_id
+    frag_filtres, params_filtres = _clause_filtres_items(filtres)
+    params.update(params_filtres)
+    return where_supp + frag_filtres, params
+
+
+def _positions_liseuse(db: Session, item_ids: set[int]) -> dict[int, int]:
+    """Rang (1-indexé) de chaque fichier de ces items dans la liseuse."""
+    from archives_tool.models import Fichier, fichiers_pour_liseuse
+
+    if not item_ids:
+        return {}
+    fichiers = db.scalars(select(Fichier).where(Fichier.item_id.in_(item_ids))).all()
+    par_item: dict[int, list[Fichier]] = {}
+    for f in fichiers:
+        par_item.setdefault(f.item_id, []).append(f)
+    positions: dict[int, int] = {}
+    for groupe in par_item.values():
+        for rang, f in enumerate(fichiers_pour_liseuse(groupe), 1):
+            positions[f.id] = rang
+    return positions

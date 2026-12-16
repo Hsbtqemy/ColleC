@@ -11,7 +11,8 @@
    - item : modèle ORM Item
    - fonds : Fonds parent
    - fichier_courant_position : int 1-indexé, position du fichier
-     dans l'item (= position_courante)
+     dans l'item (= position_courante) ; 0 pour un document hors de la
+     séquence des pages (TRA-1)
    - nb_fichiers : int
    - navigation : NavigationItem (precedent, suivant)
    - fichier_precedent_id / fichier_suivant_id : id Fichier ou None
@@ -45,8 +46,15 @@
         {{ item.titre or '(sans titre)' }}
       </h1>
       <p class="text-sm text-gray-500 mt-1">
+        {#- TRA-1 : position 0 = un document ouvert hors de la séquence des
+            pages (`?autre=`). #}
+        {%- if fichier_courant_position %}
         Page <span class="font-tabular text-gray-700">{{ fichier_courant_position }}</span>
         / <span class="font-tabular">{{ nb_fichiers }}</span>
+        {%- else %}
+        <span id="hors-sequence">Autre fichier</span>
+        · <span class="font-tabular">{{ nb_fichiers }}</span> pages
+        {%- endif %}
         ·
         <span>Dans <a href="/fonds/{{ fonds.cote }}"
                        class="hover:underline">{{ fonds.titre }}</a></span>

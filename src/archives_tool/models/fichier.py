@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from datetime import datetime
 from typing import TYPE_CHECKING
 
@@ -23,12 +24,13 @@ from sqlalchemy import (
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from .base import Base
-from .enums import EtatFichier, TypePage
+from .enums import EtatFichier, RoleFichier, TypePage
 
 if TYPE_CHECKING:
     from .annotation import AnnotationRegion
     from .item import Item
     from .journal import OperationFichier
+    from .page_fichier import PageFichier
 
 
 def normaliser_transcription(valeur: str | None) -> str | None:
@@ -44,6 +46,38 @@ def normaliser_transcription(valeur: str | None) -> str | None:
         return None
     valeur = valeur.strip()
     return valeur or None
+
+
+def deduire_role(nom_fichier: str | None) -> str:
+    """Rôle d'un fichier déduit de son nom (TRA-1, cadrage § 3) : une image
+    est une `page`, un PDF un `document`, le reste une `annexe` (tableur,
+    JSON, texte…). Sans extension : `page`, comme le bénéfice du doute de
+    `est_extension_image_iiif`. Le rôle reste modifiable ensuite."""
+    from archives_tool.files.nakala import est_extension_image_iiif
+
+    if est_extension_image_iiif(nom_fichier):
+        return RoleFichier.PAGE.value
+    if (nom_fichier or "").lower().endswith(".pdf"):
+        return RoleFichier.DOCUMENT.value
+    return RoleFichier.ANNEXE.value
+
+
+def fichiers_pour_liseuse(fichiers: Iterable[Fichier]) -> list[Fichier]:
+    """Fichiers que la liseuse montre, dans l'ordre : les pages ; à défaut
+    (un item fait d'un seul PDF), les documents ; à défaut, tout. Les autres
+    fichiers s'offrent au téléchargement (TRA-1, cadrage § 3)."""
+    tries = sorted(fichiers, key=lambda f: f.ordre)
+    for role in (RoleFichier.PAGE.value, RoleFichier.DOCUMENT.value):
+        retenus = [f for f in tries if f.role == role]
+        if retenus:
+            return retenus
+    return tries
+
+
+def _role_par_defaut(context) -> str:  # noqa: ANN001 — contexte SQLAlchemy
+    """Défaut de `Fichier.role` à l'insertion, déduit du nom : couvre d'un coup
+    le rapatriement, l'import, ShareDocs et la démo."""
+    return deduire_role(context.get_current_parameters().get("nom_fichier"))
 
 
 class Fichier(Base):
@@ -97,6 +131,14 @@ class Fichier(Base):
         String(30), nullable=False, default=TypePage.PAGE.value
     )
     folio: Mapped[str | None] = mapped_column(String(20))
+    #: Rôle dans l'item (`RoleFichier`), couche ColleC : déduit du nom à la
+    #: création, modifiable. La liseuse ne montre que les pages.
+    role: Mapped[str] = mapped_column(
+        String(20),
+        nullable=False,
+        default=_role_par_defaut,
+        server_default=RoleFichier.PAGE.value,
+    )
 
     etat: Mapped[str] = mapped_column(
         String(20), nullable=False, default=EtatFichier.ACTIF.value
@@ -135,6 +177,11 @@ class Fichier(Base):
         back_populates="fichier",
         cascade="all, delete-orphan",
         order_by="AnnotationRegion.cree_le",
+    )
+    pages: Mapped[list["PageFichier"]] = relationship(
+        back_populates="fichier",
+        cascade="all, delete-orphan",
+        order_by="PageFichier.numero",
     )
 
     __table_args__ = (

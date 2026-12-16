@@ -1,0 +1,104 @@
+{# Aperçu (et bilan) de l'extraction du texte des pages d'un item (TRA-1).
+
+   Variables :
+   - item, fonds
+   - plan : PlanTexteItem (pages prévues, appariements, erreurs, notes)
+   - remplacer : vrai si le texte machine non retouché peut être remplacé
+   - libelles : Ecriture → libellé ; Ecriture : l'énumération
+   - bilan : BilanTexte de l'application, ou None (aperçu)
+#}
+{% extends "base.html" %}
+{% block title %}Texte des pages — {{ item.cote }} · ColleC{% endblock %}
+
+{% block content %}
+<div class="mb-4">
+  <a href="/item/{{ item.cote }}?fonds={{ fonds.cote | urlencode }}" class="text-sm lien-retour">← Notice</a>
+</div>
+
+<h1 class="titre-etape mb-1">Texte des pages</h1>
+<p class="text-sm text-gray-500 mb-4">
+  Item <strong>{{ item.cote }}</strong> — {{ item.titre or '(sans titre)' }}.
+  Lit la couche texte des PDF (et l'apparie aux images des mêmes pages) et la
+  description Nakala des images. Une page verrouillée ou retouchée à la main
+  n'est jamais réécrite ; rien n'est envoyé vers Nakala.
+  {% if not bilan %}<span class="text-gray-400">Rien n'est écrit tant que vous n'avez pas confirmé.</span>{% endif %}
+</p>
+
+{% if bilan %}
+<div role="status" id="bilan-texte" class="message message-succes mb-4">
+  {{ bilan.ecrites }} page(s) écrite(s).
+  {% for verdict, n in bilan.ecartees.items() %}{{ n }} {{ libelles[verdict] }}{% if not loop.last %}, {% else %}.{% endif %}{% endfor %}
+  <a href="/lire/{{ fonds.cote }}/{{ item.cote }}" class="lien-discret">Ouvrir la liseuse</a>
+</div>
+{% endif %}
+
+{% if plan.erreurs %}
+<details class="details-liste mb-4" open id="texte-erreurs">
+  <summary data-ton="erreur">{{ plan.erreurs|length }} fichier(s) illisible(s), laissé(s) de côté</summary>
+  <ul data-ton="erreur">
+    {% for e in plan.erreurs %}<li>{{ e }}</li>{% endfor %}
+  </ul>
+</details>
+{% endif %}
+
+{% for a in plan.appariements %}
+<div class="message {% if a.accepte %}message-info{% else %}message-avert{% endif %} mb-3" data-appariement="{{ 'accepte' if a.accepte else 'refuse' }}">
+  {% if a.accepte %}
+    <code>{{ a.pdf.nom_fichier }}</code> apparié aux {{ a.nb_pages }} images de l'item :
+    le texte de la page <em>n</em> du PDF va sur l'image <em>n</em>.
+    {% if a.note %}<span class="text-gray-500">À vérifier : {{ a.note }}.</span>{% endif %}
+  {% else %}
+    Pas d'appariement pour <code>{{ a.pdf.nom_fichier }}</code> : {{ a.refus }}.
+    Le texte va sur les pages du PDF.
+  {% endif %}
+</div>
+{% endfor %}
+{% for n in plan.notes %}
+<p class="message message-info mb-3">{{ n }}.</p>
+{% endfor %}
+
+<div class="flex gap-3 mb-4 flex-wrap">
+  <div class="compteur"><div class="compteur-valeur" data-ton="succes">{{ plan.nombre(Ecriture.ECRIT) }}</div><div class="text-xs text-gray-500">{{ 'écrite(s)' if bilan else 'à écrire' }}</div></div>
+  <div class="compteur"><div class="compteur-valeur">{{ plan.nombre(Ecriture.INCHANGE) }}</div><div class="text-xs text-gray-500">inchangée(s)</div></div>
+  <div class="compteur"><div class="compteur-valeur">{{ plan.nombre(Ecriture.VIDE) }}</div><div class="text-xs text-gray-500">sans texte</div></div>
+  <div class="compteur"><div class="compteur-valeur" data-ton="avert">{{ plan.nombre(Ecriture.DEJA_REMPLIE) + plan.nombre(Ecriture.RETOUCHEE) + plan.nombre(Ecriture.VERROUILLEE) }}</div><div class="text-xs text-gray-500">gardée(s)</div></div>
+</div>
+
+{% if plan.pages %}
+<table class="tableau-liste tableau-liste-borde mb-5" id="texte-pages">
+  <thead>
+    <tr><th>Page</th><th>Source</th><th>Verdict</th><th>Début du texte</th></tr>
+  </thead>
+  <tbody>
+    {% for p in plan.pages %}
+    <tr data-verdict="{{ p.verdict.value }}">
+      <td><code>{{ p.fichier.nom_fichier }}</code>{% if p.numero > 1 or p.fichier.nom_fichier.lower().endswith('.pdf') %} p. {{ p.numero }}{% endif %}</td>
+      <td class="text-xs text-gray-500">{{ p.provenance }}</td>
+      <td>{{ libelles[p.verdict] }}</td>
+      <td class="text-xs">{{ (p.texte or '')[:120] }}{% if p.texte and p.texte|length > 120 %}…{% endif %}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<p class="text-sm text-gray-500 italic mb-4">Aucune source de texte dans cet item (ni PDF, ni description Nakala d'une image).</p>
+{% endif %}
+
+<form method="get" action="/item/{{ item.cote }}/texte" class="mb-3">
+  <input type="hidden" name="fonds" value="{{ fonds.cote }}">
+  <label class="flex items-center gap-2 text-sm">
+    <input type="checkbox" name="remplacer" value="true"{% if remplacer %} checked{% endif %}>
+    Remplacer aussi le texte machine non retouché
+  </label>
+  <button type="submit" class="bouton bouton-compact mt-2">Recalculer l'aperçu</button>
+</form>
+
+{% if not est_lecture_seule() and not bilan %}
+<form method="post" action="/item/{{ item.cote }}/texte?fonds={{ fonds.cote | urlencode }}" data-envoi-unique>
+  {% if remplacer %}<input type="hidden" name="remplacer" value="true">{% endif %}
+  <button type="submit" class="bouton bouton-principal"{% if not plan.a_ecrire %} disabled{% endif %}>
+    Écrire {{ plan.a_ecrire|length }} page(s)
+  </button>
+</form>
+{% endif %}
+{% endblock %}

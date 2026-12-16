@@ -63,7 +63,7 @@
 </div>
 
 <div class="layout-catalogage">
-  {{ panneau_fichiers(detail.fichiers, detail.position_courante, item.cote, fonds_cote, mode_visionneuse=True) }}
+  {{ panneau_fichiers(detail.fichiers, detail.position_courante, item.cote, fonds_cote, mode_visionneuse=True, fichier_courant=f_courant, item=item) }}
 
   <div class="zone-cartouche">
     {# Lien « Gérer » sur le header de la section « Champs personnalisés »
@@ -87,40 +87,53 @@
        vraiment via PDF.js sur cette page aussi. #}
     {{ visionneuse_consultation(f_courant, item.cote, fonds_cote) }}
     {% set _EXTENSIONS_IMAGE = ['jpg', 'jpeg', 'png', 'tif', 'tiff', 'gif', 'webp', 'bmp', 'jp2', 'svg'] %}
-    {# S7 — Transcription du scan courant. Surface d'ÉDITION (catalogage) ;
-       la liseuse l'affiche en lecture seule (pattern annotations). Panneau
-       flottant `<details>` (collapsible natif, sans JS) en bas-GAUCHE :
-       n'interfère pas avec les contrôles OSD (haut-gauche), le bouton
-       Annoter ni le panneau annotations (haut/bas-droite). Auto-ouvert
-       seulement pour les IMAGES (overlay tolérable) ; pour un PDF/vidéo le
-       panneau reste REPLIÉ par défaut afin de ne pas masquer ni intercepter
-       le scroll du viewer (PDF.js plein cadre). PRG : poste puis revient au
-       même scan (`fichier_courant`). Hauteur plafonnée (contenu scrollable). #}
+    {# TRA-1 — Texte de la page courante (`page_fichier`), surface de SAISIE
+       (catalogage) ; la liseuse l'affiche en lecture seule. Couche ColleC :
+       saisissable aussi sur un item en lecture seule sur Nakala. La
+       description du fichier sur Nakala s'édite dans le panneau des fichiers.
+       Panneau flottant `<details>` (sans JS) en bas-GAUCHE ; ouvert pour une
+       image qui a du texte, replié pour un PDF (n'intercepte pas le scroll
+       de PDF.js). Un PDF choisit sa page par un petit formulaire GET.
+       PRG : poste puis revient au même fichier, même page. #}
     {% if f_courant %}
-    <details data-transcription-scan="{{ f_courant.id }}"
-             {% if f_courant.description_externe and f_courant.extension in _EXTENSIONS_IMAGE %}open{% endif %}
+    {% set _num = detail.page_courante if f_courant.extension == 'pdf' else 1 %}
+    {% set _pages = detail.textes | selectattr('numero', 'equalto', _num) | list %}
+    {% set _tp = _pages[0] if _pages else None %}
+    <details data-texte-page-saisie="{{ f_courant.id }}"
+             {% if _tp and _tp.texte and f_courant.extension in _EXTENSIONS_IMAGE %}open{% endif %}
              class="transcription-flottante">
       <summary>
-        Transcription du scan
-        {%- if f_courant.description_externe %} <span class="transcription-pastille">●</span>{% endif %}
+        Texte de la page{% if f_courant.extension == 'pdf' %} {{ _num }}{% endif %}
+        {%- if _tp and _tp.texte %} <span class="transcription-pastille">●</span>{% endif %}
+        {%- if _tp and _tp.verrouillee %} <span class="texte-verrou" title="Verrouillée contre les passes automatiques">verrouillée</span>{% endif %}
       </summary>
       <div class="transcription-corps">
-        {% if est_lecture_seule() or item.nakala_en_lecture_seule %}
-          {# ORG-1 : sur un item en lecture seule sur Nakala, la transcription
-             est la description du fichier sur Nakala (couche Nakala) : elle ne
-             change que par une mise à jour tirée de Nakala. #}
-          <div class="transcription-texte">{{ f_courant.description_externe or '— aucune transcription —' }}</div>
-          {% if item.nakala_en_lecture_seule and not est_lecture_seule() %}
-          <p class="text-xs text-gray-500" id="transcription-lecture-seule-nakala">Lecture seule sur Nakala : elle suit la description du fichier sur Nakala.</p>
-          {% endif %}
+        {% if f_courant.extension == 'pdf' %}
+        <form method="get" action="/item/{{ item.cote }}/visionneuse" class="texte-choix-page">
+          <input type="hidden" name="fonds" value="{{ fonds.cote }}">
+          <input type="hidden" name="fichier_courant" value="{{ detail.position_courante }}">
+          <label>Page <input type="number" name="page" min="1" value="{{ _num }}" class="champ-page"></label>
+          <button type="submit" class="bouton bouton-compact">Voir</button>
+        </form>
+        {% endif %}
+        {% if _tp and _tp.texte %}
+          <p class="texte-source">Source : {{ _tp.source }}</p>
+        {% endif %}
+        {% if est_lecture_seule() %}
+          <div class="transcription-texte">{{ (_tp.texte if _tp else None) or '— aucun texte —' }}</div>
         {% else %}
         <form method="post"
-              action="/item/{{ item.cote }}/fichiers/{{ f_courant.id }}/transcription?fonds={{ fonds.cote }}">
+              action="/item/{{ item.cote }}/fichiers/{{ f_courant.id }}/pages/{{ _num }}/texte?fonds={{ fonds.cote }}">
           <input type="hidden" name="fichier_courant" value="{{ detail.position_courante }}">
-          <textarea name="texte" rows="5"
-                    placeholder="Transcription / description publique de ce scan (round-trippée vers Nakala)…"
+          {% if _tp %}<input type="hidden" name="version" value="{{ _tp.version }}">{% endif %}
+          <textarea name="texte" rows="6"
+                    placeholder="Texte de la page (saisi à la main, aucune passe automatique ne l'écrasera)…"
                     class="champ-transcription"
-          >{{ f_courant.description_externe or '' }}</textarea>
+          >{{ (_tp.texte if _tp else None) or '' }}</textarea>
+          <label class="texte-verrou-choix">
+            <input type="checkbox" name="verrouillee" value="true"{% if _tp and _tp.verrouillee %} checked{% endif %}>
+            Verrouiller contre les passes automatiques
+          </label>
           <div class="transcription-actions">
             <button type="submit" class="bouton bouton-principal bouton-compact">
               Enregistrer

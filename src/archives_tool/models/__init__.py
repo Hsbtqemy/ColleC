@@ -17,7 +17,9 @@ from .enums import (
     EtatCatalogage,
     EtatFichier,
     PhaseChantier,
+    RoleFichier,
     RoleCollaborateur,
+    SourceTexte,
     StatutOperation,
     TypeChamp,
     TypeCollection,
@@ -27,7 +29,12 @@ from .enums import (
 )
 from .etiquette import Etiquette, ItemEtiquette
 from .externe import LienExterneItem, RessourceExterne, SourceExterne
-from .fichier import Fichier, normaliser_transcription
+from .fichier import (
+    Fichier,
+    deduire_role,
+    fichiers_pour_liseuse,
+    normaliser_transcription,
+)
 from .fonds import Fonds
 from .item import Item
 from .item_collection import ItemCollection
@@ -38,6 +45,7 @@ from .journal import (
     OperationImport,
     OperationPushNakala,
 )
+from .page_fichier import PageFichier
 from .preferences import PreferencesAffichage
 from .profil import ChampPersonnalise, ValeurControlee, Vocabulaire
 from .session_import import ETAPES_IMPORT, SessionImport
@@ -57,6 +65,11 @@ __all__ = [
     "ItemEtiquette",
     "Fichier",
     "normaliser_transcription",
+    "deduire_role",
+    "fichiers_pour_liseuse",
+    "PageFichier",
+    "RoleFichier",
+    "SourceTexte",
     "ChampPersonnalise",
     "Vocabulaire",
     "ValeurControlee",

@@ -43,6 +43,13 @@
       Publier
     </a>
   {% endif %}
+  {# TRA-1 : aperçu de l'extraction du texte (couche des PDF, description
+     Nakala des images) ; l'écriture se confirme sur la page d'aperçu. #}
+  <a href="/item/{{ item.cote | urlencode }}/texte?fonds={{ fonds.cote | urlencode }}"
+     class="bouton"
+     title="Lire la couche texte des PDF et la description Nakala des images (aperçu avant d'écrire)">
+    Texte des pages
+  </a>
   <a href="{{ visionneuse_url }}"
      class="bouton">
     Visionneuse →

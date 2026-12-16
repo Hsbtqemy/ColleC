@@ -28,7 +28,9 @@ from archives_tool.models import (
     Fonds,
     Item,
     ItemCollection,
+    PageFichier,
     TypeCollection,
+    fichiers_pour_liseuse,
 )
 from archives_tool.api.services.pages._commun import (
     _extension,
@@ -71,9 +73,11 @@ class FichierResume:
     #: dès qu'on a un fichier disque (la route locale sert le binaire
     #: depuis la racine configurée).
     url_telechargement_externe: str | None = None
-    #: Transcription / description publique du scan (S7). Éditée sur le
-    #: viewer de catalogage, affichée en lecture seule dans la liseuse.
+    #: Description du fichier sur Nakala (couche Nakala, S7). N'est plus la
+    #: transcription : le texte des pages vit dans `page_fichier` (TRA-1).
     description_externe: str | None = None
+    #: Rôle dans l'item (`RoleFichier`).
+    role: str = "page"
 
     @property
     def dimensions(self) -> str | None:
@@ -166,16 +170,36 @@ class NavigationItem:
 
 
 @dataclass(frozen=True)
+class TexteDePage:
+    """Texte d'une page du fichier courant (TRA-1), pour la liseuse et le
+    panneau de saisie."""
+
+    numero: int
+    texte: str | None
+    source: str
+    touche: bool
+    verrouillee: bool
+    version: int
+
+
+@dataclass(frozen=True)
 class ItemDetail:
     item: Item  # ORM (le template lit ses champs métadonnées)
     fonds: Fonds
     fichiers: tuple[FichierResume, ...]
     fichier_courant: FichierResume | None
-    position_courante: int  # 1-indexed
+    position_courante: int  # 1-indexed ; 0 = fichier hors séquence (liseuse)
     nb_fichiers: int
     collections: tuple[CollectionAppartenance, ...]
     metadonnees_par_section: dict[str, list[ChampMetadonnee]]
     navigation: NavigationItem
+    #: Liseuse : les fichiers qu'elle ne montre pas (documents, annexes),
+    #: offerts au téléchargement.
+    autres_fichiers: tuple[FichierResume, ...] = ()
+    #: Texte des pages du fichier courant, par numéro de page.
+    textes: tuple[TexteDePage, ...] = ()
+    #: Page à ouvrir dans un PDF (résultat de recherche), sinon 1.
+    page_courante: int = 1
 
 
 def _resume_fichier(f: Fichier) -> FichierResume:
@@ -192,6 +216,29 @@ def _resume_fichier(f: Fichier) -> FichierResume:
         source_image=resoudre_source_image(f),
         url_telechargement_externe=_url_telechargement_externe(f),
         description_externe=f.description_externe,
+        role=f.role,
+    )
+
+
+def textes_du_fichier(db: Session, fichier_id: int) -> tuple[TexteDePage, ...]:
+    """Pages du fichier qui ont une ligne `page_fichier`, par numéro."""
+    from archives_tool.api.services.texte_pages import libelle_source
+
+    pages = db.scalars(
+        select(PageFichier)
+        .where(PageFichier.fichier_id == fichier_id)
+        .order_by(PageFichier.numero)
+    ).all()
+    return tuple(
+        TexteDePage(
+            numero=p.numero,
+            texte=p.texte,
+            source=libelle_source(p) if p.texte else "",
+            touche=p.texte_touche,
+            verrouillee=p.verrouillee,
+            version=p.version,
+        )
+        for p in pages
     )
 
 
@@ -484,6 +531,9 @@ def composer_page_item(
     fonds: Fonds,
     *,
     fichier_courant_pos: int = 1,
+    pour_liseuse: bool = False,
+    autre_fichier_id: int | None = None,
+    page_courante: int = 1,
 ) -> ItemDetail:
     """Charge un item avec ses fichiers, collections d'appartenance,
     métadonnées par section et navigation prev/next.
@@ -502,10 +552,21 @@ def composer_page_item(
     if item is None:
         raise ItemIntrouvable(f"cote={cote!r} dans le fonds {fonds.id}")
 
-    fichiers = tuple(_resume_fichier(f) for f in item.fichiers)
+    sequence = fichiers_pour_liseuse(item.fichiers) if pour_liseuse else item.fichiers
+    fichiers = tuple(_resume_fichier(f) for f in sequence)
+    ids_sequence = {f.id for f in fichiers}
+    autres = tuple(
+        _resume_fichier(f) for f in item.fichiers if f.id not in ids_sequence
+    )
     nb_fichiers = len(fichiers)
     pos = max(1, min(fichier_courant_pos, nb_fichiers)) if nb_fichiers else 1
     fichier_courant = fichiers[pos - 1] if nb_fichiers else None
+    autre = next((f for f in autres if f.id == autre_fichier_id), None)
+    if autre is not None:
+        # Liseuse : un document ouvert hors de la séquence des pages (un PDF
+        # dont le texte répond à une recherche).
+        fichier_courant, pos = autre, 0
+    textes = textes_du_fichier(db, fichier_courant.id) if fichier_courant else ()
 
     rows = db.execute(
         select(
@@ -555,4 +616,7 @@ def composer_page_item(
         collections=collections,
         metadonnees_par_section=composer_metadonnees_par_section(item, champs),
         navigation=navigation_items(db, item, fonds),
+        autres_fichiers=autres if pour_liseuse else (),
+        textes=textes,
+        page_courante=max(1, page_courante),
     )

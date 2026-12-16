@@ -1635,6 +1635,39 @@ aside.panneau-fichiers[data-pinned="true"] .panneau-fichiers-label-vertical {
   padding: 0 var(--espace-16) var(--espace-8);
 }
 
+/* Liseuse : fichiers hors de la séquence des pages (TRA-1). */
+.autres-fichiers {
+  margin-top: var(--espace-12);
+  padding-top: var(--espace-12);
+  border-top: 1px solid var(--trait-leger);
+  font-size: var(--texte-secondaire);
+}
+
+.autres-fichiers li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--espace-6);
+  margin-bottom: var(--espace-6);
+}
+
+/* Fichier courant du panneau des fichiers (TRA-1) : rôle et description
+   sur Nakala. */
+.panneau-fichier-courant {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-6);
+  padding: var(--espace-12) var(--espace-16);
+  border-top: 1px solid var(--trait-leger);
+  font-size: var(--texte-secondaire);
+}
+
+.fichier-role {
+  display: flex;
+  align-items: center;
+  gap: var(--espace-6);
+}
+
 .panneau-fichiers-pied {
   margin-top: var(--espace-8);
   padding: var(--espace-12) var(--espace-16);
@@ -1712,6 +1745,39 @@ aside.panneau-fichiers[data-pinned="true"] .panneau-fichiers-label-vertical {
 
 .transcription-texte {
   white-space: pre-wrap;
+}
+
+/* Texte de la page (TRA-1) : source, verrou, choix de la page d'un PDF. */
+.texte-source,
+.texte-absent {
+  margin-bottom: var(--espace-6);
+  font-size: var(--texte-mini);
+  color: var(--gris-500);
+}
+
+.texte-verrou {
+  margin-left: var(--espace-6);
+  text-transform: none;
+  color: var(--gris-700);
+}
+
+.texte-verrou-choix {
+  display: flex;
+  align-items: center;
+  gap: var(--espace-6);
+  margin-top: var(--espace-6);
+  font-size: var(--texte-mini);
+}
+
+.texte-choix-page {
+  display: flex;
+  align-items: center;
+  gap: var(--espace-6);
+  margin-bottom: var(--espace-6);
+}
+
+.champ-page {
+  width: 4.5em;
 }
 
 /* Visionneuse PDF : barre de contrôles, pages en défilement continu
@@ -3159,6 +3225,20 @@ a.pagination-page:hover {
 .type-entite[data-type="collection"] {
   color: var(--vert-900);
   background: var(--vert-100);
+}
+
+.type-entite[data-type="page"] {
+  color: var(--gris-700);
+  background: var(--ambre-100);
+}
+
+/* Résultats dans le texte des pages (TRA-1), à part des autres. */
+.resultats-pages {
+  margin-top: var(--espace-24);
+}
+
+.resultats-pages > .surtitre {
+  margin-bottom: var(--espace-12);
 }
 
 /* --- Recherche --- */

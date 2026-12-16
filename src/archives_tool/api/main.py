@@ -72,6 +72,7 @@ from archives_tool.api.routes import (
     nakala_web,
     preferences,
     sharedocs_web,
+    texte,
     vocabulaires,
 )
 from archives_tool.db import (
@@ -147,6 +148,7 @@ app.include_router(accueil.router)
 app.include_router(fonds.router)
 app.include_router(collections.router)
 app.include_router(items.router)
+app.include_router(texte.router)
 app.include_router(champs.router)
 app.include_router(vocabulaires.router)
 app.include_router(preferences.router)

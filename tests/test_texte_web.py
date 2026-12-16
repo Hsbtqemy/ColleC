@@ -217,6 +217,21 @@ def test_le_texte_d_une_image_entre_dans_la_recherche(base: Path) -> None:
     assert "num-2_03.jpg" in bloc
 
 
+def test_une_page_sans_image_garde_son_texte_sur_le_pdf(base: Path) -> None:
+    with _session(base) as s:
+        s.delete(s.scalar(select(Fichier).where(Fichier.nom_fichier == "num-2_01.jpg")))
+        s.commit()
+    client = TestClient(app)
+    r = client.get("/item/AS-001/texte?fonds=AS")
+    assert 'data-appariement="accepte"' in r.text
+    assert "1 page(s) du PDF sans image (p. 1)" in r.text
+    _extraire(client)
+    fid = _fid(base, "num-2.pdf")
+    r = client.get("/recherche?q=primera")
+    assert f'href="/lire/AS/AS-001?autre={fid}&amp;page=1"' in r.text
+    assert _page(base, "num-2_03.jpg").texte == "Tercera página, Franco"
+
+
 def test_le_texte_d_une_page_de_pdf_ouvre_la_bonne_page(base: Path) -> None:
     client = TestClient(app)
     _extraire(client, "AS-002")
@@ -228,7 +243,9 @@ def test_le_texte_d_une_page_de_pdf_ouvre_la_bonne_page(base: Path) -> None:
 
 def test_un_pdf_non_apparie_s_ouvre_hors_sequence(base: Path) -> None:
     with _session(base) as s:
-        s.delete(s.scalar(select(Fichier).where(Fichier.nom_fichier == "num-2_02.jpg")))
+        # Deux images au même numéro : l'appariement est refusé.
+        image = s.scalar(select(Fichier).where(Fichier.nom_fichier == "num-2_02.jpg"))
+        image.nom_fichier = "num-2-bis_01.jpg"
         s.commit()
     client = TestClient(app)
     r = client.get("/item/AS-001/texte?fonds=AS")
@@ -404,6 +421,7 @@ def test_la_cli_simule_par_defaut(base: Path) -> None:
     resultat = _cli(base, "--fonds", "AS")
     assert resultat.exit_code == 0, resultat.output
     assert "apparié : num-2.pdf ↔ 3 images" in resultat.output
+    assert "AS-001 : 2 à écrire, 1 sans texte" in resultat.output  # rien d'écrit
     assert "2 item(s), 4 page(s) à écrire" in resultat.output
     assert "--no-dry-run" in resultat.output
     assert _page(base, "num-2_01.jpg") is None
@@ -413,6 +431,7 @@ def test_la_cli_ecrit_avec_no_dry_run_puis_ne_reecrit_rien(base: Path) -> None:
     resultat = _cli(base, "--fonds", "AS", "--item", "AS-001", "--no-dry-run")
     assert resultat.exit_code == 0, resultat.output
     assert "1 item(s), 2 page(s) écrite(s)" in resultat.output
+    assert "AS-001 : 2 écrite, 1 sans texte" in resultat.output
     assert _page(base, "num-2_01.jpg").cree_par == "testeur"
     resultat = _cli(base, "--fonds", "AS", "--item", "AS-001", "--no-dry-run")
     assert "0 page(s) écrite(s)" in resultat.output

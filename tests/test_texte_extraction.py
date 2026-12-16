@@ -117,7 +117,7 @@ def test_pdf_et_images_s_apparient_et_le_texte_va_sur_l_image(
     plan = planifier_texte_item(session, item, AccesBinaires(racines={"scans": racine}))
     assert plan.erreurs == []
     (appariement,) = plan.appariements
-    assert appariement.accepte and appariement.note is None
+    assert appariement.accepte and appariement.notes == ()
     cibles = [(p.fichier.nom_fichier, p.numero, p.verdict) for p in plan.pages]
     assert cibles == [
         ("num-2_01.jpg", 1, Ecriture.ECRIT),
@@ -136,10 +136,10 @@ def test_pdf_et_images_s_apparient_et_le_texte_va_sur_l_image(
     assert pdf.pages == []  # rien sur le PDF : le texte est sur les images
 
 
-def test_pas_d_appariement_quand_les_nombres_different(
+def test_pas_d_appariement_quand_les_nombres_different_sans_numeros(
     session: Session, item: Item, racine: Path
 ) -> None:
-    _numero(session, item, racine, ["num-2_01.jpg", "num-2_02.jpg"])
+    _numero(session, item, racine, ["couverture.jpg", "dos.jpg"])
     plan = planifier_texte_item(session, item, AccesBinaires(racines={"scans": racine}))
     (appariement,) = plan.appariements
     assert not appariement.accepte
@@ -158,13 +158,87 @@ def test_pas_d_appariement_quand_les_nombres_different(
     assert (page1.largeur_px, page1.hauteur_px) == (2838, 3300)
 
 
-def test_pas_d_appariement_quand_les_numeros_des_noms_ne_suivent_pas(
+def _cibles(plan) -> list[tuple[str, int, str | None]]:
+    return [(p.fichier.nom_fichier, p.numero, p.provenance) for p in plan.pages]
+
+
+def test_le_numero_du_nom_compte_plus_que_le_rang_dans_l_item(
     session: Session, item: Item, racine: Path
 ) -> None:
-    _numero(session, item, racine, ["num-2_01.jpg", "num-2_03.jpg", "num-2_02.jpg"])
+    """Por Favor : Nakala range la couverture (_01) en dernier."""
+    _numero(session, item, racine, ["num-2_02.jpg", "num-2_03.jpg", "num-2_01.jpg"])
     plan = planifier_texte_item(session, item, AccesBinaires(racines={"scans": racine}))
     (appariement,) = plan.appariements
-    assert appariement.refus == "les numéros des noms d'images ne suivent pas les pages"
+    assert appariement.accepte
+    assert appariement.notes == (
+        "images appariées par le numéro de leur nom, rangées autrement dans l'item",
+    )
+    assert _cibles(plan) == [
+        ("num-2_01.jpg", 1, "num-2.pdf p. 1"),
+        ("num-2_02.jpg", 1, "num-2.pdf p. 2"),
+        ("num-2_03.jpg", 1, "num-2.pdf p. 3"),
+    ]
+
+
+def test_des_images_manquantes_laissent_leur_page_sur_le_pdf(
+    session: Session, item: Item, racine: Path
+) -> None:
+    _numero(session, item, racine, ["num-2_03.jpg", "num-2_01.jpg"])
+    plan = planifier_texte_item(session, item, AccesBinaires(racines={"scans": racine}))
+    (appariement,) = plan.appariements
+    assert appariement.accepte
+    assert appariement.notes == (
+        "1 page(s) du PDF sans image (p. 2) : leur texte va sur le PDF",
+    )
+    assert _cibles(plan) == [
+        ("num-2_01.jpg", 1, "num-2.pdf p. 1"),
+        ("num-2.pdf", 2, "p. 2"),
+        ("num-2_03.jpg", 1, "num-2.pdf p. 3"),
+    ]
+
+
+def test_des_numeros_a_trous_s_apparient_dans_leur_ordre_a_nombre_egal(
+    session: Session, item: Item, racine: Path
+) -> None:
+    _numero(session, item, racine, ["num-2_05.jpg", "num-2_03.jpg", "num-2_04.jpg"])
+    plan = planifier_texte_item(session, item, AccesBinaires(racines={"scans": racine}))
+    (appariement,) = plan.appariements
+    assert appariement.accepte
+    assert appariement.notes[0].startswith("les numéros des noms vont de 3 à 5")
+    assert [c[0] for c in _cibles(plan)] == [
+        "num-2_03.jpg",
+        "num-2_04.jpg",
+        "num-2_05.jpg",
+    ]
+
+
+@pytest.mark.parametrize(
+    ("images", "refus"),
+    [
+        (
+            ["num-2_01.jpg", "num-2-bis_01.jpg", "num-2_02.jpg"],
+            "deux noms d'images portent le même numéro",
+        ),
+        (
+            ["num-2_01.jpg", "num-2_04.jpg"],
+            "le PDF a 3 page(s), l'item 2 image(s), et les numéros des noms "
+            "ne disent pas quelles pages manquent",
+        ),
+        (
+            [f"num-2_0{n}.jpg" for n in range(1, 5)],
+            "le PDF a 3 page(s), l'item 4 image(s)",
+        ),
+    ],
+    ids=["doublon", "numero-hors-pdf", "plus-d-images"],
+)
+def test_appariement_refuse_quand_les_numeros_ne_tranchent_pas(
+    session: Session, item: Item, racine: Path, images: list[str], refus: str
+) -> None:
+    _numero(session, item, racine, images)
+    plan = planifier_texte_item(session, item, AccesBinaires(racines={"scans": racine}))
+    (appariement,) = plan.appariements
+    assert appariement.refus == refus
+    assert {p.fichier.nom_fichier for p in plan.pages} == {"num-2.pdf"}
 
 
 def test_des_noms_sans_numero_s_apparient_au_seul_nombre(
@@ -182,7 +256,7 @@ def test_un_autre_nom_que_celui_du_pdf_est_signale_sans_bloquer(
     plan = planifier_texte_item(session, item, AccesBinaires(racines={"scans": racine}))
     (appariement,) = plan.appariements
     assert appariement.accepte
-    assert appariement.note == "les noms des images ne reprennent pas celui du PDF"
+    assert appariement.notes == ("les noms des images ne reprennent pas celui du PDF",)
 
 
 # --- description Nakala d'une image -----------------------------------------

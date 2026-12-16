@@ -37,6 +37,7 @@ from archives_tool.api.services.texte_extraction import (
 )
 from archives_tool.api.services.texte_pages import (
     LIBELLES_ECRITURE,
+    LIBELLES_PREVISION,
     Ecriture,
     poser_verrou,
     saisir_texte,
@@ -80,7 +81,7 @@ def apercu_texte_item(
             fonds=fonds_obj,
             plan=plan,
             remplacer=remplacer,
-            libelles=LIBELLES_ECRITURE,
+            libelles=LIBELLES_PREVISION,
             Ecriture=Ecriture,
             bilan=None,
         ),

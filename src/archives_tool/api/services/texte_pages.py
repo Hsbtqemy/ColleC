@@ -45,6 +45,12 @@ LIBELLES_ECRITURE: dict[Ecriture, str] = {
     Ecriture.DEJA_REMPLIE: "déjà remplie, gardée",
 }
 
+#: Les mêmes, pour un aperçu ou une simulation : rien n'est encore écrit.
+LIBELLES_PREVISION: dict[Ecriture, str] = {
+    **LIBELLES_ECRITURE,
+    Ecriture.ECRIT: "à écrire",
+}
+
 #: Césure conditionnelle : U+FFFE (pypdfium2, qui a déjà recollé la ligne) ou
 #: U+00AD (trait d'union conditionnel), suivie ou non d'un saut de ligne.
 _CESURE = re.compile("[￾­]\n?")

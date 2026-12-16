@@ -44,9 +44,9 @@
 {% for a in plan.appariements %}
 <div class="message {% if a.accepte %}message-info{% else %}message-avert{% endif %} mb-3" data-appariement="{{ 'accepte' if a.accepte else 'refuse' }}">
   {% if a.accepte %}
-    <code>{{ a.pdf.nom_fichier }}</code> apparié aux {{ a.nb_pages }} images de l'item :
-    le texte de la page <em>n</em> du PDF va sur l'image <em>n</em>.
-    {% if a.note %}<span class="text-gray-500">À vérifier : {{ a.note }}.</span>{% endif %}
+    <code>{{ a.pdf.nom_fichier }}</code> apparié à {{ a.images|length }} images de l'item :
+    le texte de chaque page du PDF va sur l'image de la même page.
+    {% for note in a.notes %}<span class="text-gray-500" data-note-appariement>À vérifier : {{ note }}.</span>{% endfor %}
   {% else %}
     Pas d'appariement pour <code>{{ a.pdf.nom_fichier }}</code> : {{ a.refus }}.
     Le texte va sur les pages du PDF.

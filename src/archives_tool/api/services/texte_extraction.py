@@ -84,14 +84,16 @@ class PageExtraite:
 
 @dataclass(frozen=True)
 class Appariement:
-    """Appariement d'un PDF avec les images des mêmes pages. `refus` dit
-    pourquoi il n'a pas lieu ; `note` signale une bizarrerie sans bloquer."""
+    """Appariement d'un PDF avec les images des mêmes pages : `images` donne
+    l'image de chaque page appariée (numéro de page du PDF → image) ; une page
+    absente garde son texte sur le PDF. `refus` dit pourquoi il n'a pas lieu ;
+    `notes` signalent ce qui est à vérifier sans bloquer."""
 
     pdf: Fichier
     nb_pages: int
-    images: tuple[Fichier, ...]
+    images: dict[int, Fichier] = field(default_factory=dict)
     refus: str | None = None
-    note: str | None = None
+    notes: tuple[str, ...] = ()
 
     @property
     def accepte(self) -> bool:
@@ -245,29 +247,82 @@ _NUMERO_FINAL = re.compile(r"^(?P<prefixe>.*?)[\s._-]*(?P<numero>\d+)$")
 
 
 def apparier(pdf: Fichier, nb_pages: int, images: list[Fichier]) -> Appariement:
-    """Apparie la page *n* du PDF à l'image *n*, seulement si le PDF a autant
-    de pages que l'item d'images et, quand les noms des images finissent par
-    un numéro, si ces numéros suivent les pages (1, 2, 3…)."""
-    if nb_pages != len(images):
+    """Apparie les pages du PDF aux images de l'item.
+
+    Quand tous les noms d'images finissent par un numéro (distincts), c'est
+    lui qui compte, pas l'ordre des fichiers (Nakala range souvent la
+    couverture en dernier) :
+
+    - autant d'images que de pages : la *k*-ième image dans l'ordre des
+      numéros va à la page *k* (signalé si les numéros ne vont pas de 1 à n) ;
+    - moins d'images que de pages : l'image numérotée *k* va à la page *k*,
+      si aucun numéro ne dépasse les pages ; les pages sans image gardent
+      leur texte sur le PDF.
+
+    Sans numéro, l'appariement se fait dans l'ordre, à nombre égal seulement.
+    """
+    decoupes = [_NUMERO_FINAL.match(_radical(f.nom_fichier)) for f in images]
+    if not all(decoupes):
+        if nb_pages != len(images):
+            return Appariement(pdf, nb_pages, refus=_refus_nombre(nb_pages, images))
+        return Appariement(pdf, nb_pages, dict(enumerate(images, 1)))
+    numeros = [int(m["numero"]) for m in decoupes]  # type: ignore[index]
+    notes = [n for n in [_note_prefixe(pdf, {m["prefixe"] for m in decoupes})] if n]  # type: ignore[index]
+    refus = _refus_numeros(nb_pages, images, numeros)
+    if refus:
+        return Appariement(pdf, nb_pages, refus=refus)
+    par_numero = sorted(zip(numeros, images, strict=True), key=lambda c: c[0])
+    if len(images) == nb_pages:
+        if numeros != list(range(1, nb_pages + 1)):
+            notes.insert(0, _note_rangement(numeros))
         return Appariement(
             pdf,
             nb_pages,
-            (),
-            refus=f"le PDF a {nb_pages} page(s), l'item {len(images)} image(s)",
+            {rang: image for rang, (_, image) in enumerate(par_numero, 1)},
+            notes=tuple(notes),
         )
-    decoupes = [_NUMERO_FINAL.match(_radical(f.nom_fichier)) for f in images]
-    if all(decoupes):
-        numeros = [int(m["numero"]) for m in decoupes]  # type: ignore[index]
-        if numeros != list(range(1, nb_pages + 1)):
-            return Appariement(
-                pdf,
-                nb_pages,
-                (),
-                refus="les numéros des noms d'images ne suivent pas les pages",
-            )
-        note = _note_prefixe(pdf, {m["prefixe"] for m in decoupes})  # type: ignore[index]
-        return Appariement(pdf, nb_pages, tuple(images), note=note)
-    return Appariement(pdf, nb_pages, tuple(images))
+    manquantes = sorted(set(range(1, nb_pages + 1)) - set(numeros))
+    notes.insert(
+        0,
+        f"{len(manquantes)} page(s) du PDF sans image ({_liste_pages(manquantes)}) : "
+        "leur texte va sur le PDF",
+    )
+    return Appariement(pdf, nb_pages, dict(par_numero), notes=tuple(notes))
+
+
+def _refus_nombre(nb_pages: int, images: list[Fichier]) -> str:
+    return f"le PDF a {nb_pages} page(s), l'item {len(images)} image(s)"
+
+
+def _refus_numeros(
+    nb_pages: int, images: list[Fichier], numeros: list[int]
+) -> str | None:
+    if len(set(numeros)) != len(numeros):
+        return "deux noms d'images portent le même numéro"
+    if len(images) > nb_pages:
+        return _refus_nombre(nb_pages, images)
+    if len(images) < nb_pages and (min(numeros) < 1 or max(numeros) > nb_pages):
+        return (
+            f"{_refus_nombre(nb_pages, images)}, et les numéros des noms "
+            "ne disent pas quelles pages manquent"
+        )
+    return None
+
+
+def _note_rangement(numeros: list[int]) -> str:
+    if sorted(numeros) == list(range(1, len(numeros) + 1)):
+        return (
+            "images appariées par le numéro de leur nom, rangées autrement dans l'item"
+        )
+    return (
+        f"les numéros des noms vont de {min(numeros)} à {max(numeros)}, avec des trous : "
+        "images appariées dans l'ordre de leurs numéros"
+    )
+
+
+def _liste_pages(pages: list[int]) -> str:
+    texte = ", ".join(str(n) for n in pages[:8])
+    return f"p. {texte}" + (" …" if len(pages) > 8 else "")
 
 
 def _radical(nom: str) -> str:
@@ -347,9 +402,10 @@ def _planifier_pdf(
     if appariement is not None:
         plan.appariements.append(appariement)
     moteur = moteur_pdf()
+    images_par_page = appariement.images if appariement is not None else {}
     for page in extraites:
-        if appariement is not None and appariement.accepte:
-            image = appariement.images[page.numero - 1]
+        image = images_par_page.get(page.numero)
+        if image is not None:
             plan.pages.append(
                 PagePrevue(
                     fichier=image,

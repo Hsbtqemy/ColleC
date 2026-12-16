@@ -16,7 +16,11 @@ from archives_tool.api.services.texte_extraction import (
     items_a_traiter,
     planifier_texte_item,
 )
-from archives_tool.api.services.texte_pages import LIBELLES_ECRITURE, Ecriture
+from archives_tool.api.services.texte_pages import (
+    LIBELLES_ECRITURE,
+    LIBELLES_PREVISION,
+    Ecriture,
+)
 from archives_tool.cli._app import app
 from archives_tool.cli._commun import (
     _DB_PATH_OPTION,
@@ -99,22 +103,22 @@ def cmd_texte_extraire(
                     utilisateur=config.utilisateur,
                 )
                 session.commit()
-            _afficher_plan(plan)
+            _afficher_plan(plan, dry_run)
             nb_erreurs += len(plan.erreurs)
             for p in plan.pages:
                 totaux[p.verdict] = totaux.get(p.verdict, 0) + 1
     _afficher_totaux(len(items), totaux, nb_erreurs, dry_run)
 
 
-def _afficher_plan(plan: PlanTexteItem) -> None:
-    compte = ", ".join(
-        f"{n} {LIBELLES_ECRITURE[v]}" for v in Ecriture if (n := plan.nombre(v))
-    )
+def _afficher_plan(plan: PlanTexteItem, dry_run: bool) -> None:
+    libelles = LIBELLES_PREVISION if dry_run else LIBELLES_ECRITURE
+    compte = ", ".join(f"{n} {libelles[v]}" for v in Ecriture if (n := plan.nombre(v)))
     typer.echo(f"{plan.item.cote} : {compte or 'aucune source de texte'}")
     for a in plan.appariements:
         if a.accepte:
-            note = f" (à vérifier : {a.note})" if a.note else ""
-            typer.echo(f"  apparié : {a.pdf.nom_fichier} ↔ {a.nb_pages} images{note}")
+            typer.echo(f"  apparié : {a.pdf.nom_fichier} ↔ {len(a.images)} images")
+            for note in a.notes:
+                typer.echo(f"    à vérifier : {note}")
         else:
             typer.echo(f"  non apparié : {a.pdf.nom_fichier} — {a.refus}")
     for n in plan.notes:

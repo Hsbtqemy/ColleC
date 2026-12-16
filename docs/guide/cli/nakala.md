@@ -172,9 +172,17 @@ est en **lecture seule sur Nakala**. Sa couche Nakala (titre, description,
 date, langue, type, DOI, créateurs, sujets…) ne change plus que par une mise
 à jour tirée de Nakala ; l'état, le numéro, les notes et l'organisation
 restent modifiables. `pousser`, `publier`, `pousser-fichiers` le refusent ;
-`deposer-collection`, `pousser-collection`, `publier-collection` et
-`synchroniser-organisation` le laissent de côté. Chacune de ces commandes
-liste ces items (ligne `⊘`, clé JSON `lecture_seule`).
+`pousser-collection` et `publier-collection` le laissent de côté et le
+listent (ligne `⊘`, clé JSON `lecture_seule`).
+
+Ranger une donnée dans une collection n'est pas la modifier : cela dépend des
+droits sur la **collection**. La donnée d'un autre déposant se range donc dans
+tes collections (`deposer-collection`, `synchroniser-organisation`). Une
+collection rapatriée qui appartient à un autre déposant ne reçoit rien :
+`deposer-collection` la refuse, `pousser-collection` ne pousse pas son titre,
+`synchroniser-organisation` n'y corrige rien et n'y range rien (ligne `⊘`,
+clé JSON `collections_lecture_seule`) ; `rapatrier-collection` la signale
+(clé JSON `modifiable` de chaque cible).
 
 ### `rafraichir-collection`
 

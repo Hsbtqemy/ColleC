@@ -135,7 +135,7 @@ découverts en live et qui structurent tout le reste :
 | Endpoint | Rôle | Notes |
 |---|---|---|
 | `GET /datas/{id}` | Lire un dépôt | renvoie `metas`, `files`, `status`, `identifier`, `version` (+ ~16 autres champs, cf. §4) |
-| `GET /collections/{id}` | Lire une collection | `metas`, `status` (`private`/`public`), `uri`, droits, feature site web |
+| `GET /collections/{id}` | Lire une collection | `metas`, `status` (`private`/`public`), `uri`, `owner`, drapeaux `isOwner`/`isAdmin`/`isEditor`/`isDepositor` relatifs à la clé (mêmes règles que pour une donnée, vérifié 2026-12-16), feature site web |
 | `GET /collections/{id}/datas?page=N&limit=M` | Lister les données d'une collection (paginé) | renvoie **déjà les `files` complets → pas de N+1** |
 | `POST /users/datas/{scope}` | Lister ce que la clé voit | **POST qui lit** ; pagination **dans le corps** `{page, limit}` (en paramètres d'URL elle est ignorée : toujours la page 1, vérifié 2026-12-15) ; réponse `{totalRecords, data}` ; `scope` = readable/owned/deposited/shared/editable… |
 | `POST /users/collections/{scope}` | Idem pour les collections | idem |
@@ -152,7 +152,8 @@ découverts en live et qui structurent tout le reste :
 | `DELETE /datas/{id}/files/{sha1}` | Retirer **un** fichier | par sha1 → **204** ; refus du dernier fichier → **403** |
 | `POST /collections` | Créer une collection | corps `{status, metas:[], datas?:[doi…]}` → **201** |
 | `PUT /collections/{id}` | Modifier une collection | **renvoie 204** ; remplace les metas |
-| `POST /datas/{id}/collections` | Rattacher un dépôt à des collections | additif (corps = liste de DOI) |
+| `POST /datas/{id}/collections` | Rattacher un dépôt à des collections | additif (corps = liste de DOI) ; **droits sur la collection seulement** : la donnée d'un autre compte s'y range (201) sans être modifiée (sonde `scripts/explorer_rattachement_tiers_nakala.py`, 2026-12-16) |
+| `POST`/`DELETE /collections/{id}/datas` | Ajouter / retirer des données d'une collection | même effet que la route côté donnée (201 / 200), mêmes droits ; ColleC ne s'en sert pas |
 | `PUT /datas/{id}/status/{status}` | Changer le statut (p.ex. publier) | → **204** (alternative au `PUT /datas {status}`) |
 | `DELETE /datas/{id}` | Supprimer un dépôt | **pending uniquement** ; succès **202 ou 204** (la spec admet les deux) |
 | `DELETE /collections/{id}` | Supprimer une collection | private/pending |
@@ -1093,6 +1094,10 @@ de non-régression (`tests/test_nakala_vocabulaires_integration.py`).
   (`external/nakala/droits.py`, pagination **dans le corps**) et en déduit
   `Item.nakala_modifiable` ; `readable` ne sert pas, il ne liste que les
   données qui portent un droit explicite. Sans clé : rien n'est modifiable.
+  Ranger une donnée n'est pas la modifier : `Collection.nakala_modifiable`
+  (drapeaux de `GET /collections/{id}`, portée `POST /users/collections/editable`)
+  décide du rattachement ; une donnée en lecture seule se range dans une
+  collection de la clé (2026-12-16).
 - **Erreurs `validationErrors` surfacées** (T3) : `detail_erreur_nakala`
   annexe le détail par champ d'un 422 au message des deux clients.
 

@@ -171,12 +171,25 @@ type COAR, DOI, et les clés de `metadonnees` remplies depuis Nakala
 (créateurs, auteurs, sujets, licence, langues, `dcterms_*`). Sur un item en
 lecture seule, le formulaire la montre figée, l'édition en ligne la refuse
 (403), le service ignore ce qu'un formulaire y change ; seule une mise à jour
-tirée de Nakala l'écrit. Pousser, publier, rattacher et pousser des fichiers
-la refusent (`LectureSeuleNakala`) ; les lots de collection et la
-synchronisation de l'organisation laissent ces items de côté et les listent
-dans leur aperçu. La page du fonds le signale, et retire déposer, pousser,
-publier et synchroniser quand aucun item n'est modifiable. La couche ColleC
-(état, numéro, notes, organisation) reste modifiable.
+tirée de Nakala l'écrit. Pousser, publier et pousser des fichiers la refusent
+(`LectureSeuleNakala`) ; les lots de collection laissent ces items de côté et
+les listent dans leur aperçu. La page du fonds le signale, et retire pousser
+et publier quand aucun item n'est modifiable. La couche ColleC (état, numéro,
+notes, organisation) reste modifiable.
+
+**Ranger n'est pas modifier (2026-12-16)** : rattacher une donnée à une
+collection, ou l'en retirer, ne change pas la donnée (statut, version, date de
+modification identiques ; seul `collectionsIds` suit) et Nakala le permet avec
+les seuls droits sur la **collection** (sonde
+`scripts/explorer_rattachement_tiers_nakala.py`). La donnée d'un autre
+déposant se range donc dans ses propres collections Nakala : le dépôt de
+collection et la synchronisation de l'organisation la rattachent comme les
+autres. Le droit qui compte est celui sur la collection,
+`Collection.nakala_modifiable`, posé au rapatriement depuis les drapeaux de
+`GET /collections/{id}` (les mêmes que ceux d'une donnée) et à vrai pour une
+collection créée par ColleC ; la synchronisation relit les drapeaux. Une
+collection d'un autre déposant ne reçoit rien : ni dépôt, ni titre poussé ou
+corrigé, ni donnée rangée ou retirée ; l'aperçu la signale.
 
 Le texte, l'index de personnes et les annotations sont détaillés dans
 [`texte-index-annotation.md`](texte-index-annotation.md).
@@ -227,7 +240,9 @@ Tranchées le 2026-12-15 :
   Vérifié sur apitest le 2026-12-15 (`scripts/explorer_droits_nakala.py`) :
   la clé peut modifier une donnée si `isOwner`, `isAdmin` ou `isEditor` est
   vrai, ce qui revient à sa présence dans la portée `editable` de
-  `POST /users/datas/{scope}` ; `isDepositor` seul ne suffit pas.
+  `POST /users/datas/{scope}` ; `isDepositor` seul ne suffit pas. Ranger
+  une donnée dans une collection n'est pas la modifier : cela dépend des
+  droits sur la collection (vérifié le 2026-12-16, § 6).
 - **Titres et descriptions multilingues** : toutes les langues sont gardées,
   affichées et **modifiables** dans l'interface, et repoussées sans perte
   (Por Favor : titre espagnol, description française). C'est la décision la

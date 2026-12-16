@@ -137,8 +137,8 @@ class FondsDetail:
     repartition_etats: dict[str, int] = field(default_factory=_repartition_vide)
     modifie_par: str | None = None
     modifie_le: datetime | None = None
-    #: DOI Nakala de la miroir (si publiée) — alimente le bouton
-    #: « Rafraîchir depuis Nakala » de la page fonds.
+    #: DOI Nakala de la miroir (si déposée) — conditionne les boutons
+    #: Pousser / Synchroniser / Publier de la page fonds.
     doi_nakala_miroir: str | None = None
     #: Avancement par jalons (planifiés / numérisés / vérifiés / validés).
     #: cf. `plan-de-chantier.md` section *Vue de pilotage du chantier*.
@@ -147,6 +147,9 @@ class FondsDetail:
     )
     #: ORG-1 : items dont la clé Nakala n'a pas le droit de modifier la donnée.
     nb_items_lecture_seule: int = 0
+    #: ORG-1 : au moins une collection du fonds a un DOI Nakala — alimente
+    #: le bouton « Mettre à jour depuis Nakala ».
+    lie_a_nakala: bool = False
 
     @property
     def nakala_en_lecture_seule(self) -> bool:
@@ -355,6 +358,7 @@ def composer_page_fonds(db: Session, cote: str) -> FondsDetail:
         modifie_le=f_mod_le,
         doi_nakala_miroir=doi_nakala_miroir,
         avancement_jalons=avancement_jalons,
+        lie_a_nakala=any(c.doi_nakala for c in collections_rows),
     )
 
 

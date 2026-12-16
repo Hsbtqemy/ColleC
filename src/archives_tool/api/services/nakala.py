@@ -26,6 +26,7 @@ from archives_tool.api.services.collections import (
     FormulaireCollection,
     creer_collection_libre,
 )
+from archives_tool.api.services.couche_nakala import est_champ_nakala
 from archives_tool.api.services.fonds import (
     FormulaireFonds,
     creer_fonds,
@@ -249,15 +250,21 @@ def _depot_vers_formulaire(
 
     `base` (rafraîchir) : formulaire de l'item existant — on n'écrase que
     les champs documentaires + les clés `metadonnees` issues de Nakala,
-    en préservant le reste (cote, état, notes, numéro, version). `None`
-    (rapatrier) : création neuve (état brouillon par défaut).
+    en préservant le reste (cote, état, notes, numéro, version). Les clés
+    de la couche Nakala absentes du dépôt sont retirées (un sujet supprimé
+    sur Nakala ne survit pas en local). `None` (rapatrier) : création neuve
+    (état brouillon par défaut).
 
     `doi_collection` (pull collection) : rattachement Nakala partagé, posé
     uniquement à la création (jamais en rafraîchir, pour ne pas écraser un
     choix local).
     """
     langue = depot.langues[0] if depot.langues else ""
-    metadonnees = dict(base.metadonnees) if base else {}
+    metadonnees = (
+        {k: v for k, v in base.metadonnees.items() if not est_champ_nakala(k)}
+        if base
+        else {}
+    )
     metadonnees.update(_metadonnees_nakala(depot))
 
     if base is not None:

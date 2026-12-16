@@ -259,6 +259,9 @@ class CollectionDetail:
     ancetres: tuple[Collection, ...] = ()
     sous_collections: tuple[CollectionResume, ...] = ()
     nb_items_directs: int = 0
+    #: ORG-1 : la collection ou l'une de ses sous-collections a un DOI
+    #: Nakala — alimente le bouton « Mettre à jour depuis Nakala ».
+    liee_a_nakala: bool = False
 
     @property
     def est_miroir(self) -> bool:
@@ -329,9 +332,8 @@ def composer_page_collection(db: Session, collection: Collection) -> CollectionD
     # ---- Arbre et répartition d'états du périmètre (ORG-1) ----------
     # La répartition de la collection vient de la même requête que les
     # comptes de ses sous-collections.
-    chaine_ancetres, sous_collections, nb_items_directs, repartition = _composer_arbre(
-        db, collection
-    )
+    arbre = _composer_arbre(db, collection)
+    chaine_ancetres, sous_collections, nb_items_directs, repartition, liee = arbre
     nb_items = sum(repartition.values())
 
     # ---- Compteurs fichiers (1 query) -------------------------------
@@ -386,15 +388,18 @@ def composer_page_collection(db: Session, collection: Collection) -> CollectionD
         ancetres=chaine_ancetres,
         sous_collections=sous_collections,
         nb_items_directs=nb_items_directs,
+        liee_a_nakala=liee,
     )
 
 
 def _composer_arbre(
     db: Session, collection: Collection
-) -> tuple[tuple[Collection, ...], tuple[CollectionResume, ...], int, dict[str, int]]:
+) -> tuple[
+    tuple[Collection, ...], tuple[CollectionResume, ...], int, dict[str, int], bool
+]:
     """Ancêtres, sous-collections (avec leurs comptes, en ordre d'arbre),
-    nombre d'items rattachés directement et répartition par état du
-    périmètre de la collection. Deux requêtes sans sous-collection, trois
+    nombre d'items rattachés directement, répartition par état du
+    périmètre de la collection, et si l'arbre porte un DOI Nakala. Deux requêtes sans sous-collection, trois
     avec, plus une par niveau d'ancêtre."""
     chaine = tuple(ancetres(db, collection))
     sous = descendants(db, collection.id)
@@ -430,6 +435,7 @@ def _composer_arbre(
         resumes,
         directs.get(collection.id, 0),
         {**_repartition_vide(), **repartition.get(collection.id, {})},
+        any(c.doi_nakala for c in (collection, *sous)),
     )
 
 

@@ -8,7 +8,7 @@ import typer
 from archives_tool.cli._app import app
 
 nakala_app = typer.Typer(
-    help="Pull Nakala : inspecter, rapatrier, rafraîchir des dépôts.",
+    help="Nakala : inspecter, rapatrier, mettre à jour, déposer, organiser.",
     no_args_is_help=True,
 )
 app.add_typer(nakala_app, name="nakala")

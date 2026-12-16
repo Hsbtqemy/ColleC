@@ -69,13 +69,16 @@
       </p>
     </div>
     <div class="flex items-center gap-2 shrink-0">
-      {% if detail.doi_nakala_miroir %}
-        {# Aperçus read-only (GET) ; les écritures éventuelles sont bloquées en lecture seule. #}
-        <a href="/nakala/rafraichir?doi={{ detail.doi_nakala_miroir }}"
+      {% if detail.lie_a_nakala %}
+        {# ORG-1 : aperçu (GET) de ce qui a changé sur Nakala, dans toutes
+           les collections du fonds qui ont un DOI ; on tire seulement. #}
+        <a href="/nakala/mise-a-jour?fonds={{ detail.fonds.cote | urlencode }}"
            class="bouton"
-           title="Re-tirer la collection Nakala et comparer aux items liés">
-          Rafraîchir depuis Nakala
+           title="Tirer de Nakala ce qui y a changé : métadonnées, nouvelles données, droits (aperçu d'abord)">
+          Mettre à jour depuis Nakala
         </a>
+      {% endif %}
+      {% if detail.doi_nakala_miroir %}
         {# ORG-1 : sans droit sur aucune donnée, rien à pousser ni à publier ;
            ranger (synchroniser) dépend des droits sur les collections. #}
         {% if detail.miroir_resume and not detail.nakala_en_lecture_seule %}

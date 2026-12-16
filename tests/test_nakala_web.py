@@ -230,12 +230,12 @@ def test_apercu_rafraichir_apres_pull(client: TestClient) -> None:
     assert "inchangé(s)" in r.text
 
 
-def test_bouton_rafraichir_sur_fonds(client: TestClient) -> None:
+def test_bouton_mise_a_jour_sur_fonds(client: TestClient) -> None:
     client.post("/nakala/rapatrier", data={"doi": _DOI_COL, "fonds": ""})
     r = client.get("/fonds/col1")
     assert r.status_code == 200
-    assert "Rafraîchir depuis Nakala" in r.text
-    assert f"/nakala/rafraichir?doi={_DOI_COL}" in r.text
+    assert "Mettre à jour depuis Nakala" in r.text
+    assert "/nakala/mise-a-jour?fonds=col1" in r.text
 
 
 def test_executer_rafraichir_applique_overwrite(

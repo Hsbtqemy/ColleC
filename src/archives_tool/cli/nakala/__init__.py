@@ -9,4 +9,5 @@ import archives_tool.cli.nakala._app  # noqa: F401
 import archives_tool.cli.nakala.lecture  # noqa: F401
 import archives_tool.cli.nakala.depot  # noqa: F401
 import archives_tool.cli.nakala.organisation  # noqa: F401
+import archives_tool.cli.nakala.mise_a_jour  # noqa: F401
 import archives_tool.cli.nakala.fichiers  # noqa: F401

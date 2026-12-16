@@ -31,6 +31,14 @@
 
 {% block content %}
 
+{# Erreur Nakala (redirigée par la mise à jour depuis Nakala, ORG-1). #}
+{% set nakala_erreur = request.query_params.get('nakala_erreur') %}
+{% if nakala_erreur %}
+<div role="alert" class="message message-erreur">
+  ⚠ {{ nakala_erreur }}
+</div>
+{% endif %}
+
 <header class="mb-6">
   <p class="text-sm text-gray-500">
     <a href="/" class="hover:underline">Tableau de bord</a> ›
@@ -102,6 +110,15 @@
         <a href="/collection/{{ col.cote }}/modifier{% if detail.fonds_parent %}?fonds={{ detail.fonds_parent.cote }}{% endif %}"
            class="inline-flex items-center px-3 py-1 text-sm border border-gray-300 rounded hover:bg-gray-50">
           Modifier
+        </a>
+      {% endif %}
+      {% if detail.liee_a_nakala and detail.fonds_parent %}
+        {# ORG-1 : aperçu (GET) de ce qui a changé sur Nakala dans cette
+           collection et ses sous-collections ; on tire seulement. #}
+        <a href="/nakala/mise-a-jour?fonds={{ detail.fonds_parent.cote | urlencode }}&collection={{ col.cote | urlencode }}"
+           class="inline-flex items-center px-3 py-1 text-sm border border-gray-300 rounded hover:bg-gray-50"
+           title="Tirer de Nakala ce qui y a changé dans cette collection et ses sous-collections (aperçu d'abord)">
+          Mettre à jour depuis Nakala
         </a>
       {% endif %}
       <a href="/collection/{{ col.cote }}/champs{% if detail.fonds_parent %}?fonds={{ detail.fonds_parent.cote }}{% endif %}"

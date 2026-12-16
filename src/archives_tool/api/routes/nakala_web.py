@@ -62,6 +62,11 @@ from archives_tool.api.services.nakala_organisation import (
     appliquer_organisation,
     planifier_organisation,
 )
+from archives_tool.api.services.nakala_mise_a_jour import (
+    MiseAJourImpossible,
+    appliquer_mise_a_jour,
+    planifier_mise_a_jour,
+)
 from archives_tool.api.services.nakala_depot_jobs import (
     JobConcurrent,
     executer_depot_collection,
@@ -1141,4 +1146,130 @@ def executer_organisation(
     requete = "&".join(f"{k}={v}" for k, v in compteurs.items())
     return RedirectResponse(
         f"/nakala/organisation?fonds={quote(fonds)}&{requete}", status_code=303
+    )
+
+
+# ---------------------------------------------------------------------------
+# Mise à jour depuis Nakala (ORG-1, § 6) : tirer seulement, avec aperçu
+# ---------------------------------------------------------------------------
+
+
+def _url_mise_a_jour(fonds: str, collection: str | None) -> str:
+    url = f"/nakala/mise-a-jour?fonds={quote(fonds)}"
+    return url + (f"&collection={quote(collection)}" if collection else "")
+
+
+def _cible_mise_a_jour(db: Session, fonds: str, collection: str | None):
+    fonds_obj = _charger_fonds_ou_404(db, fonds)
+    col = _resoudre_collection_ou_404(db, collection, fonds) if collection else None
+    return fonds_obj, col
+
+
+def _retour_mise_a_jour(fonds: str, collection: str | None, message: str):
+    if collection:
+        return RedirectResponse(
+            f"/collection/{quote(collection)}?fonds={quote(fonds)}"
+            f"&nakala_erreur={quote(message)}",
+            status_code=303,
+        )
+    return _redirect_fonds_erreur(fonds, message)
+
+
+@router.get("/nakala/mise-a-jour", response_class=HTMLResponse, response_model=None)
+def apercu_mise_a_jour(
+    request: Request,
+    fonds: str = Query(...),
+    collection: str | None = Query(None),
+    db: Session = Depends(get_db),
+    config: ConfigLocale = Depends(get_config),
+    nom_base: str = Depends(get_nom_base),
+    utilisateur: str = Depends(get_utilisateur_courant),
+) -> HTMLResponse | RedirectResponse:
+    """Aperçu de la mise à jour d'un fonds (ou d'une collection) depuis
+    Nakala : rien n'est écrit. Après application, la même page montre ce qui
+    reste, sous le bilan."""
+    fonds_obj, col = _cible_mise_a_jour(db, fonds, collection)
+    client = _client_ou_none(config)
+    if client is None:
+        return _retour_mise_a_jour(
+            fonds, collection, "Section `nakala:` absente de la config locale."
+        )
+    try:
+        plan = planifier_mise_a_jour(db, client, fonds_obj, col)
+    except MiseAJourImpossible as exc:
+        return _retour_mise_a_jour(fonds, collection, str(exc))
+    except ErreurNakala as exc:
+        return _retour_mise_a_jour(
+            fonds, collection, _message_erreur_nakala(exc, collection or fonds)
+        )
+    finally:
+        _fermer(client)
+    bilan = None
+    if "faits" in request.query_params:
+        cles = ("items", "creees", "droits", "collections", "erreurs")
+        bilan = {c: request.query_params.get(c, "0") for c in cles}
+    return templates.TemplateResponse(
+        request,
+        "pages/nakala_mise_a_jour_apercu.html",
+        _contexte_base(
+            nom_base,
+            utilisateur,
+            plan=plan,
+            fonds=fonds_obj,
+            collection=col,
+            bilan=bilan,
+        ),
+    )
+
+
+@router.post("/nakala/mise-a-jour")
+def executer_mise_a_jour(
+    fonds: Annotated[str, Form()],
+    collection: Annotated[str | None, Form()] = None,
+    ecrire: Annotated[list[str] | None, Form()] = None,
+    creer: Annotated[list[str] | None, Form()] = None,
+    db: Session = Depends(get_db),
+    config: ConfigLocale = Depends(get_config),
+    utilisateur: str = Depends(get_utilisateur_courant),
+) -> RedirectResponse:
+    """Applique la mise à jour : items cochés (`ecrire`), nouvelles données
+    cochées (`creer`) ; droits et collections d'un autre déposant d'office.
+    Une case absente vaut « décochée »."""
+    collection = collection or None
+    fonds_obj, col = _cible_mise_a_jour(db, fonds, collection)
+    client = _client_ou_none(config)
+    if client is None:
+        return _retour_mise_a_jour(
+            fonds, collection, "Section `nakala:` absente de la config locale."
+        )
+    try:
+        rapport = appliquer_mise_a_jour(
+            db,
+            client,
+            fonds_obj,
+            col,
+            ecrire=ecrire or [],
+            creer=creer or [],
+            modifie_par=utilisateur,
+            dry_run=False,
+        )
+    except MiseAJourImpossible as exc:
+        return _retour_mise_a_jour(fonds, collection, str(exc))
+    except ErreurNakala as exc:
+        return _retour_mise_a_jour(
+            fonds, collection, _message_erreur_nakala(exc, collection or fonds)
+        )
+    finally:
+        _fermer(client)
+    compteurs = {
+        "faits": 1,
+        "items": len(rapport.items_ecrits),
+        "creees": len(rapport.creees),
+        "droits": rapport.droits_poses,
+        "collections": len(rapport.collections_ecrites),
+        "erreurs": len(rapport.erreurs),
+    }
+    requete = "&".join(f"{k}={v}" for k, v in compteurs.items())
+    return RedirectResponse(
+        f"{_url_mise_a_jour(fonds, collection)}&{requete}", status_code=303
     )

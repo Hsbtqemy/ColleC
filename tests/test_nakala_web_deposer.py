@@ -478,14 +478,14 @@ def test_bouton_deposer_absent_sur_fonds_si_miroir_a_deja_doi(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Le bouton est masqué si la miroir a déjà un DOI — la dichotomie
-    avec Rafraîchir/Pousser/Publier qui apparaissent à la place est
+    avec Mettre à jour/Pousser/Publier qui apparaissent à la place est
     nette."""
     client = _client(tmp_path, monkeypatch, doi_nakala="10.34847/nkl.dejaPose")
     r = client.get("/fonds/AS")
     assert r.status_code == 200
     assert "Déposer sur Nakala" not in r.text
     # Les boutons de l'autre branche sont visibles
-    assert "Rafraîchir depuis Nakala" in r.text
+    assert "Mettre à jour depuis Nakala" in r.text
     assert "Pousser vers Nakala" in r.text
 
 

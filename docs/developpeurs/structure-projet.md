@@ -131,12 +131,37 @@ pour le consulter, l'indexer, l'annoter, et le **réorganiser localement**.
   reconstruit pas l'organisation des autres automatiquement.
 - L'utilisateur peut ensuite construire **sa propre organisation** par-dessus
   (collections imbriquées, axes croisés), comme pour un fonds à lui. Cette
-  organisation **n'est jamais poussée** vers Nakala.
+  organisation ne part vers Nakala **que sur action explicite** (déposer,
+  synchroniser, avec aperçu) : ranger les données des autres dans ses propres
+  collections Nakala ne les modifie pas (§ 6). Décision du 2026-12-16, qui
+  remplace « jamais poussée » du 10 décembre.
 - Aide possible, plus tard et sur demande : l'inclusion des appartenances
   (toutes les données de B sont dans A) suffit à **proposer** un arbre, même
   quand les titres ne l'encodent pas.
 - Données sous embargo : métadonnées visibles, fichiers absents ; la fiche
   dit « sous embargo jusqu'au… ».
+
+**Mise en œuvre (ORG-1, 2026-12-16)** : on trouve les collections d'un fonds
+tiers par un mot de leur titre (page Nakala « Chercher des collections »,
+commande `nakala chercher-collections`, `api/services/nakala_recherche.py`) :
+la recherche publique de Nakala (`/search`, `scope=collection`) les rend avec
+leur nombre de données, triées par titre (les titres « Fonds / Série » se
+suivent alors), à cocher ; coller des DOI reste possible. Plusieurs
+collections sans fonds désigné vont dans un **nouveau fonds** dont on donne
+la cote et le titre (titre proposé : le début commun des titres) ; elles y
+deviennent des collections libres à plat, de cote dérivée du DOI, et la
+miroir ne prend aucun DOI. Le préfixe des cotes d'items est alors, par
+défaut, la cote du fonds (`SOM-abcdef12`). Une seule collection garde le
+comportement d'avant : elle devient la miroir du fonds créé.
+
+Vérifié en lecture sur la production le 2026-12-16 (sans clé, base jetable) :
+le fonds Armonía Somers se trouve en 32 collections ; leur rapatriement crée
+438 items et 5 392 fichiers sans erreur, toutes les collections à plat et en
+lecture seule ; une collection se place sous une autre en local ; la mise à
+jour lancée juste après ne trouve aucune différence. Reste à voir, sur
+demande : proposer comme miroir la collection qui contient toutes les autres
+(celle du fonds, 438 données sur Nakala), plutôt qu'une miroir locale en
+double.
 
 ## 6. Deux couches
 
@@ -281,7 +306,8 @@ sans saisie locale) est mise de côté et se re-rapatrie.
 Tranchées le 2026-12-15 :
 
 - **Unité de rapatriement d'un fonds tiers** : une ou plusieurs collections
-  Nakala choisies (DOI collés) ; un seul fonds ColleC les reçoit, chacune
+  Nakala choisies (DOI collés, ou cochés dans une recherche par titre depuis
+  le 2026-12-16) ; un seul fonds ColleC les reçoit, chacune
   devient une collection à plat. Ni « tout un déposant », ni une collection
   par fonds imposée.
 - **Cote des items rapatriés** : un préfixe choisi au rapatriement (par

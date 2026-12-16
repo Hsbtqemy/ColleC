@@ -945,7 +945,7 @@ existe mais n'est pas (encore) exploité :
 | Capacité | Statut | Détail |
 |---|---|---|
 | **OAI-PMH** | ✅ existe | `/oai2` (OAI 2.0, `earliestDatestamp=2015-01-01`, `granularity=YYYY-MM-DD`, `deletedRecord=persistent` ; `/oai`→301). **4 formats** : `oai_dc`, `qdc` (DC qualifié), `oai_datacite`, `oai_isidore` (agrégateur Huma-Num). **Les sets = les collections** (`setSpec=doi_10.34847_nkl.<id>`) → on peut moissonner une collection précise |
-| **API de recherche** | ✅ existe | `GET /search?q=…&page=&limit=` → 200, JSON, **sans auth**. Renvoie des DOI de données publiques. Utile pour **découvrir** des DOI (pull par DOI connu sinon) |
+| **API de recherche** | ✅ existe | `GET /search?q=…&page=&size=` → 200, JSON, **sans auth**. Renvoie des DOI de données publiques. Utile pour **découvrir** des DOI (pull par DOI connu sinon). La taille de page est **`size`** : `limit` est ignoré (25 par défaut). `fq=scope=collection` limite aux collections, rendues avec `metas`, `status` et **`datasIds`** (leurs données) ; la recherche porte sur les mots du titre (production, 2026-12-16 : « Somers » → les 32 collections du fonds Armonía Somers). Sert à `nakala chercher-collections` |
 | **Vocabulaire licences** | ✅ = SPDX complet | `GET /vocabularies/licenses` → **620 entrées** `{code, name, url}` pointant `spdx.org`. C'est bien la liste SPDX intégrale, pas un sous-ensemble Nakala |
 | **IIIF Image API** | ✅ v3.0 | `info.json` d'un fichier image → 200, `application/ld+json; profile=image/3`. Fichier **non-image → 415** (Unsupported Media Type) |
 | **IIIF Presentation (manifeste)** | ❌ non exposé | `/iiif/{doi}/manifest`, `.../manifest.json`, `/iiif/{doi}` → tous 404, même pour un data image publié. Pas de manifeste par-donnée aux chemins conventionnels |

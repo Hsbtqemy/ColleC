@@ -9,31 +9,20 @@ statut: interrompu
 collections imbriquées, projection à plat vers Nakala, rapatriement de n'importe quel
 fonds, deux couches. Le schéma (`parent_id`, colonnes retirées) se fait dans REF-4.
 
-**Arrêté sur** — lot « Fichiers mis à jour depuis Nakala » (`93d40e4`, 16 décembre) : la mise à
-jour tire aussi les fichiers de chaque item, avec sa case : ajoutés, remplacés en place
-(folio, notes, annotations gardés), nom, description, embargo et ordre de Nakala ; un
-fichier retiré (son lien marche encore, sonde du 16 décembre) ou dont le binaire local
-diffère est signalé, jamais changé. La transcription d'un scan, description du fichier
-sur Nakala, est figée sur un item en lecture seule. Vérifié en lecture sur apitest.
-Suite 2373.
-Avant : lot « Mise à jour depuis Nakala » (`76a4cb2`, 16 décembre) : un bouton sur la
-page du fonds et sur celle d'une collection, et `nakala mettre-a-jour`, tirent ce qui a
-changé sur Nakala, en aperçu d'abord : items à réécrire (une case chacun, cochée pour
-la lecture seule), nouvelles données (cochées, cote au préfixe des voisines), droits
-et collections d'un autre déposant (d'office), données retirées (signalées). La couche
-ColleC et les fichiers ne sont pas touchés. Avant : lot « Droits par donnée »
-(`d4f3663`, 15 décembre), sa
-correction (`6ae6abf`) et la publication réservée (`ca69191`, 16 décembre) : chaque item rapatrié est modifiable ou en
-lecture seule selon la portée `editable` de la clé ; sa couche Nakala est alors figée
-(formulaire, édition en ligne, service) et ni poussée ni publiée. Ranger une donnée
-dépend des droits sur la collection : celles des autres se rangent dans les
-collections de la clé ; une collection d'un autre déposant ne reçoit rien. Vérifié
-de bout en bout sur apitest (collection perso, une donnée à soi et une d'un autre
-compte). Publier demande d'être propriétaire ou administrateur de la donnée (un
-partage en édition modifie mais ne publie pas, sonde à deux comptes). Suite 2364. Lots précédents : Rapatriement, cibles (`7219d0f`),
-Synchronisation (`fb5fafc`), Dépôt (`50496bc`), Organisation (`fc7df4e`). Suite : le
-rapatriement d'un fonds public d'un autre déposant de bout en bout, l'import vers une
-collection, les titres multilingues.
+**Arrêté sur** — lot « Fonds d'un autre déposant » (`1ceb7c9`, 16 décembre) : on trouve ses
+collections par un mot du titre (page Nakala, `nakala chercher-collections`), on les
+coche, et un nouveau fonds (cote et titre donnés) les reçoit à plat ; coller des DOI
+reste possible. Vérifié en lecture sur la production : le fonds Armonía Somers, 32
+collections, 438 items et 5 392 fichiers sans erreur, organisable en local, et une mise
+à jour juste après ne trouve aucune différence. Son organisation locale ne part vers
+Nakala que sur action explicite (décision du 16 décembre). Suite 2391.
+
+Lots précédents : Fichiers mis à jour depuis Nakala (`93d40e4`), Mise à jour depuis
+Nakala (`76a4cb2`), Publication réservée (`ca69191`), Droits par donnée (`d4f3663`,
+correction `6ae6abf`), Rapatriement, cibles (`7219d0f`), Synchronisation (`fb5fafc`),
+Dépôt (`50496bc`), Organisation (`fc7df4e`). Suite : l'import vers une collection, les
+titres multilingues ; sur demande, proposer comme miroir la collection qui contient
+toutes les autres.
 
 ## Reste
 
@@ -59,8 +48,12 @@ collection, les titres multilingues.
 ### Rapatriement
 - [x] On rapatrie vers une collection d'un fonds existant (Por Favor dans le fonds de
   presse)
-- [ ] On rapatrie le fonds public d'un autre déposant ; ses collections arrivent à plat
-  et on peut l'organiser localement sans que rien ne soit poussé
+- [x] On rapatrie le fonds public d'un autre déposant ; ses collections arrivent à plat
+  et on peut l'organiser localement sans que rien ne soit poussé (tests ; vérifié en
+  lecture sur la production avec le fonds Somers le 16 décembre)
+- [x] On trouve les collections d'un fonds tiers par un mot de leur titre et on coche
+  celles à rapatrier ; plusieurs collections vont dans un nouveau fonds nommé (tests
+  service, web et CLI)
 - [x] La lecture seule s'applique par donnée et par couche : sans droits sur la donnée,
   sa couche Nakala est figée (formulaire, édition en ligne, service), l'état, les
   notes et l'organisation restent modifiables ; la page du fonds le signale
@@ -144,5 +137,13 @@ fonds tiers ira dans le texte de la couche ColleC (TRA-1). Sonde du 16 décembre
 (`scripts/explorer_fichier_retire_nakala.py`, donnée publiée `nkl.111biasj`, versions
 1 → 3) : un fichier retiré reste servi par son sha1, téléchargement et IIIF, avec ou
 sans clé.
+
+Fonds d'un autre déposant (choix de Hugo, 16 décembre) : son organisation locale peut
+partir vers Nakala, mais seulement sur action explicite (déposer, synchroniser, avec
+aperçu), ce qui remplace « jamais poussée » du § 5 ; on trouve ses collections par
+recherche de titre ou en collant des DOI ; un nouveau fonds se crée depuis le
+formulaire. Recherche Nakala (production, 16 décembre) : `GET /search`,
+`fq=scope=collection`, taille de page `size` (`limit` ignoré), chaque collection avec
+ses `datasIds`.
 
 Dépend de REF-4.

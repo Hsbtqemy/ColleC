@@ -39,6 +39,7 @@ reste tolérée pour `montrer` / `rapatrier` sur dépôts publics).
 | `citer`                   | Lecture | Affiche la citation bibliographique d'un dépôt publié.      |
 | `rapatrier`               | Lecture | Crée un Item ColleC depuis un dépôt Nakala.                 |
 | `rafraichir`              | Lecture | Re-pull + diff sur un item déjà rapatrié.                   |
+| `chercher-collections`    | Lecture | Cherche des collections publiques par un mot du titre.      |
 | `rapatrier-collection`    | Lecture | Rapatrie une ou plusieurs collections Nakala dans un fonds. |
 | `rafraichir-collection`   | Lecture | Re-pull + diffs des items liés d'une collection.            |
 | `mettre-a-jour`           | Lecture | Tire d'un fonds ou d'une collection ce qui a changé sur Nakala. |
@@ -131,6 +132,23 @@ Champs ColleC-only (notes_internes, type_collection…) préservés.
 Le sha1 des fichiers n'est PAS re-synchronisé (utiliser
 `comparer-fichiers` + `pousser-fichiers` pour ça).
 
+### `chercher-collections`
+
+Cherche des collections publiques par un mot de leur titre (recherche
+publique de Nakala, sans clé) et les liste triées par titre, avec leur
+nombre de données et leur DOI ; une collection déjà rapatriée le dit. Sert à
+trouver les collections du fonds d'un autre déposant, que l'on passe ensuite
+à `rapatrier-collection`. Au-delà de 250 résultats, la liste est coupée :
+affiner. En JSON : `collections` (`doi`, `titre`, `nb_donnees`, `statut`,
+`deja_rapatriee`), `total`, `titre_commun` (le titre proposé pour le fonds).
+
+```bash
+archives-tool nakala chercher-collections Somers
+```
+
+La page Nakala propose la même recherche (« Chercher des collections ») :
+les collections trouvées y sont cochées, et un nouveau fonds les reçoit.
+
 ### `rapatrier-collection`
 
 Rapatrie une ou plusieurs collections Nakala dans un fonds ColleC. Chaque
@@ -140,14 +158,19 @@ collection Nakala est reçue par une collection du fonds :
   fonds et sa collection) ;
 - sinon `--collection COTE` : cette collection du fonds, qui reçoit le DOI,
   ou créée si elle n'existe pas (une seule collection Nakala) ;
-- sinon, sans `--fonds` : un fonds est créé depuis la collection (titre,
-  description) et sa miroir la reçoit ;
+- sinon, sans `--fonds`, une seule collection : un fonds est créé depuis la
+  collection (titre, description ; cote `--nouveau-fonds` si donnée) et sa
+  miroir la reçoit ;
 - sinon : une collection libre créée dans le fonds, de cote dérivée du DOI.
+  Plusieurs collections sans `--fonds` vont dans un nouveau fonds,
+  `--nouveau-fonds COTE` (obligatoire) et `--titre-fonds TITRE` : c'est le
+  cas d'un fonds d'un autre déposant, dont les collections arrivent à plat.
 
 Une collection reçue garde son titre Nakala dans `titre_nakala` : la
 synchronisation ne le recalcule pas. Les items ont pour cote un préfixe
 suivi de l'identifiant du DOI (`PF-abcdef12`) ; le préfixe est `--prefixe`,
-sinon la cote de la collection qui reçoit. Une donnée présente dans
+sinon la cote du nouveau fonds s'il reçoit plusieurs collections, sinon la
+cote de la collection qui reçoit. Une donnée présente dans
 plusieurs collections n'est créée qu'une fois, puis rangée dans chacune.
 
 ```bash
@@ -157,6 +180,12 @@ archives-tool nakala rapatrier-collection 10.34847/nkl.716dhx95
 # Por Favor, dans le fonds de presse
 archives-tool nakala rapatrier-collection 10.34847/nkl.716dhx95 \
     --fonds PRESSE --collection PF --no-dry-run
+
+# Le fonds d'un autre déposant : trouver ses collections, puis les rapatrier
+archives-tool nakala chercher-collections Somers
+archives-tool nakala rapatrier-collection 10.34847/nkl.e6bf9ntd \
+    10.34847/nkl.86d17q5r --nouveau-fonds SOM \
+    --titre-fonds "Archivo Armonía Somers"
 
 # Plusieurs collections d'un autre déposant, dans un même fonds
 archives-tool nakala rapatrier-collection 10.34847/nkl.aaaa1111 \

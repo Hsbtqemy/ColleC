@@ -5048,6 +5048,13 @@ span.fonds-bascule[data-rattache="true"] {
   color: var(--gris-700);
 }
 
+/* Étape fonds de l'import (ORG-1) : seul le bloc du choix coché se
+   montre, sans script. Le serveur ignore les champs de l'autre bloc. */
+.choix-cible-import:has(input[name="mode"][value="existant"]:checked) .bloc-nouveau-fonds,
+.choix-cible-import:has(input[name="mode"][value="nouveau"]:checked) .bloc-fonds-existant {
+  display: none;
+}
+
 .code-neutre {
   color: var(--gris-700);
 }

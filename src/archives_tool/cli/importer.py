@@ -30,6 +30,9 @@ def _afficher_rapport(rapport: RapportImport, verbose: bool) -> None:
         verbe = "créé" if rapport.fonds_cree else "existant"
         suffixe = " + miroir personnalisée" if rapport.miroir_personnalisee else ""
         typer.echo(f"  Fonds {rapport.fonds_cote} ({verbe}){suffixe}")
+    if rapport.collection_cote:
+        verbe = "créée" if rapport.collection_creee else "existante"
+        typer.echo(f"  Collection {rapport.collection_cote} ({verbe})")
     typer.echo(f"  Items créés : {rapport.items_crees}")
     typer.echo(f"  Fichiers ajoutés : {rapport.fichiers_ajoutes}")
     if rapport.batch_id:

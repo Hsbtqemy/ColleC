@@ -116,6 +116,14 @@
         </a>
       {% endif %}
       {% if not est_lecture_seule() %}
+        {# ORG-1 : ouvre l'assistant d'import avec ce fonds pour cible. #}
+        <form method="post" action="/import/nouveau" id="importer-ici">
+          <input type="hidden" name="fonds" value="{{ detail.fonds.cote }}">
+          <button type="submit" class="bouton"
+                  title="Importer un tableur dans ce fonds (assistant d'import)">
+            Importer ici
+          </button>
+        </form>
         <a href="/fonds/{{ detail.fonds.cote }}/modifier" class="bouton">
           Modifier le fonds
         </a>

@@ -86,6 +86,23 @@ class CollectionMiroirProfil(_ProfilBase):
     responsable_archives: str | None = None
 
 
+class CollectionCibleProfil(_ProfilBase):
+    """Collection du fonds qui reçoit les items importés (ORG-1).
+
+    Les items vont toujours dans la miroir du fonds (invariant 6) ; ils
+    sont en plus rangés dans cette collection. Si la cote n'existe pas
+    encore dans le fonds, la collection est créée (collection libre) :
+    `titre` est alors requis, `parent` (cote d'une collection du même
+    fonds) facultatif. Si elle existe, `titre`, `description` et
+    `parent` sont ignorés : l'import ne la modifie pas.
+    """
+
+    cote: str
+    titre: str | None = None
+    description: str | None = None
+    parent: str | None = None
+
+
 class TableurSource(_ProfilBase):
     """Description du fichier tableur (xlsx ou csv) à lire."""
 
@@ -255,11 +272,18 @@ class Profil(_ProfilBase):
     brut) et de **collection miroir** (sa première vue, créée auto).
     Les profils v1 (avec section `collection:` racine) sont rejetés
     par le loader avec un message de migration manuelle.
+
+    Cible (ORG-1) : `fonds:` crée un nouveau fonds, `fonds_existant:`
+    (sa cote) vise un fonds déjà en base, l'un ou l'autre.
+    `collection_cible:`, facultative, range en plus les items dans une
+    collection du fonds.
     """
 
     version_profil: Literal[2]
-    fonds: FondsProfil
+    fonds: FondsProfil | None = None
+    fonds_existant: str | None = None
     collection_miroir: CollectionMiroirProfil | None = None
+    collection_cible: CollectionCibleProfil | None = None
     tableur: TableurSource
     granularite_source: Literal["item", "fichier"] = "item"
     mapping: MappingProfil
@@ -279,6 +303,29 @@ class Profil(_ProfilBase):
     # Si toutes les valeurs extraites sont uniques et entières, elles
     # remplacent l'ordre séquentiel par défaut.
     ordre_depuis_nom: str | None = None
+
+    @model_validator(mode="after")
+    def _un_seul_fonds(self) -> Profil:
+        if (self.fonds is None) == (self.fonds_existant is None):
+            raise ValueError(
+                "Le profil décrit un nouveau fonds (`fonds:`) ou vise un "
+                "fonds existant (`fonds_existant:` suivi de sa cote), l'un "
+                "ou l'autre."
+            )
+        if self.fonds_existant is not None and self.collection_miroir is not None:
+            raise ValueError(
+                "`collection_miroir:` personnalise la miroir d'un nouveau "
+                "fonds : elle ne s'emploie pas avec `fonds_existant:`."
+            )
+        return self
+
+    @property
+    def cote_fonds(self) -> str:
+        """Cote du fonds visé, nouveau ou existant."""
+        if self.fonds is not None:
+            return self.fonds.cote
+        assert self.fonds_existant is not None
+        return self.fonds_existant
 
     @model_validator(mode="after")
     def _cote_requise_si_granularite_fichier(self) -> Profil:

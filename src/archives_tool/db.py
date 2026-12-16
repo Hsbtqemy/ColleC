@@ -51,6 +51,7 @@ _COLONNES_POSTERIEURES: tuple[tuple[str, str], ...] = (
     ("collection", "titre_nakala"),
     ("item", "nakala_modifiable"),
     ("collection", "nakala_modifiable"),
+    ("session_import", "cible_data"),
 )
 
 

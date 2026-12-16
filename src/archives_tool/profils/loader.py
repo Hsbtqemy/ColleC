@@ -113,7 +113,11 @@ def charger_profil(chemin: Path) -> Profil:
     # Le message d'erreur est plus utile que les erreurs Pydantic
     # cryptiques sur des clés manquantes/inconnues.
     version = donnees.get("version_profil")
-    if version == 1 or ("collection" in donnees and "fonds" not in donnees):
+    if version == 1 or (
+        "collection" in donnees
+        and "fonds" not in donnees
+        and "fonds_existant" not in donnees
+    ):
         raise ProfilObsoleteV1(chemin)
 
     try:

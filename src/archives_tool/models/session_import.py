@@ -67,6 +67,10 @@ class SessionImport(Base):
     # --- Étape fonds : section `fonds:` + `collection_miroir:` -------
     fonds_data: Mapped[dict[str, Any] | None] = mapped_column(JSON)
     collection_miroir_data: Mapped[dict[str, Any] | None] = mapped_column(JSON)
+    # Cible (ORG-1) : `{"fonds_existant": cote, "collection_cible":
+    # {cote, titre, parent}}`, clés facultatives. Avec `fonds_existant`,
+    # `fonds_data` reste vide : l'import vise ce fonds au lieu d'en créer un.
+    cible_data: Mapped[dict[str, Any] | None] = mapped_column(JSON)
 
     # --- Étape mapping : colonne tableur → champ item ----------------
     mappings: Mapped[dict[str, Any] | None] = mapped_column(JSON)

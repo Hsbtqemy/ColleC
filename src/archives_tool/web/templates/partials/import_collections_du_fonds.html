@@ -1,0 +1,37 @@
+{# Fragment de l'étape fonds de l'import (ORG-1) : les collections du
+   fonds existant choisi — cotes proposées pour la collection cible,
+   parents possibles d'une nouvelle collection. Remplacé par HTMX quand
+   le fonds change.
+   Variables : `collections` (list[Collection]), `collection` (dict
+   cote/titre/parent saisi), `erreurs` (dict champ→msg). #}
+<datalist id="collections-cotes">
+  {% for c in collections %}
+    <option value="{{ c.cote }}">{{ c.titre }}{% if c.est_miroir %} (miroir){% endif %}</option>
+  {% endfor %}
+</datalist>
+{% set _parents = collections | rejectattr('est_miroir') | list %}
+{% if _parents %}
+  <div class="champ-groupe">
+    <label class="champ-libelle" for="import-collection-parent">
+      Placée sous <span class="champ-libelle-precision">(pour une nouvelle collection)</span>
+    </label>
+    <select name="collection_parent" id="import-collection-parent"
+            class="champ-texte"{% if 'collection_parent' in erreurs %} aria-invalid="true"{% endif %}>
+      <option value="">— directement sous le fonds —</option>
+      {% for c in _parents %}
+        <option value="{{ c.cote }}"{{ ' selected' if c.cote == collection.get('parent') else '' }}>
+          {{ c.cote }} — {{ c.titre }}
+        </option>
+      {% endfor %}
+    </select>
+    {% if 'collection_parent' in erreurs %}
+      <p class="champ-erreur">
+        {{ erreurs['collection_parent'] }}
+      </p>
+    {% endif %}
+  </div>
+{% elif 'collection_parent' in erreurs %}
+  <p class="champ-erreur">
+    {{ erreurs['collection_parent'] }}
+  </p>
+{% endif %}

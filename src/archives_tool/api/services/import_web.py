@@ -24,6 +24,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from archives_tool.config import ConfigLocale
+from archives_tool.importers.cible import resoudre_cible
 from archives_tool.importers.ecrivain import RapportImport, importer
 from archives_tool.importers.lecteur_tableur import (
     EXTENSIONS_TABLEUR,
@@ -31,8 +32,14 @@ from archives_tool.importers.lecteur_tableur import (
     analyser_colonnes_tableur,
     lire_entetes_tableur,
 )
-from archives_tool.models import ETAPES_IMPORT, SessionImport
-from archives_tool.profils.schema import Profil
+from archives_tool.models import (
+    ETAPES_IMPORT,
+    Collection,
+    Fonds,
+    SessionImport,
+    TypeCollection,
+)
+from archives_tool.profils.schema import CollectionCibleProfil, FondsProfil, Profil
 
 # Dossier de travail des tableurs uploadés. Sous `data/` (gitignoré),
 # distinct des bases. Créé à la demande.
@@ -81,9 +88,26 @@ _CIBLES_META_CANONIQUES: frozenset[str] = frozenset(
 )
 
 
-def creer_session(db: Session, utilisateur: str) -> SessionImport:
-    """Crée une session d'import vierge à l'étape `tableur`."""
+def creer_session(
+    db: Session,
+    utilisateur: str,
+    *,
+    fonds_existant: str | None = None,
+    collection: str | None = None,
+) -> SessionImport:
+    """Crée une session d'import vierge à l'étape `tableur`.
+
+    `fonds_existant` / `collection` (bouton « Importer ici » des pages
+    fonds et collection, ORG-1) préremplissent la cible ; l'étape fonds
+    la montre et la valide. Une cote de fonds inconnue est ignorée.
+    """
     session = SessionImport(utilisateur=utilisateur, etape="tableur")
+    if fonds_existant and db.scalar(
+        select(Fonds.id).where(Fonds.cote == fonds_existant)
+    ):
+        session.cible_data = _cible_data(
+            fonds_existant, {"cote": collection} if collection else None
+        )
     db.add(session)
     db.commit()
     db.refresh(session)
@@ -244,19 +268,135 @@ def attacher_tableur(
     return colonnes
 
 
+def _cible_data(
+    fonds_existant: str | None, collection_cible: dict[str, Any] | None
+) -> dict[str, Any] | None:
+    data: dict[str, Any] = {}
+    if fonds_existant:
+        data["fonds_existant"] = fonds_existant
+    if collection_cible:
+        data["collection_cible"] = collection_cible
+    return data or None
+
+
+def cible_de_session(
+    session: SessionImport,
+) -> tuple[str | None, dict[str, Any] | None]:
+    """`(fonds_existant, collection_cible)` de la session, None si absents."""
+    data = session.cible_data or {}
+    return data.get("fonds_existant"), data.get("collection_cible")
+
+
 def enregistrer_fonds(
     db: Session,
     session: SessionImport,
-    fonds_data: dict[str, Any],
+    fonds_data: dict[str, Any] | None,
     collection_miroir_data: dict[str, Any] | None = None,
+    *,
+    fonds_existant: str | None = None,
+    collection_cible: dict[str, Any] | None = None,
 ) -> None:
-    """Stocke la section `fonds:` (et la miroir optionnelle) du futur
-    profil, puis avance le wizard à l'étape mapping."""
-    session.fonds_data = fonds_data
-    session.collection_miroir_data = collection_miroir_data
+    """Stocke la cible du futur profil : la section `fonds:` (et la
+    miroir optionnelle) d'un nouveau fonds, ou la cote d'un fonds
+    existant ; la collection cible facultative. Avance ensuite le
+    wizard à l'étape mapping."""
+    session.fonds_data = None if fonds_existant else fonds_data
+    session.collection_miroir_data = None if fonds_existant else collection_miroir_data
+    session.cible_data = _cible_data(fonds_existant, collection_cible)
     session.modifie_le = datetime.now()
     _avancer_etape(session, "mapping")
     db.commit()
+
+
+@dataclass
+class ChoixFonds:
+    """Un fonds proposé à l'étape fonds de l'assistant (ORG-1)."""
+
+    cote: str
+    titre: str
+
+
+def fonds_proposes(db: Session) -> list[ChoixFonds]:
+    return [
+        ChoixFonds(cote=f.cote, titre=f.titre)
+        for f in db.scalars(select(Fonds).order_by(Fonds.cote)).all()
+    ]
+
+
+def collections_du_fonds(db: Session, cote_fonds: str | None) -> list[Collection]:
+    """Les collections d'un fonds, miroir d'abord puis par cote ; vide si
+    le fonds est inconnu ou absent."""
+    if not cote_fonds:
+        return []
+    return list(
+        db.scalars(
+            select(Collection)
+            .join(Fonds, Collection.fonds_id == Fonds.id)
+            .where(Fonds.cote == cote_fonds)
+            .order_by(
+                Collection.type_collection != TypeCollection.MIROIR.value,
+                Collection.cote,
+            )
+        ).all()
+    )
+
+
+# Champ de l'erreur de cible → champ du formulaire de l'étape fonds.
+_CHAMPS_ERREUR_CIBLE = {
+    "collection": "collection_cote",
+    "titre": "collection_titre",
+    "parent": "collection_parent",
+}
+
+
+def valider_cible(
+    db: Session,
+    *,
+    fonds_data: dict[str, Any] | None,
+    fonds_existant: str | None,
+    collection_cible: dict[str, Any] | None,
+) -> dict[str, str]:
+    """Erreurs du formulaire de l'étape fonds, par champ ; vide si la
+    cible est bonne. `fonds_data` décrit un nouveau fonds, sinon
+    `fonds_existant` donne sa cote."""
+    erreurs: dict[str, str] = {}
+    if fonds_existant is None:
+        try:
+            FondsProfil.model_validate(fonds_data or {})
+        except ValidationError as e:
+            for err in e.errors():
+                if err.get("loc"):
+                    erreurs[str(err["loc"][0])] = err["msg"]
+    elif not fonds_existant:
+        erreurs["fonds_existant"] = "Choisir le fonds qui reçoit l'import."
+    if collection_cible is not None and not collection_cible.get("cote"):
+        erreurs["collection_cote"] = (
+            "La cote de la collection est requise (ou laisser la section vide)."
+        )
+    if erreurs:
+        return erreurs
+
+    _, problemes = resoudre_cible(
+        db,
+        fonds_nouveau=None if fonds_existant else (fonds_data or {}).get("cote"),
+        fonds_existant=fonds_existant,
+        collection=CollectionCibleProfil.model_validate(collection_cible)
+        if collection_cible
+        else None,
+    )
+    for p in problemes:
+        if p.champ != "fonds":
+            erreurs.setdefault(_CHAMPS_ERREUR_CIBLE[p.champ], p.message)
+        elif fonds_existant:
+            erreurs.setdefault("fonds_existant", p.message)
+        else:
+            cote = (fonds_data or {}).get("cote")
+            erreurs.setdefault(
+                "cote",
+                f"Le fonds {cote} existe déjà : choisir « Fonds existant » pour "
+                "y importer.",
+            )
+    return erreurs
 
 
 def construire_mapping(colonnes: list[str], cibles: list[str]) -> dict[str, str]:
@@ -899,7 +1039,8 @@ def composer_profil(
     cote sont ignorées au lieu de bloquer l'import (lignes de
     documentation en pied d'inventaire).
     """
-    if not session.fonds_data or not session.mappings:
+    fonds_existant, collection_cible = cible_de_session(session)
+    if not (session.fonds_data or fonds_existant) or not session.mappings:
         raise ProfilIncomplet("Le fonds ou le mapping n'a pas été renseigné.")
     chemin = _chemin_tableur_absolu(session)
     if chemin is None or not chemin.is_file():
@@ -907,7 +1048,6 @@ def composer_profil(
 
     data: dict[str, Any] = {
         "version_profil": 2,
-        "fonds": dict(session.fonds_data),
         "tableur": {
             "chemin": str(chemin.resolve()),
             "feuille": session.feuille or None,
@@ -916,7 +1056,13 @@ def composer_profil(
         "mapping": dict(session.mappings),
         "ignorer_lignes_sans_cote": ignorer_lignes_sans_cote,
     }
-    if session.collection_miroir_data:
+    if fonds_existant:
+        data["fonds_existant"] = fonds_existant
+    else:
+        data["fonds"] = dict(session.fonds_data or {})
+    if collection_cible:
+        data["collection_cible"] = dict(collection_cible)
+    if session.collection_miroir_data and not fonds_existant:
         data["collection_miroir"] = dict(session.collection_miroir_data)
     if session.configuration_fichiers:
         config = dict(session.configuration_fichiers)
@@ -976,7 +1122,7 @@ def executer_import(
     ignorer_lignes_sans_cote: bool = False,
 ) -> RapportImport:
     """Exécute l'import réel. Si aucune erreur, marque la session
-    `validee` et mémorise le fonds créé.
+    `validee` et mémorise le fonds créé ou visé (`fonds_cree_id`).
 
     Non-atomicité assumée : `ecrivain.importer` committe lui-même le
     fonds et le journal `OperationImport`, puis on committe à part la

@@ -121,6 +121,21 @@
           Mettre à jour depuis Nakala
         </a>
       {% endif %}
+      {% if detail.fonds_parent and not est_lecture_seule() %}
+        {# ORG-1 : ouvre l'assistant d'import avec ce fonds et cette
+           collection pour cible (la miroir : le fonds seul). #}
+        <form method="post" action="/import/nouveau" id="importer-ici">
+          <input type="hidden" name="fonds" value="{{ detail.fonds_parent.cote }}">
+          {% if not est_miroir %}
+            <input type="hidden" name="collection" value="{{ col.cote }}">
+          {% endif %}
+          <button type="submit"
+                  class="inline-flex items-center px-3 py-1 text-sm border border-gray-300 rounded hover:bg-gray-50"
+                  title="Importer un tableur dans cette collection (assistant d'import)">
+            Importer ici
+          </button>
+        </form>
+      {% endif %}
       <a href="/collection/{{ col.cote }}/champs{% if detail.fonds_parent %}?fonds={{ detail.fonds_parent.cote }}{% endif %}"
          class="inline-flex items-center px-3 py-1 text-sm border border-gray-300 rounded hover:bg-gray-50"
          title="Gérer les champs personnalisés de cette collection">

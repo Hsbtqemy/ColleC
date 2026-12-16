@@ -3,7 +3,8 @@
    - `session` (SessionImport)
    - `rapport` (RapportImport | None) — résultat du dry-run
    - `erreur` (str | None) — profil incomposable
-   - `fonds_cote` (str | None) — session déjà exécutée #}
+   - `fonds_cote` (str | None) — session déjà exécutée : fonds créé ou
+     visé ; la collection cible se lit dans `session.cible_data` #}
 {% extends "base.html" %}
 {% from 'components/import_wizard.html' import wizard_etapes %}
 
@@ -32,18 +33,27 @@
 
   {# ---- Cas 1 : session déjà exécutée ---------------------------- #}
   {% if session.statut == 'validee' %}
+    {% set _collection_cote = ((session.cible_data or {}).get('collection_cible') or {}).get('cote') %}
     <div class="message message-succes">
       <strong>Import effectué.</strong>
       {% if fonds_cote %}
-        Le fonds <span class="font-mono">{{ fonds_cote }}</span> a été créé.
+        Les items sont dans le fonds <span class="font-mono">{{ fonds_cote }}</span>{% if _collection_cote %}
+        et la collection <span class="font-mono">{{ _collection_cote }}</span>{% endif %}.
       {% endif %}
     </div>
     {% if fonds_cote %}
       <div class="mt-4">
-        <a href="/fonds/{{ fonds_cote }}"
-           class="bouton bouton-suivant">
-          Ouvrir le fonds {{ fonds_cote }} →
-        </a>
+        {% if _collection_cote %}
+          <a href="/collection/{{ _collection_cote | urlencode }}?fonds={{ fonds_cote | urlencode }}"
+             class="bouton bouton-suivant">
+            Ouvrir la collection {{ _collection_cote }} →
+          </a>
+        {% else %}
+          <a href="/fonds/{{ fonds_cote | urlencode }}"
+             class="bouton bouton-suivant">
+            Ouvrir le fonds {{ fonds_cote }} →
+          </a>
+        {% endif %}
       </div>
     {% endif %}
 
@@ -97,8 +107,17 @@
 
     <div class="carte-etape mb-4">
       <div class="bilan-import">
-        Fonds : <strong>{{ (session.fonds_data or {}).get('cote', '?') }}</strong>
-        — {{ (session.fonds_data or {}).get('titre', '') }}<br>
+        <span id="apercu-cible-fonds">
+          Fonds : <strong>{{ rapport.fonds_cote or '?' }}</strong>
+          {%- if session.fonds_data %} — {{ session.fonds_data.get('titre', '') }}{% endif %}
+          ({{ 'nouveau' if rapport.fonds_cree else 'existant' }})
+        </span><br>
+        {% if rapport.collection_cote %}
+          <span id="apercu-cible-collection">
+            Collection : <strong>{{ rapport.collection_cote }}</strong>
+            ({{ 'nouvelle' if rapport.collection_creee else 'existante' }})
+          </span><br>
+        {% endif %}
         Items à créer :
         <strong class="font-tabular">{{ rapport.items_crees }}</strong><br>
         Fichiers à rattacher :

@@ -1,16 +1,21 @@
 """Écrivain d'import : du profil v2 validé aux données en base.
 
 Orchestration :
-1. Crée le fonds + sa miroir auto via `creer_fonds` (service métier).
+0. Résout la cible (`importers/cible.py`) : nouveau fonds (`fonds:`) ou
+   fonds existant (`fonds_existant:`), collection cible facultative
+   (`collection_cible:`, créée si absente). Dans un fonds existant, une
+   cote d'item déjà prise fait refuser l'import avant d'écrire.
+1. Crée le fonds + sa miroir auto via `creer_fonds` (service métier),
+   sauf si le fonds existe.
 2. Si la section `collection_miroir:` est présente, applique les
    personnalisations (titre, descriptions, phase, DOI) via
-   `modifier_collection`.
+   `modifier_collection`. Crée la collection cible si elle manque.
 3. Pour chaque ligne du tableur :
    - lire + transformer → ItemPrepare ;
    - résoudre les fichiers sur disque → list[FichierPrepare].
 4. Si granularite_source == "fichier", regroupe les lignes par cote.
 5. Crée les items via `creer_item` (auto-rattachement à la miroir,
-   invariant 6).
+   invariant 6), puis les range dans la collection cible.
 6. Ajoute les Fichier à la session (couche basse, pas de service
    dédié pour l'instant).
 
@@ -38,7 +43,10 @@ from typing import Any
 from sqlalchemy.orm import Session
 
 from archives_tool.api.services.collections import (
+    CollectionInvalide,
     FormulaireCollection,
+    ajouter_items_a_collection,
+    creer_collection_libre,
     formulaire_depuis_collection,
     modifier_collection,
 )
@@ -57,6 +65,12 @@ from archives_tool.files.nakala import (
     est_extension_image_iiif as _est_extension_image_iiif,
     vers_iiif_info_json,
 )
+from archives_tool.importers.cible import (
+    CibleImport,
+    cotes_deja_prises,
+    message_cotes_prises,
+    resoudre_cible_profil,
+)
 from archives_tool.importers.lecteur_tableur import lire_tableur
 from archives_tool.importers.resolveur_fichiers import (
     FichierPrepare,
@@ -67,6 +81,7 @@ from archives_tool.models import (
     Collection,
     EtatCatalogage,
     Fichier,
+    Fonds,
     Item,
     OperationImport,
 )
@@ -116,6 +131,10 @@ class RapportImport:
     fonds_cree: bool = False
     miroir_id: int | None = None
     miroir_personnalisee: bool = False
+    # Collection cible (ORG-1) : None si l'import ne vise que le fonds.
+    collection_cote: str | None = None
+    collection_id: int | None = None
+    collection_creee: bool = False
     items_crees: int = 0
     # Champs réservés à la sémantique réimport (V0.9.x post-gamma.1) ;
     # actuellement 0 mais persistés dans OperationImport pour cohérence
@@ -704,18 +723,23 @@ def _warnings_promotion_url(
 
 def _executer_dry_run(
     profil: Profil,
+    cible: CibleImport,
     items_et_fichiers: list[tuple[ItemPrepare, list[FichierPrepare]]],
     rapport: RapportImport,
 ) -> None:
     """Simule l'import sans écriture en base.
 
     Valide chaque FormulaireItem produit + compte les fichiers qui
-    seraient liés. Le fonds n'est pas réellement créé : on rapporte
-    juste sa cote pour information.
+    seraient liés. Ni le fonds ni la collection cible ne sont créés :
+    on rapporte leur cote et s'ils seraient créés.
     """
-    rapport.fonds_cote = profil.fonds.cote
-    rapport.fonds_cree = True
     rapport.miroir_personnalisee = profil.collection_miroir is not None
+    if cible.fonds is not None:
+        rapport.fonds_id = cible.fonds.id
+        miroir = cible.fonds.collection_miroir
+        rapport.miroir_id = miroir.id if miroir is not None else None
+    if cible.collection is not None:
+        rapport.collection_id = cible.collection.id
 
     for prep, fichiers in items_et_fichiers:
         try:
@@ -738,6 +762,7 @@ def _executer_dry_run(
 
 def _executer_reel(
     profil: Profil,
+    cible: CibleImport,
     items_et_fichiers: list[tuple[ItemPrepare, list[FichierPrepare]]],
     session: Session,
     cree_par: str | None,
@@ -750,17 +775,20 @@ def _executer_reel(
     restent en base — l'utilisateur peut supprimer le fonds via la
     CLI `collections supprimer` (miroir gérée par le fonds).
     """
-    formulaire_fonds = _formulaire_fonds_depuis_profil(profil.fonds)
-    fonds = creer_fonds(session, formulaire_fonds, cree_par=cree_par)
+    if cible.fonds is None:
+        assert profil.fonds is not None
+        formulaire_fonds = _formulaire_fonds_depuis_profil(profil.fonds)
+        fonds = creer_fonds(session, formulaire_fonds, cree_par=cree_par)
+    else:
+        fonds = cible.fonds
     rapport.fonds_id = fonds.id
     rapport.fonds_cote = fonds.cote
-    rapport.fonds_cree = True
 
     miroir = fonds.collection_miroir
     if miroir is None:
         # Anomalie : `creer_fonds` doit toujours créer la miroir.
         rapport.erreurs.append(
-            f"Fonds {fonds.cote} créé sans miroir — anomalie d'intégrité."
+            f"Fonds {fonds.cote} sans miroir — anomalie d'intégrité."
         )
         return
     rapport.miroir_id = miroir.id
@@ -773,7 +801,12 @@ def _executer_reel(
             rapport.erreurs.append(f"Personnalisation miroir : {e}")
             return
 
+    collection = _collection_cible(session, cible, fonds, cree_par, rapport)
+    if rapport.erreurs:
+        return
+
     dois_collection_vus: set[str] = set()
+    ids_crees: list[int] = []
     for prep, fichiers in items_et_fichiers:
         try:
             formulaire_item = _construire_formulaire_item(
@@ -788,26 +821,68 @@ def _executer_reel(
             rapport.erreurs.append(f"Item {prep.cote} invalide : {e.erreurs}")
             continue
         rapport.items_crees += 1
+        ids_crees.append(item.id)
         _ecrire_fichiers(item, fichiers, session, rapport)
         if item.doi_collection_nakala:
             dois_collection_vus.add(item.doi_collection_nakala)
 
-    _propager_doi_collection_sur_miroir(session, miroir, dois_collection_vus, rapport)
+    if collection is not None:
+        ajouter_items_a_collection(
+            session, collection.id, ids_crees, ajoute_par=cree_par
+        )
+
+    # Le DOI commun ne va qu'à une collection née de cet import : la
+    # cible créée, sinon la miroir d'un fonds créé. Une collection
+    # existante contient d'autres items que ceux-ci.
+    if collection is not None and rapport.collection_creee:
+        _propager_doi_collection(session, collection, dois_collection_vus, rapport)
+    elif collection is None and rapport.fonds_cree:
+        _propager_doi_collection(session, miroir, dois_collection_vus, rapport)
 
 
-def _propager_doi_collection_sur_miroir(
+def _collection_cible(
     session: Session,
-    miroir: Collection,
+    cible: CibleImport,
+    fonds: Fonds,
+    cree_par: str | None,
+    rapport: RapportImport,
+) -> Collection | None:
+    """La collection cible, créée si elle manque ; None sans cible."""
+    if cible.collection_cote is None:
+        return None
+    if cible.collection is not None:
+        rapport.collection_id = cible.collection.id
+        return cible.collection
+    formulaire = FormulaireCollection(
+        cote=cible.collection_cote,
+        titre=cible.collection_titre or "",
+        description=cible.collection_description or "",
+        fonds_id=fonds.id,
+        parent_id=cible.parent.id if cible.parent is not None else None,
+    )
+    try:
+        collection = creer_collection_libre(session, formulaire, cree_par=cree_par)
+    except CollectionInvalide as e:
+        rapport.erreurs.append(f"Collection {cible.collection_cote} : {e}")
+        return None
+    rapport.collection_id = collection.id
+    rapport.collection_creee = True
+    return collection
+
+
+def _propager_doi_collection(
+    session: Session,
+    collection: Collection,
     dois_collection_vus: set[str],
     rapport: RapportImport,
 ) -> None:
     """Si tous les items créés partagent un seul `doi_collection_nakala`
     (cas typique : tous les items d'un fonds Nakala pointent sur la
     même collection Nakala), propage cette valeur sur
-    `Collection.miroir.doi_nakala`. Sinon (valeurs multiples ou
-    aucune), pas de propagation.
+    `collection.doi_nakala`. Sinon (valeurs multiples ou aucune), pas
+    de propagation.
 
-    Ne touche pas si la miroir a déjà un DOI (posé via le profil
+    Ne touche pas si la collection a déjà un DOI (posé via le profil
     `collection_miroir.doi_nakala` ou existant) — le choix utilisateur
     prime.
 
@@ -818,21 +893,41 @@ def _propager_doi_collection_sur_miroir(
     """
     from sqlalchemy.exc import IntegrityError
 
-    if miroir.doi_nakala:
+    if collection.doi_nakala:
         return
     if len(dois_collection_vus) != 1:
         return
     doi = dois_collection_vus.pop()
-    miroir.doi_nakala = doi
+    collection.doi_nakala = doi
     try:
         session.commit()
     except IntegrityError:
         session.rollback()
         rapport.warnings.append(
             f"DOI collection {doi!r} déjà utilisé par une autre collection "
-            "— pas propagé sur la miroir (les items le gardent en "
+            f"— pas propagé sur la collection {collection.cote} (les items le gardent en "
             "`doi_collection_nakala`)."
         )
+
+
+def _resoudre_cible(
+    profil: Profil, session: Session, rapport: RapportImport
+) -> CibleImport:
+    """Résout la cible et remplit ce que le rapport en dit dès avant
+    l'écriture (cotes, créations prévues, avertissements)."""
+    cible, erreurs = resoudre_cible_profil(session, profil)
+    rapport.erreurs.extend(erreurs)
+    rapport.fonds_cote = cible.fonds_cote
+    rapport.fonds_cree = cible.fonds_a_creer
+    rapport.collection_cote = cible.collection_cote
+    rapport.collection_creee = cible.collection_a_creer
+    if cible.collection is not None and cible.collection.nakala_modifiable is False:
+        rapport.warnings.append(
+            f"La collection {cible.collection.cote} est une collection Nakala "
+            "d'un autre déposant : les items y sont rangés en local, le "
+            "dépôt ne pourra pas les y ranger sur Nakala."
+        )
+    return cible
 
 
 def importer(
@@ -848,9 +943,20 @@ def importer(
     rapport = RapportImport(dry_run=dry_run)
 
     try:
+        cible = _resoudre_cible(profil, session, rapport)
+        if rapport.erreurs and not dry_run:
+            rapport.duree_secondes = time.monotonic() - debut
+            return rapport
+
         items_et_fichiers = _preparer_lignes(
             profil, chemin_profil, config, dry_run=dry_run, rapport=rapport
         )
+        if cible.fonds is not None:
+            prises = cotes_deja_prises(
+                session, cible.fonds, (prep.cote for prep, _ in items_et_fichiers)
+            )
+            if prises:
+                rapport.erreurs.append(message_cotes_prises(cible.fonds_cote, prises))
 
         # Si erreurs avant écriture en mode réel, on s'arrête.
         if rapport.erreurs and not dry_run:
@@ -858,15 +964,15 @@ def importer(
             return rapport
 
         if dry_run:
-            _executer_dry_run(profil, items_et_fichiers, rapport)
+            _executer_dry_run(profil, cible, items_et_fichiers, rapport)
         else:
-            _executer_reel(profil, items_et_fichiers, session, cree_par, rapport)
+            _executer_reel(profil, cible, items_et_fichiers, session, cree_par, rapport)
             if not rapport.erreurs:
                 rapport.batch_id = str(uuid.uuid4())
                 journal = OperationImport(
                     batch_id=rapport.batch_id,
                     profil_chemin=str(chemin_profil),
-                    collection_id=rapport.miroir_id,
+                    collection_id=rapport.collection_id or rapport.miroir_id,
                     items_crees=rapport.items_crees,
                     items_mis_a_jour=rapport.items_mis_a_jour,
                     items_inchanges=rapport.items_inchanges,

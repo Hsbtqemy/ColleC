@@ -326,6 +326,25 @@ def test_droits_des_collections_montent_et_descendent_sans_perdre_le_fts(
     assert fts == fts_avant
 
 
+def test_cible_d_import_monte_et_descend(tmp_path: Path) -> None:
+    """ORG-1 : `session_import.cible_data` par ALTER TABLE direct."""
+    db_path = tmp_path / "cible_import.db"
+    cfg = _config_alembic(db_path)
+
+    def colonnes() -> set[str]:
+        engine = create_engine(f"sqlite:///{db_path.as_posix()}")
+        cols = {c["name"] for c in inspect(engine).get_columns("session_import")}
+        engine.dispose()
+        return cols
+
+    command.upgrade(cfg, "org1_collection_nakala_modifiable")
+    assert "cible_data" not in colonnes()
+    command.upgrade(cfg, "org1_import_cible")
+    assert "cible_data" in colonnes()
+    command.downgrade(cfg, "org1_collection_nakala_modifiable")
+    assert "cible_data" not in colonnes()
+
+
 def test_migration_head_base_head(tmp_path: Path) -> None:
     """La descente défait tout (base vide), la remontée refait le même
     schéma : le `downgrade` de la migration de départ est complet."""

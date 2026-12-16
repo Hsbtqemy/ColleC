@@ -1,6 +1,11 @@
-{# Étape 2 du wizard d'import : métadonnées du fonds.
-   Variables : `session`, `valeurs` (dict champ→valeur déjà saisie),
-   `champs` (tuple des clés à afficher), `erreurs` (dict champ→msg). #}
+{# Étape 2 du wizard d'import : la cible — nouveau fonds ou fonds
+   existant, collection cible facultative (ORG-1).
+   Variables : `session`, `mode` ('nouveau' | 'existant'), `valeurs`
+   (dict champ→valeur du nouveau fonds), `champs` (tuple des clés à
+   afficher), `fonds_existant` (cote choisie), `fonds_choix`
+   (list[ChoixFonds]), `collection` (dict cote/titre/parent),
+   `collections` (collections du fonds choisi), `erreurs` (dict
+   champ→msg). #}
 {% extends "base.html" %}
 {% from 'components/import_wizard.html' import wizard_etapes %}
 
@@ -34,40 +39,125 @@
   {{ wizard_etapes(session) }}
 
   <h1 class="titre-page mb-2">
-    Décrire le fonds
+    Choisir le fonds
   </h1>
   <p class="intro-page">
-    Le fonds est le corpus que vous importez. Sa collection miroir
-    (qui regroupe tous ses items) sera créée automatiquement.
+    Les items importés vont dans un fonds : un nouveau, dont la collection
+    miroir (qui regroupe tous ses items) est créée avec lui, ou un fonds
+    déjà en base. Ils peuvent aussi être rangés dans une collection du fonds.
   </p>
 
   <form method="post" action="/import/{{ session.id }}/fonds"
-        class="carte-etape">
+        class="carte-etape choix-cible-import">
 
-    {% for champ in champs %}
-      {% set libelle, aide = _libelles.get(champ, (champ, '')) %}
+    <fieldset class="question-etape" id="import-mode-fonds">
+      <legend class="question-titre">Les items vont dans…</legend>
+      <label class="option-bloc">
+        <input type="radio" name="mode" value="nouveau"
+               {{ 'checked' if mode != 'existant' else '' }}>
+        un <strong>nouveau fonds</strong>, décrit ci-dessous
+      </label>
+      <label class="option-bloc">
+        <input type="radio" name="mode" value="existant"
+               {{ 'checked' if mode == 'existant' else '' }}
+               {{ 'disabled' if not fonds_choix else '' }}>
+        un <strong>fonds existant</strong>{% if not fonds_choix %} (la base n'en a aucun){% endif %}
+      </label>
+    </fieldset>
+
+    <div class="bloc-nouveau-fonds">
+      {% for champ in champs %}
+        {% set libelle, aide = _libelles.get(champ, (champ, '')) %}
+        <div class="champ-groupe">
+          <label class="champ-libelle">
+            {{ libelle }}
+          </label>
+          {% if aide %}
+            <p class="champ-aide-avant">{{ aide }}</p>
+          {% endif %}
+          {% if champ in _multiligne %}
+            <textarea name="{{ champ }}" rows="3"
+                      class="champ-texte"{% if champ in erreurs %} aria-invalid="true"{% endif %}>{{ valeurs.get(champ, '') }}</textarea>
+          {% else %}
+            <input type="text" name="{{ champ }}"
+                   value="{{ valeurs.get(champ, '') }}"
+                   class="champ-texte"{% if champ in erreurs %} aria-invalid="true"{% endif %}>
+          {% endif %}
+          {% if champ in erreurs %}
+            <p class="champ-erreur">
+              {{ erreurs[champ] }}
+            </p>
+          {% endif %}
+        </div>
+      {% endfor %}
+    </div>
+
+    <div class="bloc-fonds-existant">
       <div class="champ-groupe">
-        <label class="champ-libelle">
-          {{ libelle }}
+        <label class="champ-libelle" for="import-fonds-existant">
+          Fonds
         </label>
-        {% if aide %}
-          <p class="champ-aide-avant">{{ aide }}</p>
-        {% endif %}
-        {% if champ in _multiligne %}
-          <textarea name="{{ champ }}" rows="3"
-                    class="champ-texte"{% if champ in erreurs %} aria-invalid="true"{% endif %}>{{ valeurs.get(champ, '') }}</textarea>
-        {% else %}
-          <input type="text" name="{{ champ }}"
-                 value="{{ valeurs.get(champ, '') }}"
-                 class="champ-texte"{% if champ in erreurs %} aria-invalid="true"{% endif %}>
-        {% endif %}
-        {% if champ in erreurs %}
+        <select name="fonds_existant" id="import-fonds-existant"
+                class="champ-texte"
+                hx-get="/import/{{ session.id }}/fonds/collections"
+                hx-trigger="change"
+                hx-target="#collections-du-fonds"
+                {% if 'fonds_existant' in erreurs %} aria-invalid="true"{% endif %}>
+          <option value="">— choisir —</option>
+          {% for f in fonds_choix %}
+            <option value="{{ f.cote }}"{{ ' selected' if f.cote == fonds_existant else '' }}>
+              {{ f.cote }} — {{ f.titre }}
+            </option>
+          {% endfor %}
+        </select>
+        {% if 'fonds_existant' in erreurs %}
           <p class="champ-erreur">
-            {{ erreurs[champ] }}
+            {{ erreurs['fonds_existant'] }}
           </p>
         {% endif %}
       </div>
-    {% endfor %}
+    </div>
+
+    <fieldset class="question-etape" id="import-collection-cible">
+      <legend class="question-titre">
+        Collection <span class="champ-libelle-precision">(facultatif)</span>
+      </legend>
+      <p class="champ-aide-avant">
+        Les items vont toujours dans la miroir du fonds. Une cote de
+        collection les range aussi dans cette collection : existante, elle
+        est reprise telle quelle ; sinon, elle est créée avec le titre donné.
+      </p>
+      <div class="champ-groupe">
+        <label class="champ-libelle" for="import-collection-cote">
+          Cote de la collection
+        </label>
+        <input type="text" name="collection_cote" id="import-collection-cote"
+               list="collections-cotes"
+               value="{{ collection.get('cote', '') }}"
+               class="champ-texte"{% if 'collection_cote' in erreurs %} aria-invalid="true"{% endif %}>
+        {% if 'collection_cote' in erreurs %}
+          <p class="champ-erreur">
+            {{ erreurs['collection_cote'] }}
+          </p>
+        {% endif %}
+      </div>
+      <div class="champ-groupe">
+        <label class="champ-libelle" for="import-collection-titre">
+          Titre <span class="champ-libelle-precision">(pour une nouvelle collection)</span>
+        </label>
+        <input type="text" name="collection_titre" id="import-collection-titre"
+               value="{{ collection.get('titre', '') }}"
+               class="champ-texte"{% if 'collection_titre' in erreurs %} aria-invalid="true"{% endif %}>
+        {% if 'collection_titre' in erreurs %}
+          <p class="champ-erreur">
+            {{ erreurs['collection_titre'] }}
+          </p>
+        {% endif %}
+      </div>
+      <div id="collections-du-fonds">
+        {% include "partials/import_collections_du_fonds.html" %}
+      </div>
+    </fieldset>
 
     <div class="pied-etape">
       <a href="/import/{{ session.id }}/tableur"

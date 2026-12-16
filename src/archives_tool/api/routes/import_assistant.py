@@ -13,6 +13,7 @@ Sous-étape 2 : upload tableur + saisie des métadonnées du fonds.
 from __future__ import annotations
 
 from typing import Annotated
+from urllib.parse import quote
 
 from fastapi import APIRouter, Depends, Form, Request, UploadFile
 from fastapi.responses import HTMLResponse, RedirectResponse
@@ -40,6 +41,10 @@ from archives_tool.api.services.import_web import (
     TableurInvalide,
     abandonner_session,
     apercu_import,
+    cible_de_session,
+    collections_du_fonds,
+    fonds_proposes,
+    valider_cible,
     apercu_repartition_simple,
     attacher_tableur,
     cibles_proposees,
@@ -58,7 +63,7 @@ from archives_tool.api.services.import_web import (
 from archives_tool.api.templating import templates
 from archives_tool.config import ConfigLocale
 from archives_tool.models import ETAPES_IMPORT, Fonds, SessionImport
-from archives_tool.profils.schema import FondsProfil, Profil, ResolutionFichiers
+from archives_tool.profils.schema import Profil, ResolutionFichiers
 
 router = APIRouter()
 
@@ -86,11 +91,21 @@ def page_import(
 
 @router.post("/import/nouveau", response_class=HTMLResponse, response_model=None)
 def nouveau_import(
+    fonds: Annotated[str, Form()] = "",
+    collection: Annotated[str, Form()] = "",
     db: Session = Depends(get_db),
     utilisateur: str = Depends(get_utilisateur_courant),
 ) -> RedirectResponse:
-    """Crée une session d'import vierge et ouvre sa première étape."""
-    session = creer_session(db, utilisateur)
+    """Crée une session d'import vierge et ouvre sa première étape.
+
+    `fonds` / `collection` : envoyés par le bouton « Importer ici » des
+    pages fonds et collection, ils préremplissent la cible (ORG-1)."""
+    session = creer_session(
+        db,
+        utilisateur,
+        fonds_existant=fonds.strip() or None,
+        collection=collection.strip() or None,
+    )
     return RedirectResponse(f"/import/{session.id}", status_code=303)
 
 
@@ -231,6 +246,33 @@ def etape_fonds(
     session = charger_session_import_ou_404(db, session_id)
     if not _etape_accessible(session, "fonds"):
         return _rediriger_vers_etape_courante(session)
+    fonds_existant, collection_cible = cible_de_session(session)
+    return _rendre_etape_fonds(
+        request,
+        db,
+        nom_base,
+        utilisateur,
+        session,
+        valeurs=session.fonds_data or {},
+        fonds_existant=fonds_existant,
+        collection=collection_cible or {},
+        erreurs={},
+    )
+
+
+def _rendre_etape_fonds(
+    request: Request,
+    db: Session,
+    nom_base: str,
+    utilisateur: str,
+    session: SessionImport,
+    *,
+    valeurs: dict[str, str],
+    fonds_existant: str | None,
+    collection: dict[str, str],
+    erreurs: dict[str, str],
+    mode: str | None = None,
+) -> HTMLResponse:
     return templates.TemplateResponse(
         request,
         "pages/import_etape_fonds.html",
@@ -238,10 +280,42 @@ def etape_fonds(
             nom_base,
             utilisateur,
             session=session,
-            valeurs=session.fonds_data or {},
+            valeurs=valeurs,
             champs=_CHAMPS_FONDS,
-            erreurs={},
+            mode=mode or ("existant" if fonds_existant else "nouveau"),
+            fonds_existant=fonds_existant or "",
+            fonds_choix=fonds_proposes(db),
+            collection=collection,
+            collections=collections_du_fonds(db, fonds_existant),
+            erreurs=erreurs,
         ),
+        status_code=400 if erreurs else 200,
+    )
+
+
+@router.get(
+    "/import/{session_id}/fonds/collections",
+    response_class=HTMLResponse,
+    response_model=None,
+)
+def etape_fonds_collections(
+    session_id: int,
+    request: Request,
+    fonds_existant: str = "",
+    db: Session = Depends(get_db),
+) -> HTMLResponse:
+    """Fragment HTMX : les collections du fonds choisi (cotes proposées
+    pour la collection cible et liste des parents possibles)."""
+    session = charger_session_import_ou_404(db, session_id)
+    return templates.TemplateResponse(
+        request,
+        "partials/import_collections_du_fonds.html",
+        {
+            "session": session,
+            "collections": collections_du_fonds(db, fonds_existant or None),
+            "collection": {},
+            "erreurs": {},
+        },
     )
 
 
@@ -261,11 +335,17 @@ def soumettre_fonds(
     date_fin: Annotated[str, Form()] = "",
     responsable_archives: Annotated[str, Form()] = "",
     personnalite_associee: Annotated[str, Form()] = "",
+    mode: Annotated[str, Form()] = "nouveau",
+    fonds_existant: Annotated[str, Form()] = "",
+    collection_cote: Annotated[str, Form()] = "",
+    collection_titre: Annotated[str, Form()] = "",
+    collection_parent: Annotated[str, Form()] = "",
     db: Session = Depends(get_db),
     nom_base: str = Depends(get_nom_base),
     utilisateur: str = Depends(get_utilisateur_courant),
 ) -> HTMLResponse | RedirectResponse:
     session = charger_session_import_ou_404(db, session_id)
+    existant = mode == "existant"
     # Champs vides → absents du dict : FondsProfil les traitera comme
     # None (valeur par défaut), pas comme chaîne vide.
     brut = {
@@ -279,28 +359,44 @@ def soumettre_fonds(
         "personnalite_associee": personnalite_associee,
     }
     fonds_data = {k: v.strip() for k, v in brut.items() if v and v.strip()}
+    collection = {
+        k: v.strip()
+        for k, v in {
+            "cote": collection_cote,
+            "titre": collection_titre,
+            "parent": collection_parent,
+        }.items()
+        if v and v.strip()
+    }
+    cote_existant = fonds_existant.strip() if existant else None
 
-    try:
-        FondsProfil.model_validate(fonds_data)
-    except ValidationError as e:
-        erreurs = {
-            str(err["loc"][0]): err["msg"] for err in e.errors() if err.get("loc")
-        }
-        return templates.TemplateResponse(
+    erreurs = valider_cible(
+        db,
+        fonds_data=None if existant else fonds_data,
+        fonds_existant=cote_existant,
+        collection_cible=collection or None,
+    )
+    if erreurs:
+        return _rendre_etape_fonds(
             request,
-            "pages/import_etape_fonds.html",
-            _contexte_base(
-                nom_base,
-                utilisateur,
-                session=session,
-                valeurs=fonds_data,
-                champs=_CHAMPS_FONDS,
-                erreurs=erreurs,
-            ),
-            status_code=400,
+            db,
+            nom_base,
+            utilisateur,
+            session,
+            valeurs=fonds_data,
+            fonds_existant=cote_existant,
+            collection=collection,
+            erreurs=erreurs,
+            mode="existant" if existant else "nouveau",
         )
 
-    enregistrer_fonds(db, session, fonds_data)
+    enregistrer_fonds(
+        db,
+        session,
+        None if existant else fonds_data,
+        fonds_existant=cote_existant,
+        collection_cible=collection or None,
+    )
     return RedirectResponse(f"/import/{session.id}/mapping", status_code=303)
 
 
@@ -826,7 +922,8 @@ def executer_import_route(
     # Déjà exécutée : on renvoie vers le fonds créé (POST idempotent).
     if session.statut == "validee":
         cote = _cote_fonds_cree(db, session)
-        cible = f"/fonds/{cote}" if cote else "/import"
+        _, collection_cible = cible_de_session(session)
+        cible = _url_resultat(cote, (collection_cible or {}).get("cote"))
         return RedirectResponse(cible, status_code=303)
 
     if not _etape_accessible(session, "apercu"):
@@ -862,4 +959,16 @@ def executer_import_route(
     if rapport.erreurs:
         return _rerendre(None, rapport)
 
-    return RedirectResponse(f"/fonds/{rapport.fonds_cote}", status_code=303)
+    return RedirectResponse(
+        _url_resultat(rapport.fonds_cote, rapport.collection_cote), status_code=303
+    )
+
+
+def _url_resultat(fonds_cote: str | None, collection_cote: str | None) -> str:
+    """La page où arrive un import fait : sa collection cible, sinon son
+    fonds."""
+    if not fonds_cote:
+        return "/import"
+    if collection_cote:
+        return f"/collection/{quote(collection_cote)}?fonds={quote(fonds_cote)}"
+    return f"/fonds/{quote(fonds_cote)}"

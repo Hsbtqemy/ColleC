@@ -151,3 +151,42 @@ def test_cli_config_absente(tmp_path: Path) -> None:
         ],
     )
     assert result.exit_code == 2
+
+
+def test_cli_fonds_existant_et_collection_cible(env: dict[str, Path]) -> None:
+    """ORG-1 : `fonds_existant:` + `collection_cible:` — la sortie dit le
+    fonds existant et la collection créée."""
+    from archives_tool.api.services.fonds import FormulaireFonds, creer_fonds
+    from archives_tool.db import creer_session_factory
+
+    engine = creer_engine(env["db"])
+    with creer_session_factory(engine)() as session:
+        creer_fonds(session, FormulaireFonds(cote="AUTRE", titre="Autre fonds"))
+    engine.dispose()
+
+    texte = env["profil"].read_text(encoding="utf-8")
+    debut, reste = texte.split("fonds:\n", 1)
+    _, apres = reste.split("\ntableur:", 1)
+    env["profil"].write_text(
+        debut
+        + "fonds_existant: AUTRE\ncollection_cible:\n  cote: AUTRE-S1\n"
+        + "  titre: Série 1\n\ntableur:"
+        + apres,
+        encoding="utf-8",
+    )
+    result = runner.invoke(
+        app,
+        [
+            "importer",
+            str(env["profil"]),
+            "--no-dry-run",
+            "--db-path",
+            str(env["db"]),
+            "--config",
+            str(env["config"]),
+        ],
+    )
+    assert result.exit_code == 0, result.output
+    assert "Fonds AUTRE (existant)" in result.output
+    assert "Collection AUTRE-S1 (créée)" in result.output
+    assert "Items créés : 5" in result.output

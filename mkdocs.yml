@@ -136,6 +136,7 @@ nav:
       - montrer: guide/cli/montrer.md
       - renommer: guide/cli/renommer.md
       - deriver: guide/cli/deriver.md
+      - texte: guide/cli/texte.md
       - nakala: guide/cli/nakala.md
       - sharedocs: guide/cli/sharedocs.md
       - utilisateurs: guide/cli/utilisateurs.md

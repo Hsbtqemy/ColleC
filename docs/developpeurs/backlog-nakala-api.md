@@ -360,6 +360,10 @@ Plus légères, pas de ticket détaillé tant qu'un besoin concret n'émerge pas
   plus affichés). 8 tests (7 unit `test_rapport_licence.py` + 1 CLI). Doc :
   `reference/exports.md`, `guide/cli/exporter.md`.
 - **S7 — Transcription par fichier (`Fichier.description_externe`)** —
+  *Depuis TRA-1 (2026-12-16), ce champ n'est plus la transcription : c'est la
+  description du fichier sur Nakala, modifiable dans le panneau des fichiers
+  (route renommée `POST /item/<cote>/fichiers/<id>/description-nakala`) ; le
+  texte des pages vit dans `page_fichier`.* Historique :
   **fondation LIVRÉE** (2026-06-16, offline) ; finition différée. Livré :
   colonne ORM `Fichier.description_externe` (TEXT) + migration `u9y0z1a2b3c4` ;
   **capture au pull** (`materialiser_fichiers_nakala` + `FichierNakala.description`

@@ -311,7 +311,7 @@ Chaque chantier a sa fiche dans `pilotage/` (créées avec REF-1, le
 | **REF-6** | Points d'injection de l'identité, compatibles proxy | REF-4 ; à placer quand d'autres personnes arrivent |
 | **ORG-1** | Organisation et Nakala : collections imbriquées (services, interface), dépôt dans toutes les collections, synchronisation avec aperçu, rapatriement de n'importe quel fonds, deux couches (`structure-projet.md`) | REF-4 |
 | **LANG-1** | Titres et descriptions multilingues : toutes les langues gardées, affichées, modifiables et repoussées (`structure-projet.md` § 8) ; sorti d'ORG-1 le 2026-12-16 | ORG-1 ; place à décider |
-| **TRA-1** | Texte, index et annotation : note de cadrage (`texte-index-annotation-cadrage.md`, 2026-12-16), puis implémentation | ORG-1 |
+| **TRA-1** | Texte, index et annotation : note de cadrage (`texte-index-annotation-cadrage.md`, 2026-12-16), puis implémentation par lots (lot 1, Texte, livré le 2026-12-16) | ORG-1 |
 | **SITE-1** | Site d'une collection en HTML simple (`sites-statiques-future.md`, révision du 2026-12-10) | REF-5, TRA-1 |
 
 Ordre visé (2026-12-10) : fin de REF-3 (lot 4), REF-4, REF-5, ORG-1, TRA-1,

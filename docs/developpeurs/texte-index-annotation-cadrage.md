@@ -1,7 +1,8 @@
 # Texte, index et annotation — note de cadrage (TRA-1)
 
 > Ouverte le 2026-12-16 avec Hugo, à la clôture d'ORG-1.
-> **Statut : décisions prises, rien de codé.** Fixe le modèle avant tout code,
+> **Statut : lot 1 (Texte) livré le 2026-12-16** (§ 10) ; lots 2 à 5 à venir.
+> Fixe le modèle avant tout code,
 > comme le demande la fiche `pilotage/TRA-1.md`. Part des orientations de
 > [`texte-index-annotation.md`](texte-index-annotation.md) (2026-12-10) et
 > prime sur elles, comme sur `ocr-module-future.md` et
@@ -21,6 +22,9 @@
 | Index importé | Depuis un index tabulaire et depuis un ours, avec aperçu, lot annulable, sans doublon à la relance (§ 6) |
 | Moteurs | **EasyOCR** au départ (éprouvé dans BéDéditeur), **Tesseract** à évaluer |
 | Autorités | **Lien manuel** (IdRef, BnF, VIAF, Wikidata) dès l'index ; la recherche assistée (API IdRef) plus tard, en lot à part |
+| Extracteur de la couche texte | **pypdfium2**, déjà une dépendance (§ 4) ; pdfplumber écarté après essai (décidé à l'ouverture du lot 1) |
+| Binaire Nakala d'un PDF | **Temporaire** au lot 1 : téléchargé, lu, effacé ; le cache de l'instance vient avec le rendu des pages (lot 3, § 3) |
+| Panneau « Transcription du scan » | Il devient le **texte de la page** (`page_fichier`) ; la description Nakala d'un fichier se modifie sous son nom dans le panneau des fichiers |
 
 **Corpus d'essai.** ColleC n'est pas encore en service : il mûrit d'abord
 (précisé par Hugo le 2026-12-16). Por Favor (`10.34847/nkl.716dhx95`, PDF à
@@ -115,19 +119,28 @@ l'import, modifiable :
 `type_page` (couverture, planche…) reste la nature d'une page ; il ne
 s'applique qu'au rôle `page`.
 
-**Rendu.** Une page de PDF se rend à la demande (pypdfium2) et se met en
-cache comme un dérivé ; OpenSeadragon l'affiche comme une image, Annotorious y
-trace des zones. Le binaire vient du fichier local, sinon de Nakala, téléchargé
-dans un **cache de l'instance**, purgeable : un intrant régénérable, jamais un
-fichier de l'utilisateur, jamais la vérité (principe 1).
+**Rendu** (lot 3). Une page de PDF se rend à la demande (pypdfium2) et se met
+en cache comme un dérivé ; OpenSeadragon l'affiche comme une image, Annotorious
+y trace des zones. Le binaire vient du fichier local, sinon de Nakala,
+téléchargé dans un **cache de l'instance**, purgeable : un intrant régénérable,
+jamais un fichier de l'utilisateur, jamais la vérité (principe 1). Au lot 1,
+qui ne fait que lire la couche texte, le binaire téléchargé est **temporaire**
+(effacé après lecture) : environ 22 Mo par numéro de Por Favor, près de 4 Go
+pour le fonds, à ne pas garder sans usage. Jusqu'au lot 3, la liseuse affiche
+un PDF avec PDF.js, lu directement sur Nakala.
 
 ## 4. Le texte
 
 **Sources**, toutes combinables, dans l'ordre où elles arrivent :
 
-1. **`pdf`** : la couche texte d'un PDF déjà océrisé, mots et boîtes par
-   **pdfplumber** (MIT ; entre dans les dépendances avec le premier lot) ;
-   c'est le cas de Por Favor, sans aucun moteur.
+1. **`pdf`** : la couche texte d'un PDF déjà océrisé, lue par **pypdfium2**
+   (déjà une dépendance, pour les dérivés) ; c'est le cas de Por Favor, sans
+   aucun moteur. Essai du 2026-12-16 sur le numéro 2 : pdfplumber en mode
+   « ordre du flux » donne le même texte (accents compris), son mode par
+   défaut mélange les colonnes, et il ajoute deux dépendances (pdfminer.six,
+   cryptography) ; pypdfium2 lit les 36 pages en 0,24 s et rend une césure
+   conditionnelle par U+FFFE, la ligne déjà recollée. Les boîtes des
+   caractères (lot 5) se lisent aussi avec pypdfium2 (`get_charbox`).
 2. **`nakala`** : la description d'un fichier **image** sur Nakala, qui sert
    souvent de transcription chez les déposants. Jamais pour un PDF de plusieurs
    pages (une description pour N pages).
@@ -324,11 +337,17 @@ de zones pour être éprouvé (un emplacement sans zone désigne une image
 entière) et Por Favor fournit de quoi le remplir ; il passe donc avant
 Annotorious, qui formait avec lui le lot 2 du premier ordre.
 
-1. **Texte** : `page_fichier`, rôle des fichiers, téléchargement du binaire
-   Nakala en cache, couche texte des PDF (pdfplumber) et appariement PDF ↔
-   images, description Nakala d'une image comme source, `page_fts`, résultats
-   de recherche avec extrait et lien vers la page. Por Favor sert à l'éprouver
-   (§ 1).
+1. **Texte** — *livré le 2026-12-16* : `page_fichier`, rôle des fichiers,
+   binaire Nakala téléchargé en temporaire, couche texte des PDF (pypdfium2)
+   et appariement PDF ↔ images, description Nakala d'une image comme source,
+   `page_fts`, résultats de recherche avec extrait et lien vers la page.
+   Lancé par `archives-tool texte extraire` (simulation par défaut) ou, pour
+   un item, par la page « Texte des pages » (aperçu, puis écriture). La
+   liseuse ne montre que les pages ; les autres fichiers s'ouvrent ou se
+   téléchargent à part (un PDF s'ouvre hors séquence, `?autre=`). Le texte
+   d'une page se saisit et se verrouille dans la visionneuse de catalogage.
+   Reste à éprouver sur tout Por Favor (§ 12) : la simulation sur la base
+   d'exploration demande de télécharger les PDF depuis Nakala production.
 2. **Index de personnes** : les tables, l'import d'un index tabulaire et d'un
    ours, la page d'une personne, les échelles calculées ; saisie à la main sans
    zone.

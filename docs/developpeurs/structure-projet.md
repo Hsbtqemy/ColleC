@@ -197,10 +197,10 @@ par rapatriement) ; un dépôt par ColleC le met à vrai. La couche Nakala d'un
 item (`api/services/couche_nakala.py`) : titre, description, date, langue,
 type COAR, DOI, et les clés de `metadonnees` remplies depuis Nakala
 (créateurs, auteurs, sujets, licence, langues, `dcterms_*`), et pour chaque
-fichier son nom, son contenu, son embargo et sa description, qui est aussi
-la transcription du scan (`Fichier.description_externe`). Sur un item en
-lecture seule, le formulaire la montre figée, la transcription d'un scan ne
-s'édite plus (403, formulaire masqué), l'édition en ligne la refuse
+fichier son nom, son contenu, son embargo et sa description
+(`Fichier.description_externe`). Sur un item en lecture seule, le formulaire
+la montre figée, la description d'un fichier ne s'édite plus (403,
+formulaire masqué), l'édition en ligne la refuse
 (403), le service ignore ce qu'un formulaire y change ; seule une mise à jour
 tirée de Nakala l'écrit. Pousser, publier et pousser des fichiers la refusent
 (`LectureSeuleNakala`). Publier demande plus que modifier : le propriétaire
@@ -209,7 +209,8 @@ modifie mais ne se publie pas (`PublicationReservee`, sonde à deux comptes du
 2026-12-16) ; les lots de collection laissent ces items de côté et
 les listent dans leur aperçu. La page du fonds le signale, et retire pousser
 et publier quand aucun item n'est modifiable. La couche ColleC (état, numéro,
-notes, organisation) reste modifiable.
+notes, organisation, rôle des fichiers, texte des pages de TRA-1) reste
+modifiable.
 
 **Ranger n'est pas modifier (2026-12-16)** : rattacher une donnée à une
 collection, ou l'en retirer, ne change pas la donnée (statut, version, date de
@@ -247,7 +248,7 @@ vers Nakala. L'aperçu montre, sans rien écrire :
   n'est écrasé ; ceux d'une collection à soi se poussent, ils ne se tirent
   pas ;
 - les données retirées d'une collection Nakala : signalées, **jamais
-  supprimées** en local (notes, transcription et rangement restent).
+  supprimées** en local (notes, texte des pages et rangement restent).
 
 Les **fichiers** d'un item suivent sa case
 (`api/services/nakala_mise_a_jour_fichiers.py`), appariés par sha1 puis, pour

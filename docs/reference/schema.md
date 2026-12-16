@@ -362,6 +362,7 @@ Un scan ou document rattaché à un item.
 | `hauteur_px` | INTEGER | | Pour images |
 | `ordre` | INTEGER | NOT NULL | Position dans l'item |
 | `type_page` | TEXT | NOT NULL, DEFAULT `page` | Enum |
+| `role` | TEXT | NOT NULL, DEFAULT `page` | `RoleFichier` (TRA-1) : `page`, `document`, `annexe`. Déduit du nom à la création (image → page, PDF → document, autre → annexe), modifiable. La liseuse ne montre que les pages |
 | `folio` | TEXT | | Numérotation logique (« iv », « 12bis ») |
 | `etat` | TEXT | NOT NULL, DEFAULT `actif` | Enum |
 | `derive_genere` | BOOLEAN | NOT NULL, DEFAULT 0 | Vignette/aperçu générés ? |
@@ -378,6 +379,33 @@ Un scan ou document rattaché à un item.
   un fichier doit avoir au moins une source (locale ou IIIF).
 
 **Index :** `item_id`, `hash_sha256`, `nom_fichier`, `etat`.
+
+---
+
+### `page_fichier` (TRA-1)
+
+La page d'un fichier et son texte : une ligne par page qui porte quelque
+chose, jamais créée d'avance. Page 1 pour une image. Couche ColleC, jamais
+poussée vers Nakala. Note de cadrage :
+`docs/developpeurs/texte-index-annotation-cadrage.md`.
+
+| Colonne | Type | Contraintes | Notes |
+|---|---|---|---|
+| `id` | INTEGER | PK | `rowid` de `page_fts` |
+| `fichier_id` | INTEGER | FK → `fichier.id` ON DELETE CASCADE, NOT NULL | |
+| `numero` | INTEGER | NOT NULL, CHECK ≥ 1 | |
+| `largeur_px`, `hauteur_px` | INTEGER | | Espace de référence des coordonnées : pixels de l'image, ou page de PDF à 300 dpi |
+| `texte` | TEXT | | Normalisé : NFC, césures recollées. NULL = pas de texte |
+| `texte_source` | TEXT | | `pdf`, `nakala`, `fichier`, `manuel`, `ocr:<moteur>` |
+| `texte_moteur` | TEXT | | Extracteur et version ; provenance (PDF et page) pour un texte apparié |
+| `texte_touche` | BOOLEAN | NOT NULL | Vrai dès qu'une personne l'a saisi : aucune passe ne l'écrase plus |
+| `verrouillee_le`, `verrouillee_par` | DATETIME, TEXT | | Verrou contre les passes automatiques |
+| `cree_le`, `cree_par`, `modifie_le`, `modifie_par`, `version` | | | Traçabilité, verrou optimiste |
+
+**Contraintes :** UNIQUE (`fichier_id`, `numero`).
+
+**Index plein texte :** `page_fts` (FTS5, `texte`), tenu par trois triggers
+sur `page_fichier` ; à part de `item_fts`.
 
 ---
 

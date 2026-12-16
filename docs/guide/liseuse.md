@@ -109,6 +109,38 @@ panneau lui-même (highlight déplacé). Pas de reload, l'URL est
 mise à jour côté client via `hx-push-url="true"` pour permettre
 le bookmark d'une page précise.
 
+## Pages, documents et annexes
+
+Un item peut mêler des pages et d'autres fichiers : chez Por Favor, les
+images des pages, le PDF complet du numéro, un tableur et un JSON. Chaque
+fichier a un **rôle** (déduit du nom, modifiable dans le panneau des fichiers
+de la visionneuse de catalogage) :
+
+- **page** : une image, montrée dans la liseuse ;
+- **document** : une autre représentation des pages, le PDF complet ;
+- **annexe** : des données jointes (tableur, JSON, texte).
+
+La liseuse ne parcourt que les **pages** (à défaut, pour un item fait d'un
+seul PDF, les documents). Les autres fichiers sont listés sous les vignettes,
+**« Autres fichiers »** : un PDF s'**ouvre** dans la visionneuse hors de la
+séquence (`/lire/<fonds>/<cote>?autre=<id>`), tous se **téléchargent**.
+
+## Texte de la page
+
+Quand la page courante a du texte (`page_fichier`), un panneau flottant
+**« Texte de la page »** l'affiche en lecture seule, en bas à gauche : ouvert
+pour une image, replié pour un PDF. Pour un PDF, le panneau suit la page
+visible. `?page=N` ouvre un PDF à la page *N* (lien d'un résultat de
+recherche).
+
+Le texte se saisit dans la visionneuse de catalogage
+(`/item/<cote>/visionneuse`), même panneau : la saisie est marquée
+« retouchée » et aucune passe automatique ne l'écrasera ; la case
+« Verrouiller » écarte la page des passes. Le texte est de la couche ColleC :
+il se saisit aussi sur un item en lecture seule sur Nakala. La **description
+du fichier sur Nakala** n'est pas ce texte : elle se modifie sous son nom
+dans le panneau des fichiers.
+
 ## Limites V0.9.3
 
 - **Pas de bascule auto vers l'item suivant** en fin de séquence

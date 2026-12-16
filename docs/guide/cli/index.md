@@ -13,6 +13,7 @@ Vue d'ensemble des commandes CLI et conventions communes.
 | [`montrer`](montrer.md)         | Consulter fonds, collections, items, fichiers.                        |
 | [`renommer`](renommer.md)       | Renommer transactionnellement les fichiers.                           |
 | [`deriver`](deriver.md)         | Générer ou nettoyer les dérivés (vignettes, aperçus).                 |
+| [`texte`](texte.md)             | Lire le texte des pages (couche texte des PDF, description Nakala).   |
 | [`nakala`](nakala.md)           | 15 sous-commandes : lecture, rapatriement, dépôt, push, publication.  |
 
 D'autres sous-commandes (non détaillées dans cette section) :

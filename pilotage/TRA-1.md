@@ -18,7 +18,13 @@ personne liée, Annotorious 3 après une page de test sous la CSP, EasyOCR puis
 Tesseract à évaluer, liens d'autorité manuels. Complétée après l'exploration de Por
 Favor (base à part, lecture seule) : PDF et images des mêmes pages appariés, rôle d'un
 fichier, index importé d'un tableur et d'un ours ; l'index passe avant Annotorious.
-Rien de codé. Prochain lot : Texte.
+Lot 1 (Texte) livré le 16 décembre : `page_fichier` et `page_fts`, rôle des fichiers,
+couche texte des PDF par pypdfium2 (pdfplumber écarté après essai), binaire Nakala en
+fichier temporaire (le cache attend le lot 3), appariement PDF ↔ images, recherche dans
+le texte, saisie et verrou ; `archives-tool texte extraire` et la page « Texte des
+pages » d'un item. Passe de QA : `pilotage/qa/tra-1-texte.md`. Pas encore éprouvé sur
+tout Por Favor (téléchargement des PDF depuis Nakala production, à faire avec accord).
+Prochain lot : Index de personnes.
 
 ## Reste
 
@@ -33,22 +39,25 @@ Rien de codé. Prochain lot : Texte.
   licence
 
 ### Texte
-- [ ] Le texte d'une page vit dans `page_fichier`, avec sa source ; la description
+- [x] Le texte d'une page vit dans `page_fichier`, avec sa source ; la description
   Nakala d'un fichier n'est jamais écrite par une passe (test)
-- [ ] Chaque fichier a un rôle (`page`, `document`, `annexe`) déduit au rapatriement et
+- [x] Chaque fichier a un rôle (`page`, `document`, `annexe`) déduit au rapatriement et
   à l'import ; la liseuse ne montre que les pages (test sur un item à la Por Favor)
-- [ ] La couche texte d'un PDF remplit le texte de ses pages, local ou téléchargé de
-  Nakala dans un cache purgeable ; césures recollées, texte en NFC (test sur un PDF de
-  plusieurs pages)
-- [ ] Un PDF et les images des mêmes pages s'apparient seulement si nombres et noms
+- [x] La couche texte d'un PDF remplit le texte de ses pages, local ou téléchargé de
+  Nakala dans un fichier temporaire effacé après lecture ; césures recollées, texte en
+  NFC (test sur un PDF de plusieurs pages)
+- [x] Un PDF et les images des mêmes pages s'apparient seulement si nombres et noms
   concordent, avec un aperçu ; le texte va sur l'image, avec sa provenance (test, y
   compris un refus quand les nombres diffèrent)
-- [ ] Le texte d'une image entre dans la recherche ; un résultat donne un extrait et
+- [x] Le texte d'une image entre dans la recherche ; un résultat donne un extrait et
   ouvre la bonne image (test)
-- [ ] Le texte d'une page de PDF sans image entre dans la recherche ; un résultat ouvre
+- [x] Le texte d'une page de PDF sans image entre dans la recherche ; un résultat ouvre
   la bonne page (test)
-- [ ] Le texte reconnu pré-remplit sans jamais écraser une saisie humaine ; une page
+- [x] Le texte reconnu pré-remplit sans jamais écraser une saisie humaine ; une page
   verrouillée est écartée des passes (test)
+- [ ] La simulation `texte extraire` sur tout Por Favor (base d'exploration) dit combien
+  de numéros s'apparient et pourquoi les autres non ; le résultat est noté dans la note
+  de cadrage (§ 12)
 
 ### Index de personnes
 - [ ] Une pièce sur quatre images apparaît une seule fois sur la page de la personne
@@ -75,6 +84,8 @@ Rien de codé. Prochain lot : Texte.
 - [ ] Un emplacement de l'index reçoit une zone tracée sur son image
 - [ ] Une page de PDF sans image s'affiche dans la visionneuse et reçoit des zones,
   stockées avec leur page en pixels de référence (300 dpi)
+- [ ] Le binaire d'un PDF rapatrié se garde dans un cache de l'instance, purgeable par
+  une commande, pour rendre ses pages sans le retélécharger (test)
 
 ### Commentaires
 - [ ] Un commentaire s'ancre sur un passage du texte d'une page ; après une correction

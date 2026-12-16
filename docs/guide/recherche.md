@@ -6,6 +6,10 @@ entités (items, fonds, collections) via SQLite FTS5. La recherche
 est disponible depuis n'importe quelle page via la **barre de
 recherche globale** dans le bandeau du haut.
 
+Le **texte des pages** (couche texte des PDF, description Nakala des
+images, saisie à la main) est indexé à part : ses résultats forment un bloc
+distinct (voir plus bas).
+
 ## Lancer une recherche
 
 Trois entrées possibles :
@@ -55,6 +59,20 @@ ergonomiques pour les usages d'archives :
 Pas de syntaxe avancée (NOT, OR, parenthèses) côté utilisateur :
 les opérateurs FTS5 sont neutralisés pour éviter les surprises et
 les erreurs de syntaxe.
+
+## Dans le texte des pages
+
+Sous les résultats d'items, de fonds et de collections, le bloc **« Dans le
+texte des pages »** liste les pages dont le texte répond à la requête, les
+meilleures d'abord : l'item, le fichier (et la page d'un PDF), un extrait
+surligné. Le lien ouvre la **bonne page du bon item** dans la liseuse : la
+bonne image, ou le PDF à la bonne page. Le bloc a sa propre pagination et
+suit la même portée (fonds, collection et ses sous-collections) et les
+mêmes filtres d'items que le reste. Il n'a pas de mode « tout afficher ».
+
+Le texte entre dans l'index quand il est écrit :
+`archives-tool texte extraire` ([CLI](cli/texte.md)), la page « Texte des
+pages » d'un item, ou la saisie dans la visionneuse de catalogage.
 
 ## Mode « tout afficher » (sans requête)
 

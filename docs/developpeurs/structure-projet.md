@@ -194,6 +194,34 @@ collection créée par ColleC ; la synchronisation relit les drapeaux. Une
 collection d'un autre déposant ne reçoit rien : ni dépôt, ni titre poussé ou
 corrigé, ni donnée rangée ou retirée ; l'aperçu la signale.
 
+**Mettre à jour depuis Nakala (2026-12-16)** : un bouton sur la page du
+fonds (toutes ses collections qui ont un DOI) et sur celle d'une collection
+(elle et ses sous-collections), et la commande `nakala mettre-a-jour`
+(`api/services/nakala_mise_a_jour.py`). On tire seulement ; rien n'est envoyé
+vers Nakala. L'aperçu montre, sans rien écrire :
+
+- les items dont la couche Nakala diffère, champ par champ, chacun avec sa
+  case : **cochée** pour un item en lecture seule (Nakala fait foi),
+  **décochée** pour un item modifiable (la version locale peut être plus
+  récente, à pousser plutôt). Une clé de `metadonnees` venue de Nakala et
+  retirée de la donnée disparaît aussi en local ;
+- les données apparues dans une collection : proposées, cochées, avec leur
+  future cote (le préfixe le plus fréquent chez leurs voisines, sinon la cote
+  de la collection), rapatriées et rangées dans cette collection ;
+- les droits de la clé, relus (portée `editable`, seulement avec une clé) :
+  appliqués d'office ;
+- titre Nakala et description d'une collection d'un autre déposant : appliqués
+  d'office (la miroir garde le titre du fonds) ; ceux d'une collection à soi
+  se poussent, ils ne se tirent pas ;
+- les données retirées d'une collection Nakala : signalées, **jamais
+  supprimées** en local (notes, transcription et rangement restent).
+
+La couche ColleC n'est jamais touchée : état, numéro, notes, rangement
+local, clés de `metadonnees` propres à ColleC. Les fichiers non plus : leur
+mise à jour sera un lot à part. Une donnée présente dans deux collections
+relues n'est comparée qu'une fois. Ce mécanisme remplace, sur la page du
+fonds, le bouton « Rafraîchir depuis Nakala », qui ne relisait que la miroir.
+
 Le texte, l'index de personnes et les annotations sont détaillés dans
 [`texte-index-annotation.md`](texte-index-annotation.md).
 

@@ -41,6 +41,7 @@ reste tolérée pour `montrer` / `rapatrier` sur dépôts publics).
 | `rafraichir`              | Lecture | Re-pull + diff sur un item déjà rapatrié.                   |
 | `rapatrier-collection`    | Lecture | Rapatrie une ou plusieurs collections Nakala dans un fonds. |
 | `rafraichir-collection`   | Lecture | Re-pull + diffs des items liés d'une collection.            |
+| `mettre-a-jour`           | Lecture | Tire d'un fonds ou d'une collection ce qui a changé sur Nakala. |
 | `exporter-tableur`        | Lecture | Aplatit une collection Nakala en CSV / xlsx.                |
 | `deposer`                 | Dépôt   | Crée un nouveau dépôt Nakala depuis un Item ColleC.         |
 | `deposer-collection`      | Dépôt   | Crée collection Nakala + dépose ses items.                  |
@@ -53,7 +54,8 @@ reste tolérée pour `montrer` / `rapatrier` sur dépôts publics).
 | `publier-collection`      | Pub     | Publie tous les items liés d'une collection.                |
 
 **Dry-run par défaut** sur toutes les opérations d'écriture
-(`deposer`, `pousser`, `publier`, `rapatrier`, `rafraichir`). Passer
+(`deposer`, `pousser`, `publier`, `rapatrier`, `rafraichir`,
+`mettre-a-jour`). Passer
 `--no-dry-run` pour appliquer effectivement.
 
 **Format de sortie** : `--format text` (défaut, Rich coloré) ou
@@ -192,6 +194,46 @@ local listés en `non_lies` (à rapatrier).
 ```bash
 archives-tool nakala rafraichir-collection 10.34847/nkl.716dhx95
 ```
+
+### `mettre-a-jour`
+
+Tire de Nakala ce qui a changé dans un fonds (toutes ses collections qui ont
+un DOI) ou, avec `--collection COTE`, dans une collection et ses
+sous-collections. Rien n'est envoyé vers Nakala ; la couche ColleC (état,
+numéro, notes, rangement local) et les fichiers ne sont pas touchés. Le plan,
+affiché en dry-run :
+
+- **`~` / `·`** : un item dont la couche Nakala diffère, avec les champs en
+  cause. `~` sera réécrit, `·` non. Par défaut, seuls les items en lecture
+  seule le sont (Nakala fait foi) ; un item modifiable peut avoir une version
+  locale plus récente. `--ecrire COTE` (répétable) choisit les items,
+  `--ecrire-tout` les prend tous ;
+- **`+ nouvelle`** : une donnée apparue dans une collection, avec sa future
+  cote (même préfixe que ses voisines). Toutes sont rapatriées et rangées par
+  défaut ; `--sans-nouvelle DOI` (répétable) en écarte une,
+  `--sans-nouvelles` les écarte toutes ;
+- **`⇄`** : un droit de la clé qui a changé (relu seulement avec une clé) ;
+  appliqué d'office ;
+- **`~ collection`** : titre ou description d'une collection d'un autre
+  déposant ; appliqué d'office ;
+- **`!`** : un item dont la donnée n'est plus dans sa collection Nakala.
+  ColleC ne le supprime jamais.
+
+```bash
+# Le plan
+archives-tool nakala mettre-a-jour SOM
+# Appliquer sur une collection, en réécrivant aussi un item modifiable,
+# sans rapatrier les nouvelles données
+archives-tool nakala mettre-a-jour SOM --collection MAN --no-dry-run \
+    --ecrire AS-bbb2 --sans-nouvelles
+```
+
+La page du fonds et celle d'une collection proposent la même opération
+(« Mettre à jour depuis Nakala »), avec une case par item et par nouvelle
+donnée. En JSON : `items` (avec `lecture_seule`, `coche_par_defaut`,
+`champs`), `nouvelles`, `droits`, `collections_tierces`, `retirees`, puis,
+une fois appliqué, `items_ecrits`, `creees`, `droits_poses`,
+`collections_ecrites`, `erreurs`.
 
 ## 3. Export tableur
 

@@ -9,7 +9,13 @@ statut: interrompu
 collections imbriquées, projection à plat vers Nakala, rapatriement de n'importe quel
 fonds, deux couches. Le schéma (`parent_id`, colonnes retirées) se fait dans REF-4.
 
-**Arrêté sur** — lot « Droits par donnée » (`d4f3663`, 15 décembre), sa
+**Arrêté sur** — lot « Mise à jour depuis Nakala » (`76a4cb2`, 16 décembre) : un bouton sur la
+page du fonds et sur celle d'une collection, et `nakala mettre-a-jour`, tirent ce qui a
+changé sur Nakala, en aperçu d'abord : items à réécrire (une case chacun, cochée pour
+la lecture seule), nouvelles données (cochées, cote au préfixe des voisines), droits
+et collections d'un autre déposant (d'office), données retirées (signalées). La couche
+ColleC et les fichiers ne sont pas touchés. Avant : lot « Droits par donnée »
+(`d4f3663`, 15 décembre), sa
 correction (`6ae6abf`) et la publication réservée (`ca69191`, 16 décembre) : chaque item rapatrié est modifiable ou en
 lecture seule selon la portée `editable` de la clé ; sa couche Nakala est alors figée
 (formulaire, édition en ligne, service) et ni poussée ni publiée. Ranger une donnée
@@ -17,9 +23,10 @@ dépend des droits sur la collection : celles des autres se rangent dans les
 collections de la clé ; une collection d'un autre déposant ne reçoit rien. Vérifié
 de bout en bout sur apitest (collection perso, une donnée à soi et une d'un autre
 compte). Publier demande d'être propriétaire ou administrateur de la donnée (un
-partage en édition modifie mais ne publie pas, sonde à deux comptes). Suite 2344. Lots précédents : Rapatriement, cibles (`7219d0f`),
+partage en édition modifie mais ne publie pas, sonde à deux comptes). Suite 2364. Lots précédents : Rapatriement, cibles (`7219d0f`),
 Synchronisation (`fb5fafc`), Dépôt (`50496bc`), Organisation (`fc7df4e`). Suite : la
-mise à jour d'un fonds tiers (tirer seulement, avec aperçu).
+mise à jour des fichiers depuis Nakala (lot à part), le rapatriement d'un fonds public
+d'un autre déposant de bout en bout, l'import vers une collection.
 
 ## Reste
 
@@ -50,8 +57,11 @@ mise à jour d'un fonds tiers (tirer seulement, avec aperçu).
 - [x] La lecture seule s'applique par donnée et par couche : sans droits sur la donnée,
   sa couche Nakala est figée (formulaire, édition en ligne, service), l'état, les
   notes et l'organisation restent modifiables ; la page du fonds le signale
-- [ ] La mise à jour d'un fonds tiers ne fait que tirer, avec un aperçu, et ne touche
-  pas la couche ColleC
+- [x] La mise à jour d'un fonds tiers ne fait que tirer, avec un aperçu, et ne touche
+  pas la couche ColleC (tests service, web et CLI : état, notes et clés ColleC intacts
+  après application ; une relance n'a plus rien à faire)
+- [ ] La mise à jour depuis Nakala tire aussi les fichiers ajoutés, retirés ou
+  remplacés, avec un aperçu (lot à part)
 - [ ] L'import (assistant et profils) vise une collection, pas seulement le fonds
 - [x] Une collection créée par rapatriement reçoit le titre Nakala lu dans
   `titre_nakala` : un push suivant ne le recalcule pas
@@ -106,5 +116,13 @@ comptes de test unakala1 et tnakala) : partage en lecture → rien ; en édition
 modifier oui, publier non ; en administration → publier oui ; collection d'un autre
 compte → ranger refusé, permis si partagée en édition. Deux données de test publiées
 restent sur apitest (`nkl.111biasj`, `nkl.bdf64omm`, compte unakala1).
+
+Mise à jour depuis Nakala (choix de Hugo, 16 décembre) : les deux portées, le fonds
+entier et une collection avec ses sous-collections ; les nouvelles données proposées
+et cochées ; une case par item à réécrire, cochée pour la lecture seule, décochée pour
+un item modifiable (la version locale peut être plus récente) ; les fichiers dans un
+lot à part. Une donnée retirée de Nakala est signalée, jamais supprimée (§ 6). Le
+bouton « Rafraîchir depuis Nakala » de la page du fonds est remplacé ; la route et
+les commandes `rafraichir` restent.
 
 Dépend de REF-4.

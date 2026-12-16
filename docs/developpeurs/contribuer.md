@@ -48,7 +48,8 @@ nouvelle migration, et `tests/test_migration.py` vérifie que la chaîne
 entière donne le même schéma que `Base.metadata` (colonnes, types, clés,
 index, contraintes, objets FTS), qu'elle part de `depart_ref4` et reste
 linéaire. Migrations suivantes : `org1_titre_nakala`,
-`org1_nakala_modifiable` puis `org1_collection_nakala_modifiable` (ORG-1),
+`org1_nakala_modifiable`, `org1_collection_nakala_modifiable` puis
+`org1_import_cible` (ORG-1),
 des `ALTER TABLE` directs qui ne recopient
 pas la table et laissent donc les triggers FTS en place.
 

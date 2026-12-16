@@ -13,15 +13,19 @@ Depuis le tableau de bord : bouton **« Importer »** → ouvre
 `/import`. Liste les sessions en cours (reprises possibles) et un
 bouton **« Nouvel import »** pour démarrer.
 
+Depuis la page d'un fonds ou d'une collection : bouton **« Importer
+ici »**, qui ouvre un nouvel import avec ce fonds (et cette collection)
+déjà choisis à l'étape 2.
+
 Désactivé en mode lecture seule.
 
 ## Pipeline en 5 étapes
 
 ```
 1. Tableur          2. Fonds           3. Mapping         4. Fichiers        5. Aperçu
-   uploader le        cote / titre /     colonnes →         résolution sur     dry-run +
-   CSV/Excel          éditeur du         champs item        disque (regex      validation
-                      fonds cible        et fichier         ou template)       avant écriture
+   uploader le        nouveau fonds      colonnes →         résolution sur     dry-run +
+   CSV/Excel          ou existant,       champs item        disque (regex      validation
+                      collection         et fichier         ou template)       avant écriture
 ```
 
 ### 1. Tableur (`/import/<sid>/tableur`)
@@ -44,10 +48,22 @@ l'étape mapping.
 
 ### 2. Fonds (`/import/<sid>/fonds`)
 
-Renseigne la cote du fonds cible (création ou réutilisation
-existante) + titre + métadonnées principales (éditeur, ISSN,
-périodicité, descriptions…). Si la cote existe déjà, le profil
-réutilisera le fonds (et sa miroir auto-créée).
+Choisit où vont les items :
+
+- **un nouveau fonds** : cote, titre et métadonnées principales
+  (descriptions, dates, responsable). Sa miroir est créée avec lui. Une
+  cote déjà prise est refusée, avec un renvoi vers « fonds existant ».
+- **un fonds existant**, choisi dans la liste. Les items vont dans sa
+  miroir. Si une cote du tableur y existe déjà, l'aperçu le signale et
+  l'import ne s'exécute pas : l'import crée des items, il ne les met pas
+  à jour.
+
+Dans les deux cas, une **collection** facultative range aussi les items :
+une cote existante (proposée à la saisie) reprend la collection telle
+quelle ; une nouvelle cote la crée avec le titre donné et, dans un fonds
+existant, sous la collection choisie dans « Placée sous ». Mêmes règles
+que les clés `fonds_existant` et `collection_cible` des
+[profils](../reference/profils.md#fonds_existant).
 
 ### 3. Mapping (`/import/<sid>/mapping`)
 
@@ -113,6 +129,8 @@ sur Nakala) :
 
 **Dry-run obligatoire avant validation**. Affiche :
 
+- Le fonds (nouveau ou existant) et la collection (nouvelle ou
+  existante) qui reçoivent les items.
 - Nombre d'items à créer / mettre à jour.
 - Nombre de fichiers résolus, manquants, en double.
 - Warnings (cotes invalides, dates incertaines, valeurs non
@@ -121,7 +139,7 @@ sur Nakala) :
   rattaché).
 
 Si tout est OK, bouton **« Valider l'import »** déclenche
-l'écriture réelle. Le profil YAML généré est sauvegardé dans
+l'écriture réelle, puis ouvre la collection cible, ou le fonds. Le profil YAML généré est sauvegardé dans
 `profiles/<cote_fonds>.yaml` pour reproductibilité CLI.
 
 ## Cas Nakala

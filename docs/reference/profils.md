@@ -3,7 +3,8 @@
 Un profil d'import est un fichier YAML qui décrit **comment lire un
 tableur existant et une arborescence de scans** pour amorcer un
 fonds (et sa [collection miroir auto-créée](../guide/concepts.md#collection-miroir))
-en base.
+en base, ou pour verser des items dans un fonds existant et, au choix,
+dans une de ses collections.
 
 > **Vous écrivez votre premier profil ?** Voir le guide pas-à-pas
 > dans [Premier import](../premiers-pas/premier-import.md). Ce
@@ -66,15 +67,22 @@ vaut migrer manuellement, c'est rapide.
 ```yaml
 version_profil: 2
 
-fonds:           # métadonnées du fonds cible (entité racine)
+fonds:           # nouveau fonds (entité racine) — ou fonds_existant
   cote: "..."
   titre: "..."
   # ... autres champs de FondsProfil
 
-collection_miroir:   # optionnel : personnalise la miroir auto-créée
+# fonds_existant: "..."   # à la place de fonds: — cote d'un fonds en base
+
+collection_miroir:   # optionnel, nouveau fonds seulement
   titre: "..."       # par défaut hérite de fonds.titre
   phase: "..."
   doi_nakala: "..."
+
+collection_cible:    # optionnel : range aussi les items dans une collection
+  cote: "..."
+  titre: "..."       # requis si la collection est à créer
+  parent: "..."      # optionnel, à la création
 
 tableur:         # description du fichier source
   chemin: "..."
@@ -117,6 +125,56 @@ Champs : `cote` (obligatoire), `titre` (obligatoire), `description`,
 L'éditeur, le lieu, la périodicité et l'ISSN d'une publication se
 mappent sur les items, pas sur le fonds : un fonds de presse contient
 plusieurs titres (retirés du fonds en REF-4).
+
+### `fonds_existant`
+
+Cote d'un fonds déjà en base, **à la place** de la section `fonds:` :
+l'import y verse ses items (dans sa miroir) au lieu de créer un fonds.
+Un profil porte `fonds:` ou `fonds_existant:`, jamais les deux ni aucun ;
+`collection_miroir:` ne s'emploie qu'avec `fonds:`.
+
+L'import crée des items, il ne les met pas à jour : si une cote du tableur
+existe déjà dans le fonds, l'aperçu (dry-run) la signale et l'import réel
+s'arrête **avant toute écriture**. Retirer ces lignes ou changer leur cote.
+
+Une section `fonds:` dont la cote est déjà prise est refusée de même, avec
+un renvoi vers `fonds_existant:` : rien n'est versé par mégarde dans un
+fonds existant.
+
+### `collection_cible`
+
+Collection du fonds qui reçoit en plus les items importés (ils vont
+toujours dans la miroir). Facultative, avec `fonds:` comme avec
+`fonds_existant:`.
+
+- `cote` (obligatoire) : si une collection de cette cote existe dans le
+  fonds, elle est reprise **telle quelle** (`titre`, `description`,
+  `parent` sont ignorés) ;
+- sinon elle est créée comme collection libre : `titre` est requis,
+  `description` facultative, `parent` (cote d'une collection du même
+  fonds, pas la miroir) la place dans l'arbre. Avec un nouveau fonds, pas
+  de parent : la collection est créée directement sous le fonds.
+
+Le DOI de collection Nakala commun à tous les items (`doi_collection_nakala`)
+se propage sur la collection cible quand l'import la crée, sinon sur la miroir
+d'un fonds qu'il crée ; jamais sur une collection qui existait déjà. Si la
+collection cible est une collection Nakala d'un autre déposant, l'aperçu
+avertit : les items y sont rangés en local, le dépôt ne pourra pas les y
+ranger sur Nakala.
+
+```yaml
+version_profil: 2
+fonds_existant: "HK"
+collection_cible:
+  cote: "HK-S1"
+  titre: "Série 1"
+  parent: "HK-S"
+tableur:
+  chemin: "inventaire-serie-1.xlsx"
+mapping:
+  cote: "Cote"
+  titre: "Titre"
+```
 
 ### `collection_miroir`
 

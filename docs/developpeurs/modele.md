@@ -116,7 +116,8 @@ l'historique d'avant reste au tag `avant-refondation`. Les migrations
 suivantes s'enchaînent sur elle (ORG-1 : `org1_titre_nakala`, titre Nakala
 d'une collection ; `org1_nakala_modifiable` et
 `org1_collection_nakala_modifiable`, droit de la clé sur la donnée d'un item
-et sur une collection). Une base en retard est refusée avec la commande à
+et sur une collection ; `org1_import_cible`, fonds existant et collection
+visés par une session d'import). Une base en retard est refusée avec la commande à
 lancer : `uv run alembic -x db=<chemin> upgrade head`.
 
 Une base créée avant REF-4 ne se migre pas : l'application et la CLI

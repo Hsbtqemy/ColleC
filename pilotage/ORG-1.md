@@ -9,19 +9,18 @@ statut: interrompu
 collections imbriquées, projection à plat vers Nakala, rapatriement de n'importe quel
 fonds, deux couches. Le schéma (`parent_id`, colonnes retirées) se fait dans REF-4.
 
-**Arrêté sur** — lot « Fonds d'un autre déposant » (`1ceb7c9`, 16 décembre) : on trouve ses
-collections par un mot du titre (page Nakala, `nakala chercher-collections`), on les
-coche, et un nouveau fonds (cote et titre donnés) les reçoit à plat ; coller des DOI
-reste possible. Vérifié en lecture sur la production : le fonds Armonía Somers, 32
-collections, 438 items et 5 392 fichiers sans erreur, organisable en local, et une mise
-à jour juste après ne trouve aucune différence. Son organisation locale ne part vers
-Nakala que sur action explicite (décision du 16 décembre). Suite 2391.
+**Arrêté sur** — lot « Import vers une collection » (`d538410`, 16 décembre) : un profil
+vise un nouveau fonds (`fonds:`) ou un fonds existant (`fonds_existant:`), et range au
+choix ses items dans une collection du fonds (`collection_cible:`, créée si absente) ;
+une cote déjà prise fait refuser l'import avant d'écrire. L'assistant pose le même
+choix à l'étape fonds, et les pages fonds et collection ont un bouton « Importer ici ».
+Migration `org1_import_cible`. Suite 2422.
 
-Lots précédents : Fichiers mis à jour depuis Nakala (`93d40e4`), Mise à jour depuis
+Lots précédents : Fonds d'un autre déposant (`1ceb7c9`, vérifié en lecture sur la
+production avec le fonds Armonía Somers), Fichiers mis à jour depuis Nakala (`93d40e4`), Mise à jour depuis
 Nakala (`76a4cb2`), Publication réservée (`ca69191`), Droits par donnée (`d4f3663`,
 correction `6ae6abf`), Rapatriement, cibles (`7219d0f`), Synchronisation (`fb5fafc`),
-Dépôt (`50496bc`), Organisation (`fc7df4e`). Suite : l'import vers une collection, les
-titres multilingues ; sur demande, proposer comme miroir la collection qui contient
+Dépôt (`50496bc`), Organisation (`fc7df4e`). Suite : les titres multilingues ; sur demande, proposer comme miroir la collection qui contient
 toutes les autres.
 
 ## Reste
@@ -65,7 +64,9 @@ toutes les autres.
   binaire local différent ne sont que signalés, une relance n'a plus rien à écrire)
 - [x] Sur un item en lecture seule, la transcription d'un scan (description du fichier
   sur Nakala) s'affiche sans s'éditer ; la route la refuse en 403 (test)
-- [ ] L'import (assistant et profils) vise une collection, pas seulement le fonds
+- [x] L'import (assistant et profils) vise une collection, pas seulement le fonds
+  (tests : fonds existant, collection créée sous un parent ou reprise sans
+  modification, cote déjà prise refusée sans rien écrire ; bouton « Importer ici »)
 - [x] Une collection créée par rapatriement reçoit le titre Nakala lu dans
   `titre_nakala` : un push suivant ne le recalcule pas
 - [x] Un rapatriement reçoit une ou plusieurs collections Nakala choisies dans un même
@@ -145,5 +146,11 @@ recherche de titre ou en collant des DOI ; un nouveau fonds se crée depuis le
 formulaire. Recherche Nakala (production, 16 décembre) : `GET /search`,
 `fq=scope=collection`, taille de page `size` (`limit` ignoré), chaque collection avec
 ses `datasIds`.
+
+Import vers une collection (choix de Hugo, 16 décembre) : `fonds:` ou
+`fonds_existant:` au choix, rien d'implicite ; la collection cible est créée si elle
+manque ; une cote d'item déjà prise dans le fonds fait refuser l'import avant d'écrire
+(l'import crée, il ne met pas à jour) ; l'assistant choisit la cible à l'étape fonds et
+les pages fonds et collection ouvrent l'assistant par « Importer ici ».
 
 Dépend de REF-4.

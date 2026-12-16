@@ -331,3 +331,15 @@ Tranchées le 2026-12-15 :
   (Por Favor : titre espagnol, description française). C'est la décision la
   plus lourde (formulaires, recherche, exports) : elle peut faire l'objet
   d'un lot à part.
+
+Tranchée le 2026-12-16 :
+
+- **Import vers une collection** : un profil porte `fonds:` (nouveau fonds,
+  comme avant) ou `fonds_existant:` (cote d'un fonds en base), l'un ou
+  l'autre, rien d'implicite ; `collection_cible:`, facultative, range en plus
+  les items dans une collection du fonds, créée si sa cote n'existe pas
+  (titre requis, parent facultatif), reprise telle quelle sinon. Les items
+  vont toujours dans la miroir. Dans un fonds existant, une cote d'item déjà
+  prise fait refuser l'import avant toute écriture : l'import crée, il ne met
+  pas à jour. L'assistant pose le même choix à l'étape fonds ; les pages fonds
+  et collection ont un bouton « Importer ici ».

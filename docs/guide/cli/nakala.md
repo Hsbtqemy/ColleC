@@ -454,6 +454,11 @@ Boucle `publier` sur tous les items liés d'une collection. Items
 sans `doi_nakala` → `non_lies` (rien fait), erreurs metiers →
 `erreurs` (n'arrête pas le lot).
 
+Publier est réservé au propriétaire de la donnée et à ses administrateurs :
+une donnée qu'un collègue t'a partagée en édition se pousse mais ne se
+publie pas. `publier` la refuse avant d'écrire ; `publier-collection` la met
+de côté (ligne `⊘`, clé JSON `non_publiables`).
+
 ```bash
 archives-tool nakala publier-collection PF-MIROIR --fonds PF \
     --no-dry-run

@@ -9,14 +9,15 @@ statut: interrompu
 collections imbriquées, projection à plat vers Nakala, rapatriement de n'importe quel
 fonds, deux couches. Le schéma (`parent_id`, colonnes retirées) se fait dans REF-4.
 
-**Arrêté sur** — lot « Droits par donnée » (`d4f3663`, 15 décembre) et sa
-correction (`6ae6abf`, 16 décembre) : chaque item rapatrié est modifiable ou en
+**Arrêté sur** — lot « Droits par donnée » (`d4f3663`, 15 décembre), sa
+correction (`6ae6abf`) et la publication réservée (`ca69191`, 16 décembre) : chaque item rapatrié est modifiable ou en
 lecture seule selon la portée `editable` de la clé ; sa couche Nakala est alors figée
 (formulaire, édition en ligne, service) et ni poussée ni publiée. Ranger une donnée
 dépend des droits sur la collection : celles des autres se rangent dans les
 collections de la clé ; une collection d'un autre déposant ne reçoit rien. Vérifié
 de bout en bout sur apitest (collection perso, une donnée à soi et une d'un autre
-compte). Suite 2337. Lots précédents : Rapatriement, cibles (`7219d0f`),
+compte). Publier demande d'être propriétaire ou administrateur de la donnée (un
+partage en édition modifie mais ne publie pas, sonde à deux comptes). Suite 2344. Lots précédents : Rapatriement, cibles (`7219d0f`),
 Synchronisation (`fb5fafc`), Dépôt (`50496bc`), Organisation (`fc7df4e`). Suite : la
 mise à jour d'un fonds tiers (tirer seulement, avec aperçu).
 
@@ -59,6 +60,9 @@ mise à jour d'un fonds tiers (tirer seulement, avec aperçu).
   (`PF-abcdef12`)
 - [x] Le drapeau de droits qui vaut « peut modifier » est vérifié sur apitest ; chaque
   item est modifiable ou en lecture seule selon les droits sur sa donnée
+- [x] Une donnée partagée en édition se modifie mais ne se publie pas : la publication
+  la refuse avant d'écrire, la publication de collection la met de côté (tests ;
+  sonde à deux comptes sur apitest le 16 décembre)
 - [x] La donnée d'un autre déposant se range dans une collection de la clé (dépôt,
   synchronisation) sans être modifiée ; une collection d'un autre déposant ne reçoit
   ni titre, ni rangement, ni retrait (tests ; vérifié sur apitest le 16 décembre)
@@ -96,5 +100,11 @@ donnée publique d'un autre compte entre dans une collection de la clé et en re
 par `POST`/`DELETE /datas/{id}/collections` comme par `/collections/{id}/datas`, sans
 changer (version, `modDate`). Ranger n'est pas modifier (confirmé avec Hugo le 16
 décembre). `GET /collections/{id}` porte les mêmes drapeaux qu'une donnée.
+
+Sonde à deux comptes du 16 décembre (`scripts/explorer_droits_partages_nakala.py`,
+comptes de test unakala1 et tnakala) : partage en lecture → rien ; en édition →
+modifier oui, publier non ; en administration → publier oui ; collection d'un autre
+compte → ranger refusé, permis si partagée en édition. Deux données de test publiées
+restent sur apitest (`nkl.111biasj`, `nkl.bdf64omm`, compte unakala1).
 
 Dépend de REF-4.

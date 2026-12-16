@@ -487,6 +487,26 @@ dépôts publics apitest (2026-06-15) :
 | `isAdmin`/`isDepositor`/`isEditor`/`isOwner` | **droits relatifs à l'appelant**, **cumulatifs** : tous `true` sur une donnée possédée, seul `isEditor` sur une donnée partagée en édition, tous `false` sur la donnée publique d'un autre compte. « Peut modifier » ⇔ `isOwner` ou `isAdmin` ou `isEditor` ⇔ présence dans la portée `editable` (sonde `scripts/explorer_droits_nakala.py`, 2026-12-15). Absents du listing `/collections/{id}/datas` |
 | `lastModerator` / `lastModerationDate` / `lastModerationRequestDate` / `moderationRequester` | workflow de **modération** Nakala (null hors modération) |
 
+**Ce que permet chaque partage** (vérifié live 2026-12-15 et 2026-12-16 avec
+deux comptes apitest, `scripts/explorer_droits_nakala.py`,
+`explorer_rattachement_tiers_nakala.py`, `explorer_droits_partages_nakala.py`) :
+
+| Situation de la clé | Drapeaux | Dans `editable` | Modifier métadonnées et fichiers | Publier | Ranger dans **ses** collections |
+|---|---|---|---|---|---|
+| Propriétaire | les quatre `true` | oui | oui | oui | oui |
+| Partage administration (`ROLE_ADMIN`) | `isAdmin`, `isEditor` | oui | oui | **oui** | oui |
+| Partage édition (`ROLE_EDITOR`) | `isEditor` seul | oui | **oui** | **non** : 403 « You are not allowed to change the data status », par `PUT /datas/{id}` (`status`) comme par `PUT …/status/published` | oui |
+| Partage lecture (`ROLE_READER`) | tous `false` | non | non : 403 « `@IsGranted("edit", data)` » | non | oui |
+| Donnée publique d'un autre compte | tous `false` | non | non | non | oui (201), sans la modifier |
+
+Une **collection** porte les mêmes drapeaux. Ranger une donnée dans une
+collection d'un autre compte → 403 « Access denied for the following
+collections » ; partagée en édition, c'est permis. Règles de ColleC :
+modifier ⇔ `isOwner`/`isAdmin`/`isEditor` ; publier ⇔ `isOwner`/`isAdmin` ;
+ranger ⇔ droit de modifier la collection. **Non observable** : `isDepositor`
+seul (ce rôle ne se partage pas ; ColleC le traite comme « ne peut pas
+modifier »).
+
 **3 projections de donnée distinctes** (même donnée, champs différents selon
 l'endpoint — piège pour qui parse) :
 
@@ -1097,7 +1117,9 @@ de non-régression (`tests/test_nakala_vocabulaires_integration.py`).
   Ranger une donnée n'est pas la modifier : `Collection.nakala_modifiable`
   (drapeaux de `GET /collections/{id}`, portée `POST /users/collections/editable`)
   décide du rattachement ; une donnée en lecture seule se range dans une
-  collection de la clé (2026-12-16).
+  collection de la clé (2026-12-16). Publier : `publier_item` relit la
+  donnée et refuse (`PublicationReservee`) sans `isOwner` ni `isAdmin` — une
+  donnée partagée en édition se modifie mais ne se publie pas.
 - **Erreurs `validationErrors` surfacées** (T3) : `detail_erreur_nakala`
   annexe le détail par champ d'un 422 au message des deux clients.
 

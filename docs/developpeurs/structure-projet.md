@@ -172,7 +172,10 @@ type COAR, DOI, et les clés de `metadonnees` remplies depuis Nakala
 lecture seule, le formulaire la montre figée, l'édition en ligne la refuse
 (403), le service ignore ce qu'un formulaire y change ; seule une mise à jour
 tirée de Nakala l'écrit. Pousser, publier et pousser des fichiers la refusent
-(`LectureSeuleNakala`) ; les lots de collection laissent ces items de côté et
+(`LectureSeuleNakala`). Publier demande plus que modifier : le propriétaire
+ou un administrateur de la donnée ; une donnée partagée en édition se
+modifie mais ne se publie pas (`PublicationReservee`, sonde à deux comptes du
+2026-12-16) ; les lots de collection laissent ces items de côté et
 les listent dans leur aperçu. La page du fonds le signale, et retire pousser
 et publier quand aucun item n'est modifiable. La couche ColleC (état, numéro,
 notes, organisation) reste modifiable.

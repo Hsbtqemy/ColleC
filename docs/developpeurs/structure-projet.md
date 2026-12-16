@@ -329,8 +329,8 @@ Tranchées le 2026-12-15 :
 - **Titres et descriptions multilingues** : toutes les langues sont gardées,
   affichées et **modifiables** dans l'interface, et repoussées sans perte
   (Por Favor : titre espagnol, description française). C'est la décision la
-  plus lourde (formulaires, recherche, exports) : elle peut faire l'objet
-  d'un lot à part.
+  plus lourde (formulaires, recherche, exports) : chantier à part, LANG-1
+  (décidé le 2026-12-16).
 
 Tranchée le 2026-12-16 :
 

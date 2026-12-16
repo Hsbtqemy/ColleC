@@ -310,6 +310,7 @@ Chaque chantier a sa fiche dans `pilotage/` (créées avec REF-1, le
 | **REF-5** | CSS simple à la place de Tailwind, page par page, avec un test qui compte les styles en ligne et refuse qu'il remonte. Pas cosmétique : les pages de lecture servent l'usage « consulter » et seront celles du site | REF-3, en parallèle de la suite |
 | **REF-6** | Points d'injection de l'identité, compatibles proxy | REF-4 ; à placer quand d'autres personnes arrivent |
 | **ORG-1** | Organisation et Nakala : collections imbriquées (services, interface), dépôt dans toutes les collections, synchronisation avec aperçu, rapatriement de n'importe quel fonds, deux couches (`structure-projet.md`) | REF-4 |
+| **LANG-1** | Titres et descriptions multilingues : toutes les langues gardées, affichées, modifiables et repoussées (`structure-projet.md` § 8) ; sorti d'ORG-1 le 2026-12-16 | ORG-1 ; place à décider |
 | **TRA-1** | Texte, index et annotation : note de cadrage, puis implémentation (`texte-index-annotation.md`) | ORG-1 |
 | **SITE-1** | Site d'une collection en HTML simple (`sites-statiques-future.md`, révision du 2026-12-10) | REF-5, TRA-1 |
 

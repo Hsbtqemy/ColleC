@@ -26,7 +26,7 @@ BéDéditeur). Concepts : [`docs/guide/concepts.md`](docs/guide/concepts.md).
 
 **Une refondation est en cours** :
 [`docs/developpeurs/refondation.md`](docs/developpeurs/refondation.md) (cadrage,
-critères de pérennité, séquence des chantiers REF-1 à REF-6, ORG-1, TRA-1, SITE-1). La lire
+critères de pérennité, séquence des chantiers REF-1 à REF-6, ORG-1, LANG-1, TRA-1, SITE-1). La lire
 avant tout chantier structurant ; elle prime sur les notes `*-future.md` plus
 anciennes quand elles se contredisent.
 

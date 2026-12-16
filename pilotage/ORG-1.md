@@ -1,6 +1,6 @@
 ---
 chantier: ORG-1
-statut: interrompu
+statut: livré
 ---
 
 # ORG-1 — organisation et Nakala
@@ -20,8 +20,10 @@ Lots précédents : Fonds d'un autre déposant (`1ceb7c9`, vérifié en lecture 
 production avec le fonds Armonía Somers), Fichiers mis à jour depuis Nakala (`93d40e4`), Mise à jour depuis
 Nakala (`76a4cb2`), Publication réservée (`ca69191`), Droits par donnée (`d4f3663`,
 correction `6ae6abf`), Rapatriement, cibles (`7219d0f`), Synchronisation (`fb5fafc`),
-Dépôt (`50496bc`), Organisation (`fc7df4e`). Suite : les titres multilingues ; sur demande, proposer comme miroir la collection qui contient
-toutes les autres.
+Dépôt (`50496bc`), Organisation (`fc7df4e`). Les titres multilingues sont devenus un
+chantier à part, LANG-1 (16 décembre). Suites possibles, hors fiche : proposer comme
+miroir la collection qui contient toutes les autres ; retirer les commandes `rafraichir`
+devenues inutiles.
 
 ## Reste
 
@@ -80,8 +82,6 @@ toutes les autres.
 - [x] La donnée d'un autre déposant se range dans une collection de la clé (dépôt,
   synchronisation) sans être modifiée ; une collection d'un autre déposant ne reçoit
   ni titre, ni rangement, ni retrait (tests ; vérifié sur apitest le 16 décembre)
-- [ ] Titres et descriptions multilingues : toutes les langues sont lues, affichées,
-  modifiables et repoussées sans perte (test aller-retour sur un titre en deux langues)
 
 ## Contexte
 

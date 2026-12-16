@@ -15,9 +15,11 @@ montre en aperçu avant d'écrire :
   future cote (même préfixe que leurs voisines) ;
 - les données retirées d'une collection : signalées, jamais supprimées.
 
-Ne touche jamais la couche ColleC (état, numéro, notes, rangement local,
-transcription, index, annotations) ni les fichiers (lot à part). Décisions
-du 2026-12-16.
+Les fichiers de chaque item suivent sa case (ajoutés, remplacés en place,
+modifiés, ordre ; retirés et binaires locaux différents signalés) :
+`nakala_mise_a_jour_fichiers`. Ne touche jamais la couche ColleC (état,
+numéro, notes, rangement local, transcription, index, annotations ; folio,
+type de page et notes d'un fichier). Décisions du 2026-12-16.
 """
 
 from __future__ import annotations
@@ -37,6 +39,12 @@ from archives_tool.api.services.items import (
     ItemInvalide,
     formulaire_depuis_item,
     modifier_item,
+)
+from archives_tool.api.services.nakala_mise_a_jour_fichiers import (
+    ChangementFichier,
+    ComparaisonFichiers,
+    appliquer_fichiers,
+    comparer_fichiers,
 )
 from archives_tool.api.services.nakala import (
     _CHAMPS_DOCUMENTAIRES,
@@ -77,6 +85,11 @@ class ItemAMettreAJour:
     lecture_seule: bool
     diffs: list[ChampDiff] = field(default_factory=list)  # champs documentaires
     metas: list[ChampDiff] = field(default_factory=list)  # clés de metadonnees
+    fichiers: ComparaisonFichiers = field(default_factory=ComparaisonFichiers)
+
+    @property
+    def a_faire(self) -> bool:
+        return bool(self.diffs or self.metas or self.fichiers.a_faire)
 
     @property
     def cle(self) -> str:
@@ -110,6 +123,15 @@ class DonneeRetiree:
 
 
 @dataclass
+class FichierSignale:
+    """Fichier retiré de Nakala, ou dont le binaire local diffère de celui
+    de Nakala : montré, rien n'est écrit."""
+
+    cote: str  # de l'item
+    changement: ChangementFichier
+
+
+@dataclass
 class DroitChange:
     item_id: int
     cote: str
@@ -134,6 +156,7 @@ class PlanMiseAJour:
     nb_inchanges: int = 0
     nouvelles: list[NouvelleDonnee] = field(default_factory=list)
     retirees: list[DonneeRetiree] = field(default_factory=list)
+    fichiers_signales: list[FichierSignale] = field(default_factory=list)
     droits: list[DroitChange] = field(default_factory=list)
     collections_tierces: list[CollectionTierceAMettreAJour] = field(
         default_factory=list
@@ -210,7 +233,7 @@ def _diffs_metas(avant: dict, apres: dict) -> list[ChampDiff]:
     ]
 
 
-def _comparer(item: Item, depot: DepotNakala) -> ItemAMettreAJour:
+def _comparer(item: Item, depot: DepotNakala, brut: dict) -> ItemAMettreAJour:
     base = formulaire_depuis_item(item)
     cible = _depot_vers_formulaire(
         depot, fonds_id=item.fonds_id, cote=item.cote, base=base
@@ -226,6 +249,7 @@ def _comparer(item: Item, depot: DepotNakala) -> ItemAMettreAJour:
             if (getattr(base, c) or None) != (getattr(cible, c) or None)
         ],
         metas=_diffs_metas(base.metadonnees or {}, cible.metadonnees or {}),
+        fichiers=comparer_fichiers(item, brut.get("files") or []),
     )
 
 
@@ -336,8 +360,11 @@ def _lire_collection(
             continue
         vus.add(doi)
         plan._depots[doi] = (depot, brut)
-        comparaison = _comparer(item, depot)
-        if comparaison.diffs or comparaison.metas:
+        comparaison = _comparer(item, depot, brut)
+        plan.fichiers_signales += [
+            FichierSignale(item.cote, c) for c in comparaison.fichiers.signales
+        ]
+        if comparaison.a_faire:
             plan.items.append(comparaison)
         else:
             plan.nb_inchanges += 1
@@ -426,7 +453,7 @@ def appliquer_mise_a_jour(
         else set(ecrire)
     )
     a_creer = {n.cle for n in plan.nouvelles} if creer is None else set(creer)
-    _ecrire_items(db, plan, retenus, rapport, modifie_par)
+    _ecrire_items(db, client, plan, retenus, rapport, modifie_par)
     _poser_droits(db, plan, rapport)
     _ecrire_collections(db, plan, rapport)
     _creer_nouvelles(db, client, fonds, plan, a_creer, rapport, modifie_par)
@@ -446,6 +473,7 @@ def appliquer_mise_a_jour(
 
 def _ecrire_items(
     db: Session,
+    client: ClientLectureNakala,
     plan: PlanMiseAJour,
     retenus: set[str],
     rapport: RapportMiseAJour,
@@ -463,9 +491,20 @@ def _ecrire_items(
             base=formulaire_depuis_item(item),
         )
         try:
-            modifier_item(
-                db, item.id, cible, modifie_par=modifie_par, depuis_nakala=True
-            )
+            if a_jour.diffs or a_jour.metas:
+                modifier_item(
+                    db, item.id, cible, modifie_par=modifie_par, depuis_nakala=True
+                )
+            if a_jour.fichiers.a_faire:
+                appliquer_fichiers(
+                    db,
+                    item,
+                    brut.get("files") or [],
+                    base_url=client.base_url,
+                    doi=(brut.get("identifier") or a_jour.doi).strip(),
+                    ajoute_par=modifie_par,
+                )
+                db.commit()
         except ItemInvalide as exc:
             db.rollback()
             detail = getattr(exc, "erreurs", None) or str(exc)

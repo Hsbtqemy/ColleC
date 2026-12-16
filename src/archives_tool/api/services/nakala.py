@@ -326,44 +326,50 @@ def materialiser_fichiers_nakala(
 
     cree = 0
     for f in fichiers:
-        sha1 = (f.get("sha1") or "").strip()
-        if not sha1:
+        if not (f.get("sha1") or "").strip():
             continue  # sans sha1 : URL non constructible (CHECK), on saute
-        nom = f.get("name") or sha1
-        source = construire_source_fichier_nakala(
-            base_url, doi, sha1, nom_fichier=str(nom)
-        )
-        taille = f.get("size")
-        try:
-            taille_octets = int(taille) if taille not in (None, "") else None
-        except (TypeError, ValueError):
-            taille_octets = None
-        meta_fichier = {
-            cle: f[cle]
-            for cle in ("sha1", "mime_type", "puid", "embargoed")
-            if f.get(cle) not in (None, "", [])
-        }
         # `ordre` = rang parmi les fichiers réellement créés (contigu,
         # même si des fichiers sans sha1 ont été sautés) — évite un faux
         # « saut d'ordre » dans le panneau fichiers.
         cree += 1
-        db.add(
-            Fichier(
-                item_id=item.id,
-                nom_fichier=str(nom),
-                ordre=cree,
-                iiif_url_nakala=source,
-                sha1_nakala=sha1,
-                taille_octets=taille_octets,
-                format=(f.get("extension") or None),
-                # S7 — transcription/description publique du scan (round-trip
-                # Nakala). `None` si le fichier distant n'en porte pas.
-                description_externe=(f.get("description") or None),
-                metadonnees=meta_fichier or None,
-                ajoute_par=ajoute_par,
-            )
-        )
+        fichier = Fichier(item_id=item.id, ordre=cree, ajoute_par=ajoute_par)
+        appliquer_fichier_distant(fichier, f, base_url=base_url, doi=doi)
+        db.add(fichier)
     return cree
+
+
+def appliquer_fichier_distant(
+    fichier: Fichier, f: dict, *, base_url: str, doi: str
+) -> None:
+    """Pose sur `fichier` ce que Nakala dit d'une entrée `files[i]` : nom,
+    sha1, source (IIIF ou data), taille, format, description, et
+    `metadonnees` (sha1, mime_type, puid, embargoed). Sert à la création
+    (rapatriement) comme au remplacement en place (mise à jour depuis
+    Nakala) ; ne touche pas à ce que ColleC y attache (ordre, folio, type
+    de page, notes, annotations). `f["sha1"]` doit être non vide."""
+    sha1 = f["sha1"].strip()
+    nom = f.get("name") or sha1
+    taille = f.get("size")
+    try:
+        taille_octets = int(taille) if taille not in (None, "") else None
+    except (TypeError, ValueError):
+        taille_octets = None
+    meta_fichier = {
+        cle: f[cle]
+        for cle in ("sha1", "mime_type", "puid", "embargoed")
+        if f.get(cle) not in (None, "", [])
+    }
+    fichier.nom_fichier = str(nom)
+    fichier.iiif_url_nakala = construire_source_fichier_nakala(
+        base_url, doi, sha1, nom_fichier=str(nom)
+    )
+    fichier.sha1_nakala = sha1
+    fichier.taille_octets = taille_octets
+    fichier.format = f.get("extension") or None
+    # S7 — transcription/description publique du scan (round-trip Nakala).
+    # `None` si le fichier distant n'en porte pas.
+    fichier.description_externe = f.get("description") or None
+    fichier.metadonnees = meta_fichier or None
 
 
 @dataclass

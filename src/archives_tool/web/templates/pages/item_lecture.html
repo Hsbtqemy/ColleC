@@ -105,8 +105,14 @@
         {%- if f_courant.description_externe %} <span class="transcription-pastille">●</span>{% endif %}
       </summary>
       <div class="transcription-corps">
-        {% if est_lecture_seule() %}
+        {% if est_lecture_seule() or item.nakala_en_lecture_seule %}
+          {# ORG-1 : sur un item en lecture seule sur Nakala, la transcription
+             est la description du fichier sur Nakala (couche Nakala) : elle ne
+             change que par une mise à jour tirée de Nakala. #}
           <div class="transcription-texte">{{ f_courant.description_externe or '— aucune transcription —' }}</div>
+          {% if item.nakala_en_lecture_seule and not est_lecture_seule() %}
+          <p class="text-xs text-gray-500" id="transcription-lecture-seule-nakala">Lecture seule sur Nakala : elle suit la description du fichier sur Nakala.</p>
+          {% endif %}
         {% else %}
         <form method="post"
               action="/item/{{ item.cote }}/fichiers/{{ f_courant.id }}/transcription?fonds={{ fonds.cote }}">

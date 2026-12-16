@@ -23,7 +23,7 @@
 <p class="text-sm text-gray-500 mb-4">
   {% if collection %}Collection <strong>{{ collection.cote }}</strong> (et ses sous-collections liées){% else %}Fonds <strong>{{ fonds.cote }}</strong> — {{ fonds.titre }}{% endif %}.
   Tire de Nakala ce qui y a changé ; rien n'est envoyé vers Nakala.
-  L'état, le numéro, les notes, le rangement local et les fichiers ne sont pas touchés.
+  L'état, le numéro, les notes et le rangement local ne sont pas touchés.
   <span class="text-gray-400">Rien n'est écrit tant que vous n'avez pas confirmé.</span>
 </p>
 
@@ -67,7 +67,8 @@
   <fieldset class="cadre mb-4" id="mise-a-jour-items">
     <legend class="text-sm font-medium">Items modifiés sur Nakala</legend>
     <p class="text-xs text-gray-500 mb-2">
-      Cochés : leur couche Nakala sera réécrite depuis Nakala. Les items en lecture seule
+      Cochés : leur couche Nakala (métadonnées et fichiers) sera réécrite depuis Nakala ;
+      un fichier remplacé garde son folio, ses notes et ses annotations. Les items en lecture seule
       sont cochés (Nakala fait foi) ; les items modifiables ne le sont pas : votre version
       locale peut être plus récente, à pousser plutôt.
     </p>
@@ -85,6 +86,12 @@
             <span class="valeur-avant">{{ d.avant or '∅' }}</span> →
             <span class="valeur-apres">{{ d.apres or '∅' }}</span></li>
           {% endfor %}
+          {% for c in i.fichiers.a_ecrire %}
+          <li>fichier {{ c.genre }} : <code>{{ c.nom }}</code>
+            {%- if c.ancien_nom %} (était <code>{{ c.ancien_nom }}</code>){% endif %}
+            {%- if c.champs %} — {{ c.champs | join(', ') }}{% endif %}</li>
+          {% endfor %}
+          {% if i.fichiers.ordre_change %}<li>ordre des fichiers</li>{% endif %}
         </ul>
       </li>
       {% endfor %}
@@ -131,6 +138,20 @@
         <span class="valeur-apres">{{ d.apres }}</span>{% if not loop.last %} ; {% endif %}{% endfor %}
       </li>
       {% endfor %}
+    </ul>
+  </details>
+  {% endif %}
+
+  {% if plan.fichiers_signales %}
+  <details class="details-liste mb-4" id="mise-a-jour-fichiers-signales" open>
+    <summary data-ton="avert">{{ plan.fichiers_signales|length }} fichier(s) laissé(s) tel(s) quel(s)</summary>
+    <p class="text-xs text-gray-500">
+      Retiré de Nakala : gardé (son lien Nakala marche encore), à supprimer à la main si besoin.
+      Contenu différent : le binaire local n'est pas remplacé ; le prochain push
+      refusera tant que ce n'est pas tranché.
+    </p>
+    <ul data-ton="avert">
+      {% for s in plan.fichiers_signales[:500] %}<li><code>{{ s.cote }}</code> : <code>{{ s.changement.nom }}</code> — {% if s.changement.genre == 'retiré' %}retiré de Nakala{% else %}contenu différent sur Nakala (binaire local){% endif %}</li>{% endfor %}
     </ul>
   </details>
   {% endif %}

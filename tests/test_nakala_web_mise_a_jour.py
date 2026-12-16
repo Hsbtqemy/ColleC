@@ -151,3 +151,43 @@ def test_en_lecture_seule_pas_de_bouton_d_envoi(
     assert "Mise à jour désactivée (mode lecture seule)" in r.text
     r = client.post("/nakala/mise-a-jour", data={"fonds": "SOM"})
     assert r.status_code == 423
+
+
+def test_l_apercu_montre_les_fichiers(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """AS-aaa1 a p1 (s1) et p2 (s2) ; sur Nakala, p1 est remplacé, p2
+    retiré, p3 ajouté."""
+    from archives_tool.models import Fichier
+    from test_nakala_mise_a_jour import _Nakala, _donnee
+
+    client = _client(tmp_path, monkeypatch)
+    engine = creer_engine(tmp_path / "test.db")
+    with creer_session_factory(engine)() as session:
+        item = session.scalar(select(Item).where(Item.cote == "AS-aaa1"))
+        for rang, (nom, sha1) in enumerate((("p1.jpg", "s1"), ("p2.jpg", "s2")), 1):
+            session.add(
+                Fichier(
+                    item_id=item.id,
+                    nom_fichier=nom,
+                    ordre=rang,
+                    sha1_nakala=sha1,
+                    iiif_url_nakala=f"https://apitest.nakala.fr/iiif/x/{sha1}/info.json",
+                )
+            )
+        session.commit()
+    engine.dispose()
+    brut = _donnee("aaa1", "Carta 1", ("amor", "exilio"))
+    brut["files"] = [
+        {"name": "p1.jpg", "sha1": "s1b"},
+        {"name": "p3.jpg", "sha1": "s3"},
+    ]
+    nakala = _Nakala([brut], editables=[])
+    monkeypatch.setattr(nakala_web, "ClientLectureNakala", lambda *a, **k: nakala)
+
+    r = client.get("/nakala/mise-a-jour", params={"fonds": "SOM"})
+    assert r.status_code == 200
+    assert "fichier remplacé : <code>p1.jpg</code>" in r.text
+    assert "fichier ajouté : <code>p3.jpg</code>" in r.text
+    assert 'id="mise-a-jour-fichiers-signales"' in r.text
+    assert "<code>p2.jpg</code> — retiré de Nakala" in r.text

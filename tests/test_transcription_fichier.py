@@ -230,3 +230,28 @@ def test_liseuse_pas_de_panneau_si_aucune_transcription(base: Path) -> None:
     r = TestClient(app).get("/lire/AS/AS-001")
     assert r.status_code == 200
     assert "data-transcription-lecture" not in r.text
+
+
+def test_item_en_lecture_seule_sur_nakala_transcription_figee(base: Path) -> None:
+    """ORG-1 : sur un item en lecture seule sur Nakala, la transcription est
+    la description du fichier sur Nakala : affichée, pas éditable, et le
+    POST est refusé (403) sans rien écrire."""
+    fid = _fid(base, "AS-001", "p1.jpg")
+    _set_description(base, fid, "Description Nakala")
+    eng = creer_engine(base)
+    with creer_session_factory(eng)() as s:
+        s.scalar(select(Item).where(Item.cote == "AS-001")).nakala_modifiable = False
+        s.commit()
+    eng.dispose()
+    client = TestClient(app)
+    r = client.get("/item/AS-001/visionneuse?fonds=AS&fichier_courant=1")
+    assert "Description Nakala" in r.text
+    assert 'name="texte"' not in r.text
+    assert 'id="transcription-lecture-seule-nakala"' in r.text
+    r = client.post(
+        f"/item/AS-001/fichiers/{fid}/transcription?fonds=AS",
+        data={"texte": "locale", "fichier_courant": "1"},
+        follow_redirects=False,
+    )
+    assert r.status_code == 403
+    assert _description(base, fid) == "Description Nakala"

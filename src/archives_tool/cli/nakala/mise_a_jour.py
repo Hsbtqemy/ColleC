@@ -9,6 +9,10 @@ from pathlib import Path
 
 import typer
 
+from archives_tool.api.services.nakala_mise_a_jour_fichiers import (
+    RETIRE,
+    ChangementFichier,
+)
 from archives_tool.api.services.nakala_mise_a_jour import (
     MiseAJourImpossible,
     PlanMiseAJour,
@@ -64,8 +68,9 @@ def cmd_nakala_mettre_a_jour(
     config_path: Path = _CONFIG_OPTION_NAKALA,
     db_path: Path = _DB_PATH_OPTION,
 ) -> None:
-    """Tirer de Nakala ce qui y a changé : métadonnées des items, données
-    apparues, droits de la clé, titres des collections d'un autre déposant.
+    """Tirer de Nakala ce qui y a changé : métadonnées et fichiers des items,
+    données apparues, droits de la clé, titres des collections d'un autre
+    déposant.
     Rien n'est envoyé vers Nakala ; la couche ColleC n'est pas touchée."""
     config = _charger_config_ou_sortie(config_path)
     with (
@@ -144,6 +149,15 @@ def _diffs(diffs) -> list[dict]:
     return [{"champ": d.champ, "avant": d.avant, "apres": d.apres} for d in diffs]
 
 
+def _fichier(c: ChangementFichier) -> dict:
+    return {
+        "genre": c.genre,
+        "nom": c.nom,
+        "champs": c.champs,
+        "ancien_nom": c.ancien_nom,
+    }
+
+
 def _payload_json(rapport: RapportMiseAJour) -> dict:
     plan = rapport.plan
     return {
@@ -158,6 +172,8 @@ def _payload_json(rapport: RapportMiseAJour) -> dict:
                 "lecture_seule": i.lecture_seule,
                 "coche_par_defaut": i.coche_par_defaut,
                 "champs": _diffs(i.diffs + i.metas),
+                "fichiers": [_fichier(c) for c in i.fichiers.a_ecrire],
+                "ordre_fichiers": i.fichiers.ordre_change,
             }
             for i in plan.items
         ],
@@ -170,6 +186,9 @@ def _payload_json(rapport: RapportMiseAJour) -> dict:
                 "collection_cote": n.collection_cote,
             }
             for n in plan.nouvelles
+        ],
+        "fichiers_signales": [
+            {"cote": s.cote, **_fichier(s.changement)} for s in plan.fichiers_signales
         ],
         "retirees": [
             {"cote": r.cote, "doi": r.doi, "collection_cote": r.collection_cote}
@@ -200,8 +219,13 @@ def _afficher(rapport: RapportMiseAJour, retenus: set[str], a_creer: set[str]) -
     for i in plan.items:
         marque = "~" if i.cle in retenus else "·"
         etat = "lecture seule" if i.lecture_seule else "modifiable"
-        champs = ", ".join(d.champ for d in i.diffs + i.metas)
-        typer.echo(f"  {marque} {i.cote} ({etat}) : {champs} [--ecrire {i.cle}]")
+        champs = [d.champ for d in i.diffs + i.metas]
+        champs += [f"fichier {c.genre} {c.nom}" for c in i.fichiers.a_ecrire]
+        if i.fichiers.ordre_change:
+            champs.append("ordre des fichiers")
+        typer.echo(
+            f"  {marque} {i.cote} ({etat}) : {', '.join(champs)} [--ecrire {i.cle}]"
+        )
     if plan.nb_inchanges:
         typer.echo(f"  {plan.nb_inchanges} item(s) inchangé(s)")
     for n in plan.nouvelles:
@@ -216,6 +240,13 @@ def _afficher(rapport: RapportMiseAJour, retenus: set[str], a_creer: set[str]) -
     for c in plan.collections_tierces:
         champs = ", ".join(d.champ for d in c.diffs)
         typer.echo(f"  ~ collection {c.cote} : {champs}")
+    for s in plan.fichiers_signales:
+        quoi = (
+            "retiré de Nakala, gardé"
+            if s.changement.genre == RETIRE
+            else "contenu différent sur Nakala, binaire local gardé"
+        )
+        typer.echo(f"  ! {s.cote} : fichier {s.changement.nom} {quoi}")
     for r in plan.retirees:
         typer.echo(
             f"  ! {r.cote} ({r.doi}) n'est plus dans {r.collection_cote} sur "

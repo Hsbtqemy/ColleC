@@ -292,8 +292,9 @@ def item_fichier_transcription(
     même page que « Annoter ») ; la liseuse l'affiche en lecture seule.
     Vérifie l'appartenance fichier→item→fonds (anti-confused-deputy) avant
     d'écrire. Texte vide → `None` (pas de transcription). Bloqué 423 en
-    lecture seule par le middleware (et le formulaire est masqué côté
-    template). PRG : redirige vers le viewer au même scan courant.
+    lecture seule par le middleware, 403 sur un item en lecture seule sur
+    Nakala (ORG-1 : couche Nakala) ; le formulaire est masqué côté
+    template dans les deux cas. PRG : redirige vers le viewer au même scan courant.
 
     Pas d'auteur enregistré : `Fichier` n'a pas de `modifie_par` (≠ Item/
     Collection/Fonds). Le bump `version` suit le pattern du module Nakala
@@ -310,6 +311,15 @@ def item_fichier_transcription(
         raise HTTPException(
             status_code=404,
             detail="Fichier introuvable dans cet item.",
+        )
+    if item.nakala_en_lecture_seule:
+        # ORG-1 : la transcription est la description du fichier sur Nakala
+        # (couche Nakala) ; sans droit sur la donnée, elle ne change que par
+        # une mise à jour tirée de Nakala.
+        raise HTTPException(
+            status_code=403,
+            detail="Lecture seule sur Nakala : la transcription suit la "
+            "description du fichier sur Nakala.",
         )
     nouvelle = normaliser_transcription(texte)
     if nouvelle != fichier.description_externe:

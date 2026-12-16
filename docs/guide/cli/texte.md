@@ -4,12 +4,15 @@
 (`page_fichier`, TRA-1) depuis deux sources, dans cet ordre :
 
 1. **La couche texte d'un PDF** déjà océrisé, lue par pypdfium2. Si l'item
-   porte aussi les images des mêmes pages, PDF et images **s'apparient**
-   (page *n* = image *n*) et le texte va sur l'image, avec sa provenance.
-   L'appariement n'a lieu que si le PDF a autant de pages que l'item
-   d'images et, quand les noms des images finissent par un numéro, si ces
-   numéros suivent les pages. Sinon le texte va sur les pages du PDF, et
-   c'est signalé.
+   porte aussi les images des mêmes pages, PDF et images **s'apparient** et
+   le texte va sur l'image, avec sa provenance. Quand les noms des images
+   finissent par un numéro (`…_06.jpg`), c'est ce numéro qui désigne la
+   page, quel que soit le rang de l'image dans l'item ; s'il manque des
+   images, les pages sans image gardent leur texte sur le PDF. Sans numéro,
+   l'image *n* reçoit la page *n*, à nombre égal seulement. Un cas que les
+   numéros ne tranchent pas (doublon, plus d'images que de pages, numéro
+   au-delà du PDF) n'est pas apparié : le texte va sur les pages du PDF, et
+   c'est signalé. Ce qui est à vérifier s'affiche sous l'appariement.
 2. **La description Nakala d'une image**, qui sert souvent de transcription
    chez les déposants (jamais celle d'un PDF).
 

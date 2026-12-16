@@ -22,8 +22,10 @@ Lot 1 (Texte) livré le 16 décembre : `page_fichier` et `page_fts`, rôle des f
 couche texte des PDF par pypdfium2 (pdfplumber écarté après essai), binaire Nakala en
 fichier temporaire (le cache attend le lot 3), appariement PDF ↔ images, recherche dans
 le texte, saisie et verrou ; `archives-tool texte extraire` et la page « Texte des
-pages » d'un item. Passe de QA : `pilotage/qa/tra-1-texte.md`. Pas encore éprouvé sur
-tout Por Favor (téléchargement des PDF depuis Nakala production, à faire avec accord).
+pages » d'un item. Passe de QA : `pilotage/qa/tra-1-texte.md`. Simulé sur tout Por
+Favor le 16 décembre (lecture seule, sans clé) : 6415 pages de texte ; l'appariement,
+révisé pour suivre le numéro du nom des images plutôt que leur rang, apparie les 173
+numéros (52 avant). L'ordre des pages dans la liseuse part en chantier à part (ORD-1).
 Prochain lot : Index de personnes.
 
 ## Reste
@@ -46,16 +48,17 @@ Prochain lot : Index de personnes.
 - [x] La couche texte d'un PDF remplit le texte de ses pages, local ou téléchargé de
   Nakala dans un fichier temporaire effacé après lecture ; césures recollées, texte en
   NFC (test sur un PDF de plusieurs pages)
-- [x] Un PDF et les images des mêmes pages s'apparient seulement si nombres et noms
-  concordent, avec un aperçu ; le texte va sur l'image, avec sa provenance (test, y
-  compris un refus quand les nombres diffèrent)
+- [x] Un PDF et les images des mêmes pages s'apparient par le numéro du nom des images
+  (pas leur rang dans l'item), avec un aperçu ; le texte va sur l'image, avec sa
+  provenance ; une page sans image garde son texte sur le PDF (tests, y compris les
+  refus : doublon, plus d'images que de pages, numéro au-delà du PDF)
 - [x] Le texte d'une image entre dans la recherche ; un résultat donne un extrait et
   ouvre la bonne image (test)
 - [x] Le texte d'une page de PDF sans image entre dans la recherche ; un résultat ouvre
   la bonne page (test)
 - [x] Le texte reconnu pré-remplit sans jamais écraser une saisie humaine ; une page
   verrouillée est écartée des passes (test)
-- [ ] La simulation `texte extraire` sur tout Por Favor (base d'exploration) dit combien
+- [x] La simulation `texte extraire` sur tout Por Favor (base d'exploration) dit combien
   de numéros s'apparient et pourquoi les autres non ; le résultat est noté dans la note
   de cadrage (§ 12)
 

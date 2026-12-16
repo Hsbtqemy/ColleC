@@ -17,7 +17,7 @@
 | Pseudonymes | Une **variante** de la personne par défaut ; un pseudonyme collectif, ou qui a sa propre carrière, devient une **personne à part, liée** à chacune des vraies |
 | Annotorious | **Passage à la version 3**, ouvert par une page de test sous la CSP de ColleC ; si elle échoue, on garde la 2.7 |
 | Ordre des lots | Texte, puis index de personnes, puis Annotorious 3 et zones, puis commentaires sur un passage, puis mode transcription et moteurs (revu après l'exploration de Por Favor, § 10) |
-| Pages en double | Un PDF et des images des mêmes pages s'apparient (page *n* = image *n*) ; texte, zones et index vont sur l'image (§ 3) |
+| Pages en double | Un PDF et des images des mêmes pages s'apparient (par le numéro du nom des images, sinon dans l'ordre) ; texte, zones et index vont sur l'image (§ 3) |
 | Rôle d'un fichier | `Fichier.role` : `page`, `document` ou `annexe` (§ 3) |
 | Index importé | Depuis un index tabulaire et depuis un ours, avec aperçu, lot annulable, sans doublon à la relance (§ 6) |
 | Moteurs | **EasyOCR** au départ (éprouvé dans BéDéditeur), **Tesseract** à évaluer |
@@ -86,11 +86,20 @@ Un item peut porter **les mêmes pages deux fois** : Por Favor dépose chaque
 numéro en un PDF complet et en une image par page (§ 12). Le texte se lit dans
 le PDF, mais on regarde, annote et indexe les images (servies en IIIF, nettes).
 
-- **Appariement** : la page *n* du PDF correspond à l'image *n* de l'item.
-  Il est proposé seulement si le nombre de pages du PDF égale le nombre
-  d'images ; si les noms portent un numéro de page (`…_num-2.pdf`,
-  `…_num-2_06.jpg`), il doit concorder. Sinon, rien n'est apparié et c'est
-  signalé. L'appariement se montre en aperçu avant d'écrire (principe 3).
+- **Appariement** : quand tous les noms d'images finissent par un numéro
+  (`…_num-2_06.jpg`), distincts, c'est lui qui compte, pas l'ordre des
+  fichiers dans l'item (Por Favor range souvent la couverture en dernier,
+  § 12). À nombre égal, la *k*-ième image dans l'ordre des numéros va à la
+  page *k* du PDF ; avec moins d'images que de pages, l'image numérotée *k*
+  va à la page *k* et les pages sans image gardent leur texte sur le PDF.
+  Sans numéro, page *n* = image *n*, à nombre égal seulement. Refusé (et
+  signalé) : deux images au même numéro, plus d'images que de pages, ou des
+  numéros qui dépassent les pages du PDF quand il manque des images. Ce qui
+  est à vérifier (rangement différent, numéros à trous, pages sans image, nom
+  différent de celui du PDF) se signale sans bloquer. L'appariement se montre
+  en aperçu avant d'écrire (principe 3). Règle révisée le 2026-12-16 après la
+  simulation sur tout Por Favor (§ 12) : la première, qui exigeait les
+  numéros 1 à n dans l'ordre des fichiers, n'appariait que 52 numéros sur 173.
 - **Où va le texte** : sur la page de l'**image** (`page_fichier` de l'image,
   numéro 1), source `pdf`, avec la provenance (fichier PDF et page) dans
   `texte_moteur`. Les zones, les emplacements et les commentaires vont aussi
@@ -398,6 +407,53 @@ Rapatrié sans clé, en lecture seule, dans une base d'exploration à part
   Marsé », « Colaboradores : Cesc »… 27 entrées « rôle : nom » ; `Format`
   donne « 300 x 235 mm, 36 p. ».
 - **Dimensions** des images : absentes de la base (`largeur_px` vide).
-- À vérifier sur l'ensemble avant de s'y fier : que tous les PDF ont autant de
-  pages que d'images (un seul numéro vérifié), et que tous les tableurs ont les
+- À vérifier sur l'ensemble avant de s'y fier : que tous les tableurs ont les
   mêmes colonnes.
+
+### Simulation du texte sur tout le fonds (2026-12-16)
+
+`archives-tool texte extraire --fonds PF` en simulation, sur la base
+d'exploration, avec une config sans clé : les 173 PDF téléchargés de Nakala
+production en fichier temporaire (environ 4 Go, 11 minutes), aucune erreur,
+rien d'écrit.
+
+- **Texte** : 6954 pages de PDF, dont **6415 avec du texte** et 539 sans
+  (couvertures et pages de dessin, de 1 à 7 par numéro). 5 items n'ont pas de
+  PDF.
+- **Rangement** : dans 162 numéros, les images portent les numéros 1 à n et le
+  PDF a autant de pages ; mais dans **110** d'entre eux, l'ordre des fichiers
+  sur Nakala n'est pas celui des numéros (dans 102, la couverture `_001` est le
+  dernier fichier). La liseuse les montre donc dans le désordre : chantier
+  ORD-1.
+- **Images manquantes** : 9 numéros ont 1 à 4 images de moins que de pages de
+  PDF, et les numéros des noms disent lesquelles (p. ex. 13 et 14 sur 36).
+- **Numéros décalés** : 2 numéros ont autant d'images que de pages, mais des
+  numéros qui sautent (n° 82 : 1 à 36 sans 25 ni 26, pour 34 pages) ou ne
+  commencent pas à 1 (n° 210 : 3 à 50, pour 48 pages).
+- **Appariement** : la première règle (numéros 1 à n dans l'ordre des
+  fichiers, à nombre égal) n'appariait que 52 numéros. Révisée (§ 3 :
+  le numéro du nom compte, pas le rang), elle les apparie **tous les 173**,
+  avec à vérifier : 110 rangements différents, 9 pages sans image (texte
+  gardé sur le PDF), 2 numérotations à trous.
+- **Vérifié par l'image** (24 numéros : les 11 à images manquantes ou à
+  numéros décalés, 10 tirés parmi les 110 mélangés, 3 rangés) : chaque
+  vignette IIIF comparée à toutes les pages du PDF rendues en petit. Sur 922
+  images appariées, 921 ressemblent le plus à la page que la règle leur donne
+  (score de 0,82 à 0,99) ; la dernière est une égalité entre deux pages de
+  mise en page voisine (0,939 contre 0,940). Les pages laissées sans image ne
+  ressemblent à aucune (0,3 à 0,7, deux pages presque vides à part) : il en
+  manque bien une. Les n° 82 et 210 sont justes dans l'ordre des numéros (le
+  PDF du n° 82 n'a pas non plus les pages 25 et 26 ; celui du n° 210 commence à
+  l'image `_003`).
+- **Les PDF sont des scans** : chaque page est une seule image, avec une
+  couche de texte invisible (un OCR fait au dépôt). Une OCR à nous partirait
+  donc de la même image.
+- **Qualité du texte** (940 pages des mêmes numéros) : 136 pages presque vides
+  (moins de 20 caractères : couvertures, dessins), 174 courtes, 630 pleines.
+  Sur les pages d'**articles**, texte bon : 96 % de lettres, environ un tiers
+  de mots courants de l'espagnol, 6 césures restées en tout, aucun caractère
+  de remplacement. Deux défauts : des **mots espacés** dans une partie des
+  articles (« La palab ra », « m atadores »), que la recherche ne trouvera
+  pas ; et le **lettrage à la main** (bulles, titres dessinés, environ une
+  page pleine sur seize) rendu en bruit, inutilisable. C'est là qu'une autre
+  reconnaissance, ou la saisie, servira (lots 3 et 5).

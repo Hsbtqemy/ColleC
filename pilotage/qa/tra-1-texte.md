@@ -28,6 +28,11 @@ télécharge son PDF (environ 22 Mo) dans un fichier temporaire.
   verdict, début du texte) ; rien n'est écrit tant qu'on ne clique pas « Écrire »
 - [ ] « Écrire N page(s) » montre un bilan vert ; recharger l'aperçu donne des pages
   « inchangées » et aucune à écrire
+- [ ] Sur le numéro 116 (1976), l'aperçu apparie le PDF aux 36 images et dit « À
+  vérifier : images appariées par le numéro de leur nom, rangées autrement dans
+  l'item » ; la page 1 du PDF va sur `…_num-116_001.jpg`, la dernière de l'item
+- [ ] Sur le numéro 106 (1976), l'aperçu apparie le PDF à 34 images et dit que 2 pages
+  du PDF sont sans image (p. 13, 14) ; leurs lignes du tableau visent le PDF
 - [ ] Cocher « Remplacer aussi le texte machine non retouché » puis « Recalculer
   l'aperçu » garde la case cochée et ne propose rien de plus sur un item déjà extrait
 

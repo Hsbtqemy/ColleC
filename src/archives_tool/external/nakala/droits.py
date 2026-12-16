@@ -21,9 +21,21 @@ from archives_tool.external.nakala.client import (
 #: Drapeaux qui donnent le droit de modifier (`isDepositor` seul ne suffit
 #: pas : le déposant n'est pas forcément resté propriétaire).
 DRAPEAUX_MODIFIER = ("isOwner", "isAdmin", "isEditor")
+#: Publier une donnée est réservé au propriétaire et aux administrateurs.
+DRAPEAUX_PUBLIER: tuple[str, ...] = ("isOwner", "isAdmin")
 
 TAILLE_PAGE = 100
 PAGES_MAX = 1000  # borne anti-boucle : 100 000 données
+
+
+def publiable_depuis_donnee(brut: dict[str, Any]) -> bool | None:
+    """Droit de publier : propriétaire ou administrateur. Un éditeur modifie
+    métadonnées et fichiers mais ne publie pas (403 « You are not allowed to
+    change the data status », sonde `explorer_droits_partages_nakala.py`,
+    2026-12-16). None si la projection ne porte pas les drapeaux."""
+    if not any(cle in brut for cle in DRAPEAUX_PUBLIER):
+        return None
+    return any(bool(brut.get(cle)) for cle in DRAPEAUX_PUBLIER)
 
 
 def modifiable_depuis_donnee(brut: dict[str, Any]) -> bool | None:

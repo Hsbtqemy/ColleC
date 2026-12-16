@@ -669,6 +669,7 @@ def cmd_nakala_publier_collection(
                     ],
                     "non_lies": list(rapport.non_lies),
                     "lecture_seule": list(rapport.lecture_seule),
+                    "non_publiables": list(rapport.non_publiables),
                     "erreurs": [
                         {"cote": c, "detail": detail} for c, detail in rapport.erreurs
                     ],
@@ -686,6 +687,12 @@ def cmd_nakala_publier_collection(
         f"{len(rapport.non_lies)} non lié(s), {len(rapport.erreurs)} erreur(s)."
     )
     afficher_lecture_seule(rapport.lecture_seule, "laissé(s) de côté")
+    if rapport.non_publiables:
+        typer.echo(
+            f"  ⊘ {len(rapport.non_publiables)} item(s) partagé(s) en édition, "
+            "publication réservée au propriétaire : "
+            + ", ".join(rapport.non_publiables[:10])
+        )
     for c, detail in rapport.erreurs:
         typer.echo(f"  ✗ {c} : {detail}", err=True)
     if not no_dry_run and rapport.publies:

@@ -36,6 +36,7 @@ from archives_tool.api.services.arbre_collections import (
 )
 from archives_tool.api.services.nakala import mettre_en_cache_depot
 from archives_tool.api.services.vocabulaires import type_coar_pour_nakala
+from archives_tool.external.nakala.droits import publiable_depuis_donnee
 from archives_tool.external.nakala.client import ClientLectureNakala, ErreurNakala
 from archives_tool.external.nakala.depot_mapper import (
     MULTILINGUE_SLUGS,
@@ -99,6 +100,12 @@ def refuser_si_lecture_seule(item: Item) -> None:
             f"Item {item.cote!r} : la clé Nakala n'a pas le droit de modifier "
             f"la donnée {item.doi_nakala} ; sa couche Nakala est en lecture seule."
         )
+
+
+class PublicationReservee(DepotImpossible):
+    """La clé peut modifier la donnée (partage en édition) mais pas la
+    publier : Nakala réserve la publication au propriétaire et aux
+    administrateurs (ORG-1, sonde du 2026-12-16)."""
 
 
 class DepotPublie(Exception):
@@ -930,12 +937,21 @@ def publier_item(
     """Publie un dépôt (`pending → published`, **irréversible**).
 
     Le `PUT` remplaçant les metas, on renvoie la liste complète + `status=
-    published`. Exige `item.doi_nakala`. Dry-run (défaut) → ne publie pas."""
+    published`. Exige `item.doi_nakala`. Dry-run (défaut) → ne publie pas.
+
+    Relit d'abord la donnée : sans être propriétaire ni administrateur (un
+    éditeur), `PublicationReservee`, avant toute écriture, aperçu compris."""
     if not item.doi_nakala:
         raise DepotImpossible(
             f"Item {item.cote!r} n'a pas de DOI Nakala — utiliser `deposer`."
         )
     refuser_si_lecture_seule(item)
+    if publiable_depuis_donnee(client_lecture.lire_depot(item.doi_nakala)) is False:
+        raise PublicationReservee(
+            f"Item {item.cote!r} : la clé Nakala peut modifier la donnée "
+            f"{item.doi_nakala} mais pas la publier ; seuls son propriétaire et "
+            "ses administrateurs le peuvent."
+        )
     rapport = RapportPublication(cote=item.cote, doi=item.doi_nakala, dry_run=dry_run)
     if dry_run:
         logger.info(
@@ -1140,6 +1156,8 @@ class RapportPublicationCollection:
     non_lies: list[str] = field(default_factory=list)  # items sans doi_nakala
     erreurs: list[tuple[str, str]] = field(default_factory=list)
     lecture_seule: list[str] = field(default_factory=list)  # sans droits Nakala
+    # Modifiables mais pas publiables (partagés en édition) : laissés de côté.
+    non_publiables: list[str] = field(default_factory=list)
 
 
 def publier_collection(
@@ -1189,6 +1207,9 @@ def publier_collection(
                 modifie_par=modifie_par,
                 licence_defaut=licence_defaut,
             )
+        except PublicationReservee:
+            rapport.non_publiables.append(item.cote)
+            continue
         except (MetaInvalide, ErreurNakala) as exc:
             rapport.erreurs.append((item.cote, str(exc)))
             continue

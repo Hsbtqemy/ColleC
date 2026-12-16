@@ -28,6 +28,7 @@ from archives_tool.api.services.nakala import rapatrier, rapatrier_collections
 from archives_tool.api.services.nakala_depot import (
     COLLECTION_A_CREER,
     LectureSeuleNakala,
+    PublicationReservee,
     deposer_collection,
     pousser_collection,
     pousser_item,
@@ -41,6 +42,7 @@ from archives_tool.db import creer_engine, creer_session_factory
 from archives_tool.external.nakala.droits import (
     dois_modifiables,
     modifiable_depuis_donnee,
+    publiable_depuis_donnee,
 )
 from archives_tool.external.nakala.mapper import mapper_depot
 from archives_tool.models import Collection, Fonds, Item
@@ -343,3 +345,66 @@ def test_la_synchronisation_n_ecrit_pas_dans_la_collection_d_un_autre(
     assert plan.detachements == [] and plan.titres == []
     assert [c.cote for c in plan.creations] == ["PF-T"]
     assert D1 in nakala.collections[AX]["membres"] and PF in nakala.collections
+
+
+# ---- publication : propriétaire ou administrateur -----------------------
+
+_EDITEUR = {"isOwner": False, "isAdmin": False, "isEditor": True, "isDepositor": False}
+_ADMIN = {"isOwner": False, "isAdmin": True, "isEditor": True, "isDepositor": False}
+
+
+@pytest.mark.parametrize(
+    ("drapeaux", "attendu"),
+    [
+        ({**_ADMIN, "isOwner": True, "isDepositor": True}, True),
+        (_ADMIN, True),
+        (_EDITEUR, False),
+        ({}, None),
+    ],
+    ids=["proprietaire", "administrateur", "editeur", "sans-drapeaux"],
+)
+def test_droit_de_publier(drapeaux: dict, attendu: bool | None) -> None:
+    """Sonde du 2026-12-16 : un éditeur modifie mais ne publie pas."""
+    assert publiable_depuis_donnee(_donnee("x", **drapeaux)) is attendu
+
+
+class _Lecture:
+    """Client de lecture qui renvoie la donnée avec les drapeaux donnés."""
+
+    def __init__(self, drapeaux: dict) -> None:
+        self.drapeaux = drapeaux
+
+    def lire_depot(self, doi):
+        return _donnee(doi.rsplit(".", 1)[-1], **self.drapeaux)
+
+
+@pytest.fixture
+def item_partage(session: Session) -> Item:
+    """Donnée d'un collègue, partagée en édition : modifiable."""
+    fonds = creer_fonds(session, FormulaireFonds(cote="P", titre="Partagé"))
+    item = creer_item(session, FormulaireItem(cote="P-1", titre="p", fonds_id=fonds.id))
+    item.doi_nakala = "10.34847/nkl.partage1"
+    item.nakala_modifiable = True
+    session.commit()
+    return item
+
+
+def test_un_editeur_ne_publie_pas_meme_en_apercu(
+    session: Session, item_partage: Item
+) -> None:
+    with pytest.raises(PublicationReservee, match="propriétaire"):
+        publier_item(session, _Lecture(_EDITEUR), _Interdit(), item_partage)
+
+
+def test_un_administrateur_publie(session: Session, item_partage: Item) -> None:
+    r = publier_item(session, _Lecture(_ADMIN), _Interdit(), item_partage)
+    assert r.dry_run and not r.applique
+
+
+def test_la_publication_d_une_collection_ecarte_les_items_partages(
+    session: Session, item_partage: Item
+) -> None:
+    miroir = item_partage.fonds.collection_miroir
+    rapport = publier_collection(session, _Lecture(_EDITEUR), _Interdit(), miroir)
+    assert rapport.non_publiables == ["P-1"]
+    assert rapport.publies == [] and rapport.erreurs == []

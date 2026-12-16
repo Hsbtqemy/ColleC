@@ -246,6 +246,19 @@ class ClientLectureNakala:
         self._verifier_statut(reponse, ressource=f"/collections/{identifiant}/datas")
         return reponse.json()
 
+    def chercher_collections(
+        self, texte: str, *, page: int = 1, taille: int = 25
+    ) -> dict[str, Any]:
+        """Une page de collections publiques trouvées par la recherche
+        (`GET /search`, `fq=scope=collection`, sans clé). La taille de page
+        est `size` : `limit` y est ignoré (vérifié en production le
+        2026-12-16). Réponse `{totalResults, datas}` ; chaque collection porte
+        `metas`, `status` et `datasIds`."""
+        params = {"q": texte, "fq": "scope=collection", "page": page, "size": taille}
+        reponse = self._requete("GET", "/search", params=params)
+        self._verifier_statut(reponse, ressource="/search")
+        return reponse.json()
+
     def lister_depots(
         self, scope: str = "readable", *, page: int = 1, taille: int = 25
     ) -> dict[str, Any]:

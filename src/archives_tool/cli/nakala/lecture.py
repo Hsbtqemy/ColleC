@@ -471,8 +471,19 @@ def cmd_nakala_rapatrier_collection(
         None,
         "--fonds",
         "-f",
-        help="Cote du fonds cible (sinon un fonds est créé depuis la collection ; "
-        "obligatoire pour plusieurs collections).",
+        help="Cote du fonds cible (sinon un fonds est créé : depuis la collection "
+        "s'il n'y en a qu'une, sinon --nouveau-fonds).",
+    ),
+    nouveau_fonds: str | None = typer.Option(
+        None,
+        "--nouveau-fonds",
+        help="Cote du fonds à créer (obligatoire pour plusieurs collections sans "
+        "--fonds) ; ses collections arrivent à plat.",
+    ),
+    titre_fonds: str | None = typer.Option(
+        None,
+        "--titre-fonds",
+        help="Titre du fonds créé (défaut : celui de la collection).",
     ),
     collection: str | None = typer.Option(
         None,
@@ -484,8 +495,9 @@ def cmd_nakala_rapatrier_collection(
     prefixe: str | None = typer.Option(
         None,
         "--prefixe",
-        help="Préfixe des cotes d'items (défaut : la cote de la collection qui "
-        "reçoit) ; cote = préfixe-identifiant du DOI.",
+        help="Préfixe des cotes d'items (défaut : la cote du nouveau fonds s'il "
+        "reçoit plusieurs collections, sinon celle de la collection qui reçoit) ; "
+        "cote = préfixe-identifiant du DOI.",
     ),
     no_dry_run: bool = typer.Option(
         False, "--no-dry-run", help="Rapatrier réellement (sinon : aperçu)."
@@ -515,6 +527,8 @@ def cmd_nakala_rapatrier_collection(
                     fonds_cote=fonds,
                     collection_cote=collection,
                     prefixe=prefixe,
+                    nouveau_fonds_cote=nouveau_fonds,
+                    nouveau_fonds_titre=titre_fonds,
                     cree_par=config.utilisateur,
                     dry_run=not no_dry_run,
                 )
@@ -552,6 +566,7 @@ def cmd_nakala_rapatrier_collection(
                     "doi_collection": rapport.doi_collection,
                     "fonds_cote": rapport.fonds_cote,
                     "fonds_cree": rapport.fonds_cree,
+                    "nouveau_fonds": rapport.nouveau_fonds,
                     "dry_run": rapport.dry_run,
                     "cibles": [
                         {
@@ -580,7 +595,13 @@ def cmd_nakala_rapatrier_collection(
         return
 
     mode = "RÉEL" if no_dry_run else "DRY-RUN"
-    cible = f"fonds {rapport.fonds_cote!r}" + (" (créé)" if rapport.fonds_cree else "")
+    cible = f"fonds {rapport.fonds_cote!r}" + (
+        " (créé)"
+        if rapport.fonds_cree
+        else " (à créer)"
+        if rapport.nouveau_fonds
+        else ""
+    )
     suffixe_fichiers = (
         f", {rapport.fichiers_crees} fichier(s)" if rapport.fichiers_crees else ""
     )
@@ -604,6 +625,65 @@ def cmd_nakala_rapatrier_collection(
         typer.echo(f"  ✗ {doi_err} : {detail}", err=True)
     if not no_dry_run:
         typer.echo("Relancer avec --no-dry-run pour rapatrier réellement.")
+
+
+@nakala_app.command("chercher-collections")
+def cmd_nakala_chercher_collections(
+    texte: str = typer.Argument(..., help="Mot du titre des collections cherchées."),
+    format_sortie: _FormatRapport = typer.Option(
+        _FormatRapport.TEXT,
+        "--format",
+        help="Format de sortie (text par défaut, json pour scripts).",
+    ),
+    config_path: Path = _CONFIG_OPTION_NAKALA,
+    db_path: Path = _DB_PATH_OPTION,
+) -> None:
+    """Chercher des collections publiques par un mot de leur titre (ORG-1),
+    pour les rapatrier ensemble avec `rapatrier-collection`. Lecture seule."""
+    from archives_tool.api.services.nakala_recherche import chercher_collections
+
+    config = _charger_config_ou_sortie(config_path)
+    with _client_nakala_ou_sortie(config) as client:
+        with _ouvrir_session_existante(db_path) as session:
+            try:
+                resultat = chercher_collections(session, client, texte)
+            except ErreurNakala as e:
+                typer.echo(f"Erreur Nakala : {e}", err=True)
+                raise typer.Exit(1) from None
+    if format_sortie is _FormatRapport.JSON:
+        import json
+
+        typer.echo(
+            json.dumps(
+                {
+                    "texte": resultat.texte,
+                    "total": resultat.total,
+                    "titre_commun": resultat.titre_commun,
+                    "collections": [
+                        {
+                            "doi": c.doi,
+                            "titre": c.titre,
+                            "nb_donnees": c.nb_donnees,
+                            "statut": c.statut,
+                            "deja_rapatriee": c.deja_rapatriee,
+                        }
+                        for c in resultat.collections
+                    ],
+                },
+                ensure_ascii=False,
+                indent=2,
+            )
+        )
+        return
+    typer.echo(f"{len(resultat.collections)} collection(s) pour « {resultat.texte} » :")
+    for c in resultat.collections:
+        deja = f" (déjà dans {c.deja_rapatriee})" if c.deja_rapatriee else ""
+        typer.echo(f"  {c.doi}  {c.nb_donnees:>5} donnée(s)  {c.titre}{deja}")
+    if resultat.tronque:
+        typer.echo(
+            f"Nakala en annonce {resultat.total} ; seules les "
+            f"{len(resultat.collections)} premières sont listées : affiner."
+        )
 
 
 #: Plafond d'items détaillés listés dans l'aperçu de rafraichir-collection.

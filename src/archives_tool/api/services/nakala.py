@@ -757,6 +757,8 @@ class RapportRapatriementCollection:
     fonds_cote: str | None
     dry_run: bool
     fonds_cree: bool = False
+    #: Le fonds est (ou serait, en dry-run) créé par ce rapatriement.
+    nouveau_fonds: bool = False
     cibles: list[CibleRapatriement] = field(default_factory=list)
     crees: list[str] = field(default_factory=list)
     deja_existants: list[str] = field(default_factory=list)
@@ -769,11 +771,6 @@ class RapportRapatriementCollection:
     @property
     def total(self) -> int:
         return len(self.crees) + len(self.deja_existants) + len(self.erreurs)
-
-    @property
-    def nouveau_fonds(self) -> bool:
-        """Le fonds est (ou serait, en dry-run) créé depuis la collection."""
-        return any(c.action == CIBLE_MIROIR for c in self.cibles)
 
 
 def cote_item_rapatrie(prefixe: str | None, doi: str) -> str | None:
@@ -802,12 +799,21 @@ def _fonds_cible(
     dois: list[str],
     existantes: dict[str, Collection],
     fonds_cote: str | None,
+    nouveau_fonds: bool = False,
 ) -> Fonds | None:
     """Le fonds qui reçoit les collections : celui donné, sinon celui des
     collections qui portent déjà ces DOI ; None : un fonds sera créé."""
+    if fonds_cote and nouveau_fonds:
+        raise RapatriementInvalide(
+            {"fonds": "Un fonds existant ou un nouveau fonds, pas les deux."}
+        )
     fonds = lire_fonds_par_cote(db, fonds_cote) if fonds_cote else None
     for doi, col in existantes.items():
-        if col.fonds_id is None or (fonds is not None and col.fonds_id != fonds.id):
+        if (
+            nouveau_fonds
+            or col.fonds_id is None
+            or (fonds is not None and col.fonds_id != fonds.id)
+        ):
             lieu = col.fonds.cote if col.fonds else "aucun fonds"
             raise RapatriementInvalide(
                 {
@@ -817,9 +823,12 @@ def _fonds_cible(
             )
         if fonds is None:
             fonds = col.fonds
-    if fonds is None and len(dois) > 1:
+    if fonds is None and len(dois) > 1 and not nouveau_fonds:
         raise RapatriementInvalide(
-            {"fonds": "Indiquez le fonds qui reçoit ces collections."}
+            {
+                "fonds": "Indiquez le fonds qui reçoit ces collections, ou la "
+                "cote d'un nouveau fonds."
+            }
         )
     return fonds
 
@@ -839,20 +848,24 @@ def planifier_cibles(
     fonds_cote: str | None = None,
     collection_cote: str | None = None,
     prefixe: str | None = None,
+    nouveau_fonds_cote: str | None = None,
 ) -> tuple[Fonds | None, str, list[CibleRapatriement]]:
     """Où va chaque collection Nakala ; ne fait que lire.
 
     Renvoie `(fonds, cote du fonds, cibles)` ; `fonds` est None quand un
-    fonds sera créé (une seule collection, aucun fonds désigné). Règles,
-    pour chaque collection Nakala :
+    fonds sera créé : aucun fonds désigné, et une seule collection ou
+    `nouveau_fonds_cote` (sinon, cote dérivée du DOI). Règles, pour chaque
+    collection Nakala :
 
     - une collection ColleC porte déjà son DOI → elle la reçoit ;
     - `collection_cote` (une seule collection Nakala) → cette collection du
       fonds, qui reçoit le DOI, ou créée si absente ;
-    - nouveau fonds → sa miroir ;
-    - sinon → une collection libre créée, de cote dérivée du DOI.
+    - nouveau fonds, une seule collection → sa miroir ;
+    - sinon → une collection libre créée, de cote dérivée du DOI : un fonds
+      tiers arrive à plat (§ 5).
 
-    Le préfixe des cotes d'items est `prefixe`, sinon la cote de la
+    Le préfixe des cotes d'items est `prefixe`, sinon la cote du nouveau
+    fonds quand il reçoit plusieurs collections, sinon la cote de la
     collection qui reçoit. Lève `RapatriementInvalide` si la cible est
     ambiguë ou déjà prise, `FondsIntrouvable` si le fonds n'existe pas."""
     if collection_cote and len(dois) > 1:
@@ -862,18 +875,25 @@ def planifier_cibles(
                 "collection Nakala."
             }
         )
-    for valeur, champ in ((collection_cote, "collection"), (prefixe, "prefixe")):
+    for valeur, champ in (
+        (collection_cote, "collection"),
+        (prefixe, "prefixe"),
+        (nouveau_fonds_cote, "nouveau_fonds"),
+    ):
         if valeur:
             _verifier_cote(valeur, champ)
     index = _index_collections_par_doi(db)
     existantes = {d: index[d] for d in dois if d in index}
-    fonds = _fonds_cible(db, dois, existantes, fonds_cote)
+    fonds = _fonds_cible(
+        db, dois, existantes, fonds_cote, nouveau_fonds=bool(nouveau_fonds_cote)
+    )
+    plusieurs = len(dois) > 1
     if fonds is None:
         if collection_cote:
             raise RapatriementInvalide(
                 {"fonds": "Indiquez le fonds de la collection cible."}
             )
-        cote_fonds = _cote_depuis_doi(dois[0]) or dois[0]
+        cote_fonds = nouveau_fonds_cote or _cote_depuis_doi(dois[0]) or dois[0]
         if db.scalar(select(Fonds.id).where(Fonds.cote == cote_fonds)):
             raise RapatriementInvalide(
                 {
@@ -888,16 +908,20 @@ def planifier_cibles(
     for doi in dois:
         meta = client.lire_collection(doi)
         titre = titre_collection_nakala(meta) or doi
-        cote, action = _cible_pour(db, fonds, doi, existantes, collection_cote)
-        if fonds is None:
-            cote = cote_fonds
+        if fonds is None and plusieurs:
+            cote, action = _cote_depuis_doi(doi) or doi, CIBLE_CREEE
+        elif fonds is None:
+            cote, action = cote_fonds, CIBLE_MIROIR
+        else:
+            cote, action = _cible_pour(db, fonds, doi, existantes, collection_cote)
+        defaut = cote_fonds if fonds is None and plusieurs else cote
         cibles.append(
             CibleRapatriement(
                 doi=doi,
                 titre_nakala=titre,
                 collection_cote=cote,
                 action=action,
-                prefixe=prefixe or cote,
+                prefixe=prefixe or defaut,
                 description=description_collection_nakala(meta),
                 modifiable=modifiable_depuis_donnee(meta),
             )
@@ -985,6 +1009,8 @@ def rapatrier_collections(
     fonds_cote: str | None = None,
     collection_cote: str | None = None,
     prefixe: str | None = None,
+    nouveau_fonds_cote: str | None = None,
+    nouveau_fonds_titre: str | None = None,
     cree_par: str | None = None,
     dry_run: bool = False,
 ) -> RapportRapatriementCollection:
@@ -996,7 +1022,11 @@ def rapatrier_collections(
     + appartenances, `doi_collection_nakala` posé). Une donnée présente dans
     plusieurs collections n'est créée qu'une fois, puis rattachée aux
     suivantes. Une donnée en échec (cote prise) est notée sans arrêter le
-    lot. Dry-run : rien n'est créé, ni fonds, ni collection, ni item."""
+    lot. Dry-run : rien n'est créé, ni fonds, ni collection, ni item.
+
+    `nouveau_fonds_cote` / `nouveau_fonds_titre` : le fonds à créer quand
+    aucun n'est désigné (obligatoire pour plusieurs collections) ; ses
+    collections arrivent à plat (§ 5)."""
     dois = list(dict.fromkeys(normaliser_identifiant_nakala(d) for d in dois))
     fonds, cote_fonds, cibles = planifier_cibles(
         db,
@@ -1005,9 +1035,14 @@ def rapatrier_collections(
         fonds_cote=fonds_cote,
         collection_cote=collection_cote,
         prefixe=prefixe,
+        nouveau_fonds_cote=nouveau_fonds_cote,
     )
     rapport = RapportRapatriementCollection(
-        doi_collection=dois[0], fonds_cote=cote_fonds, dry_run=dry_run, cibles=cibles
+        doi_collection=dois[0],
+        fonds_cote=cote_fonds,
+        dry_run=dry_run,
+        cibles=cibles,
+        nouveau_fonds=fonds is None,
     )
     # Droits de la clé : le listing d'une collection ne les porte pas.
     modifiables = dois_modifiables(client)
@@ -1016,8 +1051,8 @@ def rapatrier_collections(
             db,
             FormulaireFonds(
                 cote=cote_fonds,
-                titre=cibles[0].titre_nakala,
-                description=cibles[0].description or "",
+                titre=(nouveau_fonds_titre or "").strip() or cibles[0].titre_nakala,
+                description=(cibles[0].description or "") if len(cibles) == 1 else "",
             ),
             cree_par=cree_par,
         )
@@ -1063,7 +1098,9 @@ def _rapatrier_donnee(
     if not deja_vu and not modifiable:
         rapport.lecture_seule.append(cote or depot.identifiant)
     if fonds is None:
-        # Dry-run d'un fonds à créer : tout serait créé.
+        # Dry-run d'un fonds à créer : tout serait créé, une fois.
+        if deja_vu:
+            return
         cible.crees.append(cote or depot.identifiant)
         rapport.crees.append(cote or depot.identifiant)
         return

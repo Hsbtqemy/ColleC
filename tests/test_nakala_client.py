@@ -207,3 +207,27 @@ def test_normaliser_conserve_la_version() -> None:
 def test_normaliser_sans_doi_retourne_la_saisie() -> None:
     # Pas de motif DOI : on rend la saisie strippée (l'API fera un 404 propre).
     assert normaliser_identifiant_nakala("  pas-un-doi  ") == "pas-un-doi"
+
+
+def test_chercher_collections_passe_size_et_scope() -> None:
+    """ORG-1 : la taille de page de `/search` est `size` (`limit` y est ignoré,
+    vu en production le 2026-12-16) ; `fq=scope=collection` limite aux
+    collections."""
+    vus: dict[str, str] = {}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        vus.update(request.url.params)
+        vus["path"] = request.url.path
+        return httpx.Response(200, json={"totalResults": 0, "datas": []})
+
+    with _client(handler) as c:
+        corps = c.chercher_collections("Somers", page=2, taille=50)
+    assert corps == {"totalResults": 0, "datas": []}
+    assert vus["path"] == "/search"
+    assert (vus["q"], vus["fq"], vus["page"], vus["size"]) == (
+        "Somers",
+        "scope=collection",
+        "2",
+        "50",
+    )
+    assert "limit" not in vus

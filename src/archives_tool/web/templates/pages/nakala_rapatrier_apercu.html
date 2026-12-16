@@ -8,7 +8,8 @@
 
 <h1 class="titre-etape mb-1">Aperçu du rapatriement</h1>
 <p class="text-sm text-gray-500 mb-3">
-  Fonds <strong>{{ rapport.fonds_cote }}</strong>{% if rapport.nouveau_fonds %} (créé depuis la collection){% endif %}.
+  Fonds <strong>{{ rapport.fonds_cote }}</strong>{% if rapport.nouveau_fonds %} (nouveau{% if nouveau_fonds_titre %} : « {{ nouveau_fonds_titre }} »{% endif %}){% endif %}.
+  {% if rapport.cibles|length > 1 and rapport.nouveau_fonds %}Ses collections arrivent à plat ; vous l'organiserez ensuite.{% endif %}
   <span class="text-gray-400">Aucune écriture n'a encore eu lieu.</span>
 </p>
 
@@ -71,6 +72,8 @@
   <input type="hidden" name="fonds" value="{{ fonds or '' }}">
   <input type="hidden" name="collection" value="{{ collection or '' }}">
   <input type="hidden" name="prefixe" value="{{ prefixe or '' }}">
+  <input type="hidden" name="nouveau_fonds_cote" value="{{ nouveau_fonds_cote or '' }}">
+  <input type="hidden" name="nouveau_fonds_titre" value="{{ nouveau_fonds_titre or '' }}">
   <button type="submit" class="bouton bouton-valider">
     Confirmer le rapatriement de {{ rapport.crees|length }} item(s)
   </button>

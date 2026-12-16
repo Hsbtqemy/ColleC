@@ -229,3 +229,91 @@ def test_une_cible_qui_porte_un_autre_doi_est_refusee(session) -> None:
         rapatrier_collection(
             session, _client_por_favor(), PF, fonds_cote="PRESSE", collection_cote="PF"
         )
+
+
+# ---- Fonds d'un autre déposant : un nouveau fonds reçoit ses collections à plat
+# (décision du 2026-12-16)
+
+
+def _client_somers() -> _Client:
+    return _Client(
+        {
+            SOM_A: ("Archivo Somers / Manuscritos", None, ["m1", "commun"]),
+            SOM_B: ("Archivo Somers / Correspondencia", None, ["c1", "commun"]),
+        }
+    )
+
+
+def test_un_nouveau_fonds_recoit_les_collections_a_plat(session) -> None:
+    rapport = rapatrier_collections(
+        session,
+        _client_somers(),
+        [SOM_A, SOM_B],
+        nouveau_fonds_cote="SOM",
+        nouveau_fonds_titre="Archivo Armonía Somers",
+    )
+    assert rapport.fonds_cree and rapport.nouveau_fonds
+    fonds = session.scalar(select(Fonds).where(Fonds.cote == "SOM"))
+    assert fonds.titre == "Archivo Armonía Somers"
+    cols = {
+        c.cote: c
+        for c in session.scalars(
+            select(Collection).where(
+                Collection.fonds_id == fonds.id, Collection.doi_nakala.is_not(None)
+            )
+        )
+    }
+    assert set(cols) == {"soma0001", "somb0002"}
+    assert all(c.parent_id is None and not c.est_miroir for c in cols.values())
+    assert fonds.collection_miroir.doi_nakala is None  # la miroir ne prend aucun DOI
+    # Préfixe par défaut : la cote du nouveau fonds ; la donnée commune une fois.
+    cotes = sorted(session.scalars(select(Item.cote)))
+    assert cotes == ["SOM-c1", "SOM-commun", "SOM-m1"]
+    commun = session.scalar(select(Item).where(Item.cote == "SOM-commun"))
+    assert {c.cote for c in commun.collections} >= {"soma0001", "somb0002"}
+
+
+def test_le_dry_run_d_un_nouveau_fonds_compte_chaque_donnee_une_fois(session) -> None:
+    rapport = rapatrier_collections(
+        session,
+        _client_somers(),
+        [SOM_A, SOM_B],
+        nouveau_fonds_cote="SOM",
+        dry_run=True,
+    )
+    assert rapport.nouveau_fonds and not rapport.fonds_cree
+    assert sorted(rapport.crees) == ["SOM-c1", "SOM-commun", "SOM-m1"]
+    assert [c.action for c in rapport.cibles] == [CIBLE_CREEE, CIBLE_CREEE]
+    assert session.scalar(select(func.count(Fonds.id))) == 0
+
+
+def test_une_seule_collection_dans_un_nouveau_fonds_nomme_devient_sa_miroir(
+    session,
+) -> None:
+    rapatrier_collections(session, _client_somers(), [SOM_A], nouveau_fonds_cote="SOM")
+    fonds = session.scalar(select(Fonds).where(Fonds.cote == "SOM"))
+    assert fonds.collection_miroir.doi_nakala == SOM_A
+    assert fonds.titre == "Archivo Somers / Manuscritos"
+
+
+@pytest.mark.parametrize(
+    ("kwargs", "motif"),
+    [
+        ({"fonds_cote": "SOM", "nouveau_fonds_cote": "NEUF"}, "pas les deux"),
+        ({"nouveau_fonds_cote": "SOM"}, "déjà la cote SOM"),
+        ({"nouveau_fonds_cote": "A B"}, "lettres, chiffres"),
+    ],
+)
+def test_un_nouveau_fonds_invalide_est_refuse(session, kwargs, motif) -> None:
+    creer_fonds(session, FormulaireFonds(cote="SOM", titre="Armonía Somers"))
+    with pytest.raises(RapatriementInvalide, match=motif):
+        rapatrier_collections(session, _client_somers(), [SOM_A, SOM_B], **kwargs)
+    assert session.scalar(select(func.count(Item.id))) == 0
+
+
+def test_un_nouveau_fonds_ne_reprend_pas_une_collection_deja_rapatriee(session) -> None:
+    rapatrier_collections(session, _client_somers(), [SOM_A], nouveau_fonds_cote="SOM")
+    with pytest.raises(RapatriementInvalide, match="déjà rapatriée"):
+        rapatrier_collections(
+            session, _client_somers(), [SOM_A, SOM_B], nouveau_fonds_cote="NEUF"
+        )

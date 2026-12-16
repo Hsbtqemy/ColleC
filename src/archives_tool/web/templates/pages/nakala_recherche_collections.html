@@ -1,0 +1,81 @@
+{# Collections publiques trouvées sur Nakala, à cocher pour les rapatrier
+   ensemble (ORG-1, structure-projet § 5). Rien n'est écrit ici : le
+   formulaire mène à l'aperçu du rapatriement.
+
+   Variables :
+   - resultat : ResultatRecherche (texte, collections, total, tronque,
+     titre_commun)
+#}
+{% extends "base.html" %}
+{% block title %}Chercher des collections · ColleC{% endblock %}
+
+{% block content %}
+<div class="mb-4">
+  <a href="/nakala" class="text-sm lien-retour">← Nakala</a>
+</div>
+
+<h1 class="titre-etape mb-1">Collections trouvées pour « {{ resultat.texte }} »</h1>
+<p class="text-sm text-gray-500 mb-4">
+  {{ resultat.collections|length }} collection(s) publique(s), triées par titre.
+  Cochez celles à rapatrier ensemble ; elles arriveront à plat dans un même fonds,
+  que vous organiserez ensuite. <span class="text-gray-400">Rien n'est écrit avant
+  l'aperçu.</span>
+</p>
+
+{% if resultat.tronque %}
+<div role="alert" class="message message-avert" id="recherche-tronquee">
+  ⚠ Nakala en annonce {{ resultat.total }} : seules les {{ resultat.collections|length }}
+  premières sont montrées. Affinez la recherche.
+</div>
+{% endif %}
+
+{% if not resultat.collections %}
+  <p class="text-sm text-gray-500">Aucune collection publique ne correspond.</p>
+{% else %}
+<form method="get" action="/nakala/rapatrier" class="formulaire formulaire-pile">
+  <table class="tableau-liste tableau-liste-borde mb-4" id="collections-trouvees">
+    <thead>
+      <tr><th></th><th>Collection</th><th>Données</th><th>DOI</th></tr>
+    </thead>
+    <tbody>
+      {% for c in resultat.collections %}
+      <tr>
+        <td><input type="checkbox" name="doi" value="{{ c.doi }}" id="doi-{{ loop.index }}"
+                   {% if not c.deja_rapatriee %}checked{% endif %}></td>
+        <td><label for="doi-{{ loop.index }}">{{ c.titre }}</label>
+          {% if c.deja_rapatriee %}<br><span class="text-xs text-gray-500">déjà rapatriée dans <code>{{ c.deja_rapatriee }}</code></span>{% endif %}</td>
+        <td>{{ c.nb_donnees }}</td>
+        <td><code class="text-xs">{{ c.doi }}</code></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  <div class="flex gap-4 flex-wrap">
+    <div>
+      <label class="champ-libelle" for="nf-cote">Nouveau fonds : cote</label>
+      <input id="nf-cote" type="text" name="nouveau_fonds_cote" class="champ-texte"
+             placeholder="SOM">
+    </div>
+    <div>
+      <label class="champ-libelle" for="nf-titre">Titre</label>
+      <input id="nf-titre" type="text" name="nouveau_fonds_titre" class="champ-texte"
+             value="{{ resultat.titre_commun or '' }}">
+    </div>
+  </div>
+  <div>
+    <label class="champ-libelle" for="r-fonds">Ou fonds existant (cote)</label>
+    <input id="r-fonds" type="text" name="fonds" class="champ-texte"
+           placeholder="vide : le nouveau fonds ci-dessus">
+  </div>
+  <div>
+    <label class="champ-libelle" for="r-prefixe">Préfixe des cotes d'items</label>
+    <input id="r-prefixe" type="text" name="prefixe" class="champ-texte"
+           placeholder="vide : la cote du nouveau fonds">
+  </div>
+  <div>
+    <button type="submit" class="bouton bouton-principal">Aperçu du rapatriement</button>
+  </div>
+</form>
+{% endif %}
+{% endblock %}

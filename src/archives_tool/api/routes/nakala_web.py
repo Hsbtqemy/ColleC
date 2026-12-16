@@ -62,6 +62,7 @@ from archives_tool.api.services.nakala_organisation import (
     appliquer_organisation,
     planifier_organisation,
 )
+from archives_tool.api.services.nakala_recherche import chercher_collections
 from archives_tool.api.services.nakala_mise_a_jour import (
     MiseAJourImpossible,
     appliquer_mise_a_jour,
@@ -248,6 +249,8 @@ def _executer_rapatriement(
     fonds: str | None,
     collection: str | None,
     prefixe: str | None,
+    nouveau_fonds_cote: str | None,
+    nouveau_fonds_titre: str | None,
     utilisateur: str,
     dry_run: bool,
 ):
@@ -267,6 +270,8 @@ def _executer_rapatriement(
             fonds_cote=fonds,
             collection_cote=collection,
             prefixe=prefixe,
+            nouveau_fonds_cote=nouveau_fonds_cote,
+            nouveau_fonds_titre=nouveau_fonds_titre,
             cree_par=utilisateur,
             dry_run=dry_run,
         )
@@ -288,23 +293,34 @@ def _ou_none(valeur: str | None) -> str | None:
 @router.get("/nakala/rapatrier", response_class=HTMLResponse, response_model=None)
 def apercu_rapatrier(
     request: Request,
-    doi: str = Query(...),
+    doi: list[str] = Query(...),
     fonds: str | None = Query(None),
     collection: str | None = Query(None),
     prefixe: str | None = Query(None),
+    nouveau_fonds_cote: str | None = Query(None),
+    nouveau_fonds_titre: str | None = Query(None),
     db: Session = Depends(get_db),
     config: ConfigLocale = Depends(get_config),
     nom_base: str = Depends(get_nom_base),
     utilisateur: str = Depends(get_utilisateur_courant),
 ) -> HTMLResponse | RedirectResponse:
-    """Aperçu (dry-run) du rapatriement d'une ou plusieurs collections."""
+    """Aperçu (dry-run) du rapatriement d'une ou plusieurs collections.
+    `doi` : collé (plusieurs par champ) ou coché dans une recherche (champ
+    répété)."""
     parametres = {
         "fonds": _ou_none(fonds),
         "collection": _ou_none(collection),
         "prefixe": _ou_none(prefixe),
+        "nouveau_fonds_cote": _ou_none(nouveau_fonds_cote),
+        "nouveau_fonds_titre": _ou_none(nouveau_fonds_titre),
     }
     rapport, erreur = _executer_rapatriement(
-        db, config, doi=doi, utilisateur=utilisateur, dry_run=True, **parametres
+        db,
+        config,
+        doi=" ".join(doi),
+        utilisateur=utilisateur,
+        dry_run=True,
+        **parametres,
     )
     if erreur is not None:
         return erreur
@@ -327,6 +343,8 @@ def executer_rapatrier(
     fonds: Annotated[str, Form()] = "",
     collection: Annotated[str, Form()] = "",
     prefixe: Annotated[str, Form()] = "",
+    nouveau_fonds_cote: Annotated[str, Form()] = "",
+    nouveau_fonds_titre: Annotated[str, Form()] = "",
     db: Session = Depends(get_db),
     config: ConfigLocale = Depends(get_config),
     utilisateur: str = Depends(get_utilisateur_courant),
@@ -339,6 +357,8 @@ def executer_rapatrier(
         fonds=_ou_none(fonds),
         collection=_ou_none(collection),
         prefixe=_ou_none(prefixe),
+        nouveau_fonds_cote=_ou_none(nouveau_fonds_cote),
+        nouveau_fonds_titre=_ou_none(nouveau_fonds_titre),
         utilisateur=utilisateur,
         dry_run=False,
     )
@@ -351,6 +371,40 @@ def executer_rapatrier(
         f"&nakala_erreurs={len(rapport.erreurs)}"
     )
     return RedirectResponse(url, status_code=303)
+
+
+# ---------------------------------------------------------------------------
+# Chercher des collections publiques (ORG-1, § 5) — GET, lecture seule
+# ---------------------------------------------------------------------------
+
+
+@router.get("/nakala/collections", response_class=HTMLResponse, response_model=None)
+def chercher_collections_nakala(
+    request: Request,
+    q: str = Query(""),
+    db: Session = Depends(get_db),
+    config: ConfigLocale = Depends(get_config),
+    nom_base: str = Depends(get_nom_base),
+    utilisateur: str = Depends(get_utilisateur_courant),
+) -> HTMLResponse | RedirectResponse:
+    """Collections publiques trouvées par un mot de leur titre, à cocher
+    pour les rapatrier ensemble (vers un fonds existant ou nouveau)."""
+    if not q.strip():
+        return _redirect_erreur("Tapez un mot du titre des collections cherchées.")
+    client = _client_ou_none(config)
+    if client is None:
+        return _redirect_erreur("Section `nakala:` absente de la config locale.")
+    try:
+        resultat = chercher_collections(db, client, q)
+    except ErreurNakala as exc:
+        return _redirect_erreur(f"Recherche Nakala impossible : {exc}")
+    finally:
+        _fermer(client)
+    return templates.TemplateResponse(
+        request,
+        "pages/nakala_recherche_collections.html",
+        _contexte_base(nom_base, utilisateur, resultat=resultat),
+    )
 
 
 # ---------------------------------------------------------------------------

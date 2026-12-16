@@ -73,6 +73,25 @@
   </form>
 </section>
 
+{# ---- Chercher des collections publiques (ORG-1, § 5) ---- #}
+<section class="carte-action" id="chercher-collections">
+  <h2 class="carte-action-titre">Chercher des collections</h2>
+  <p class="text-xs text-gray-500 mb-3">
+    Trouve les collections publiques par un mot de leur titre (par exemple le nom du
+    fonds d'un autre déposant), à cocher pour les rapatrier ensemble.
+  </p>
+  <form method="get" action="/nakala/collections" class="formulaire formulaire-pile">
+    <div>
+      <label class="champ-libelle" for="cherche-q">Mot du titre</label>
+      <input id="cherche-q" type="text" name="q" required class="champ-texte"
+             placeholder="Somers">
+    </div>
+    <div>
+      <button type="submit" class="bouton bouton-principal">Chercher</button>
+    </div>
+  </form>
+</section>
+
 {# ---- Rapatrier en base (aperçu d'abord, GET) ---- #}
 <section class="carte-action">
   <h2 class="carte-action-titre">Rapatrier en base</h2>
@@ -90,8 +109,20 @@
     <div>
       <label class="champ-libelle" for="rap-fonds">Cote du fonds cible</label>
       <input id="rap-fonds" type="text" name="fonds"
-             placeholder="vide : un fonds est créé depuis la collection (une seule)"
+             placeholder="vide : un nouveau fonds (ci-dessous) reçoit les collections"
              class="champ-texte">
+    </div>
+    <div class="flex gap-4 flex-wrap">
+      <div>
+        <label class="champ-libelle" for="rap-nf-cote">Ou nouveau fonds : cote</label>
+        <input id="rap-nf-cote" type="text" name="nouveau_fonds_cote" class="champ-texte"
+               placeholder="obligatoire pour plusieurs collections">
+      </div>
+      <div>
+        <label class="champ-libelle" for="rap-nf-titre">Titre</label>
+        <input id="rap-nf-titre" type="text" name="nouveau_fonds_titre" class="champ-texte"
+               placeholder="vide : le titre de la collection">
+      </div>
     </div>
     <div>
       <label class="champ-libelle" for="rap-collection">Cote de la collection cible (une seule collection Nakala)</label>

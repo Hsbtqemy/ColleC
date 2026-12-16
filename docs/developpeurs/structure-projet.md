@@ -103,8 +103,11 @@ connues (`nakala-savoir-api.md`) : rattacher = `POST /datas/{id}/collections`,
 détacher = `DELETE /datas/{id}/collections` ; une collection ne passe pas en
 `public` tant qu'elle contient une donnée `pending`.
 
-**À vérifier sur apitest avant de coder** : rattacher et détacher une donnée
-**publiée** (les 178 numéros de Por Favor le sont).
+**Vérifié sur apitest** (2026-12-15, `scripts/explorer_rattachement_collections_nakala.py`) :
+une donnée **publiée** (les 178 numéros de Por Favor le sont) se rattache et
+se détache sans changer de statut ni de version ; les deux routes sont tout ou
+rien (une collection du lot déjà rattachée, ou pas rattachée, donne un 500 et
+rien n'est fait), d'où l'envoi de la seule différence.
 
 ## 5. Rapatrier
 
@@ -239,8 +242,10 @@ vers Nakala. L'aperçu montre, sans rien écrire :
 - les droits de la clé, relus (portée `editable`, seulement avec une clé) :
   appliqués d'office ;
 - titre Nakala et description d'une collection d'un autre déposant : appliqués
-  d'office (la miroir garde le titre du fonds) ; ceux d'une collection à soi
-  se poussent, ils ne se tirent pas ;
+  d'office, miroir comprise (son titre Nakala est gardé au rapatriement) ;
+  ils ne s'éditent pas dans ColleC, pas plus que le DOI, donc rien de local
+  n'est écrasé ; ceux d'une collection à soi se poussent, ils ne se tirent
+  pas ;
 - les données retirées d'une collection Nakala : signalées, **jamais
   supprimées** en local (notes, transcription et rangement restent).
 

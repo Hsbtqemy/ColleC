@@ -9,14 +9,23 @@ statut: livré
 collections imbriquées, projection à plat vers Nakala, rapatriement de n'importe quel
 fonds, deux couches. Le schéma (`parent_id`, colonnes retirées) se fait dans REF-4.
 
-**Arrêté sur** — lot « Import vers une collection » (`d538410`, 16 décembre) : un profil
+**Arrêté sur** — lot « Correctifs de la vérification » (`0be074e`, 16 décembre) : la
+vérification complète (relecture case par case, parcours de bout en bout sur apitest,
+passe de QA `pilotage/qa/org-1.md`) a trouvé cinq défauts, corrigés : la miroir garde
+le titre Nakala lu ; une mise à jour sans clé crée en lecture seule ; pousser et
+publier couvrent les sous-collections ; la couche Nakala d'une collection d'un autre
+déposant (titre Nakala, description, DOI) est figée et la mise à jour la tire, miroir
+comprise ; la recherche sans rien cocher revient sur la page Nakala avec un message.
+Tests ajoutés là où la fiche affirmait sans preuve. Suite 2445.
+
+Lot précédent : Import vers une collection (`d538410`, 16 décembre) : un profil
 vise un nouveau fonds (`fonds:`) ou un fonds existant (`fonds_existant:`), et range au
 choix ses items dans une collection du fonds (`collection_cible:`, créée si absente) ;
 une cote déjà prise fait refuser l'import avant d'écrire. L'assistant pose le même
 choix à l'étape fonds, et les pages fonds et collection ont un bouton « Importer ici ».
-Migration `org1_import_cible`. Suite 2422.
+Migration `org1_import_cible`.
 
-Lots précédents : Fonds d'un autre déposant (`1ceb7c9`, vérifié en lecture sur la
+Lots plus anciens : Fonds d'un autre déposant (`1ceb7c9`, vérifié en lecture sur la
 production avec le fonds Armonía Somers), Fichiers mis à jour depuis Nakala (`93d40e4`), Mise à jour depuis
 Nakala (`76a4cb2`), Publication réservée (`ca69191`), Droits par donnée (`d4f3663`,
 correction `6ae6abf`), Rapatriement, cibles (`7219d0f`), Synchronisation (`fb5fafc`),
@@ -82,6 +91,23 @@ devenues inutiles.
 - [x] La donnée d'un autre déposant se range dans une collection de la clé (dépôt,
   synchronisation) sans être modifiée ; une collection d'un autre déposant ne reçoit
   ni titre, ni rangement, ni retrait (tests ; vérifié sur apitest le 16 décembre)
+
+### Correctifs de la vérification
+- [x] Une collection miroir qui reçoit une collection Nakala garde le titre Nakala lu :
+  ni la synchronisation ni le push ne la renomment, même si le fonds porte un autre
+  titre (test ; constaté sur apitest le 16 décembre)
+- [x] Une mise à jour sans clé crée les nouvelles données d'un fonds tiers en lecture
+  seule, comme le rapatriement (test)
+- [x] Pousser et publier une collection couvrent aussi les items de ses
+  sous-collections, comme le dépôt (tests)
+- [x] La couche Nakala d'une collection d'un autre déposant (titre Nakala, description)
+  ne s'édite ni dans le formulaire ni en ligne ; la mise à jour la tire sans écraser de
+  saisie locale (tests)
+- [x] Valider la recherche de collections sans rien cocher réaffiche la page avec un
+  message, pas une erreur JSON (test)
+- [x] Les exports, les contrôles et la recherche d'une collection incluent ses
+  sous-collections (tests) ; organiser localement un fonds tiers rapatrié ne pousse rien
+  (test) ; les tests web et CLI de la mise à jour vérifient la couche ColleC intacte
 
 ## Contexte
 
@@ -152,5 +178,11 @@ Import vers une collection (choix de Hugo, 16 décembre) : `fonds:` ou
 manque ; une cote d'item déjà prise dans le fonds fait refuser l'import avant d'écrire
 (l'import crée, il ne met pas à jour) ; l'assistant choisit la cible à l'étape fonds et
 les pages fonds et collection ouvrent l'assistant par « Importer ici ».
+
+Vérification du 16 décembre, signalé sans être corrigé (à confirmer avant d'en faire
+des cases) : renommer un champ personnalisé touche peut-être la couche Nakala d'items
+en lecture seule ; un fichier remplacé par la mise à jour perd peut-être ses
+`metadonnees` ColleC ; `nakala deposer` d'un seul item ne le rattache pas à ses
+collections.
 
 Dépend de REF-4.

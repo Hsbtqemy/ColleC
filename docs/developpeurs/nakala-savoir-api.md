@@ -152,7 +152,8 @@ découverts en live et qui structurent tout le reste :
 | `DELETE /datas/{id}/files/{sha1}` | Retirer **un** fichier | par sha1 → **204** ; refus du dernier fichier → **403** |
 | `POST /collections` | Créer une collection | corps `{status, metas:[], datas?:[doi…]}` → **201** |
 | `PUT /collections/{id}` | Modifier une collection | **renvoie 204** ; remplace les metas |
-| `POST /datas/{id}/collections` | Rattacher un dépôt à des collections | additif (corps = liste de DOI) ; **droits sur la collection seulement** : la donnée d'un autre compte s'y range (201) sans être modifiée (sonde `scripts/explorer_rattachement_tiers_nakala.py`, 2026-12-16) |
+| `POST /datas/{id}/collections` | Rattacher un dépôt à des collections | additif (corps = liste de DOI) ; **pas idempotent, tout ou rien** : une collection du lot qui contient déjà la donnée → **500** et rien n'est fait, même pour les autres (d'où : relire `collectionsIds`, n'envoyer que la différence) ; sur une donnée publiée, ni changement de statut ni nouvelle version (sonde `scripts/explorer_rattachement_collections_nakala.py`, 2026-12-15) ; **droits sur la collection seulement** : la donnée d'un autre compte s'y range (201) sans être modifiée (sonde `scripts/explorer_rattachement_tiers_nakala.py`, 2026-12-16) |
+| `DELETE /datas/{id}/collections` | Détacher un dépôt de collections | ne retire que les DOI du corps → **200** ; même règle du tout ou rien : une collection du lot qui ne contient pas la donnée → **500** (même sonde, 2026-12-15) |
 | `POST`/`DELETE /collections/{id}/datas` | Ajouter / retirer des données d'une collection | même effet que la route côté donnée (201 / 200), mêmes droits ; ColleC ne s'en sert pas |
 | `PUT /datas/{id}/status/{status}` | Changer le statut (p.ex. publier) | → **204** (alternative au `PUT /datas {status}`) |
 | `DELETE /datas/{id}` | Supprimer un dépôt | **pending uniquement** ; succès **202 ou 204** (la spec admet les deux) |
@@ -1121,8 +1122,9 @@ de non-régression (`tests/test_nakala_vocabulaires_integration.py`).
   `Item.nakala_modifiable` ; `readable` ne sert pas, il ne liste que les
   données qui portent un droit explicite. Sans clé : rien n'est modifiable.
   Ranger une donnée n'est pas la modifier : `Collection.nakala_modifiable`
-  (drapeaux de `GET /collections/{id}`, portée `POST /users/collections/editable`)
-  décide du rattachement ; une donnée en lecture seule se range dans une
+  (drapeaux de `GET /collections/{id}`, lus au rapatriement et à la
+  synchronisation ; la portée `POST /users/collections/editable` n'est pas
+  lue) décide du rattachement ; une donnée en lecture seule se range dans une
   collection de la clé (2026-12-16). Publier : `publier_item` relit la
   donnée et refuse (`PublicationReservee`) sans `isOwner` ni `isAdmin` — une
   donnée partagée en édition se modifie mais ne se publie pas.

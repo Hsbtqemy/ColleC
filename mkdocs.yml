@@ -80,6 +80,7 @@ exclude_docs: |
   developpeurs/decisions.md
   developpeurs/structure-projet.md
   developpeurs/texte-index-annotation.md
+  developpeurs/texte-index-annotation-cadrage.md
 
 markdown_extensions:
   - admonition

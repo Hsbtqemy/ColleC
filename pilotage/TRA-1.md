@@ -11,22 +11,43 @@ annotables. Texte océrisé indexé, index de personnes à plusieurs échelles, 
 sur des zones et des passages. Le mode transcription (modèle BéDéditeur) en est une
 partie.
 
+**Arrêté sur** — note de cadrage
+(`docs/developpeurs/texte-index-annotation-cadrage.md`, 16 décembre) : texte dans une
+table à part (`page_fichier`), unité = page d'un fichier, pseudonymes en variante ou
+personne liée, Annotorious 3 après une page de test sous la CSP, EasyOCR puis
+Tesseract à évaluer, liens d'autorité manuels. Rien de codé. Prochain lot : Texte.
+
 ## Reste
 
 ### Cadrage
-- [ ] Une note de cadrage dans `docs/developpeurs/` fixe le modèle de données avant tout
+- [x] Une note de cadrage dans `docs/developpeurs/` fixe le modèle de données avant tout
   code : texte par image et sa source, personne, variante, pièce, emplacement,
   participation, ancrage des commentaires sur un passage
-- [ ] Les pseudonymes sont tranchés (variante, ou personne liée ; cas du pseudonyme
+- [x] Les pseudonymes sont tranchés (variante, ou personne liée ; cas du pseudonyme
   collectif)
-- [ ] Annotorious 2.7 ou 3 est tranché avant d'étendre les zones
-- [ ] Les moteurs génériques à évaluer en plus d'EasyOCR sont choisis, avec leur
+- [x] Annotorious 2.7 ou 3 est tranché avant d'étendre les zones
+- [x] Les moteurs génériques à évaluer en plus d'EasyOCR sont choisis, avec leur
   licence
 
 ### Texte
+- [ ] Le texte d'une page vit dans `page_fichier`, avec sa source ; la description
+  Nakala d'un fichier n'est jamais écrite par une passe (test)
+- [ ] La couche texte d'un PDF remplit le texte de ses pages, local ou téléchargé de
+  Nakala dans un cache purgeable (test sur un PDF de plusieurs pages)
 - [ ] Le texte d'une image entre dans la recherche ; un résultat donne un extrait et
   ouvre la bonne image (test)
-- [ ] Le texte reconnu pré-remplit sans jamais écraser une saisie humaine (test)
+- [ ] Le texte d'une page de PDF entre dans la recherche ; un résultat ouvre la bonne
+  page (test)
+- [ ] Le texte reconnu pré-remplit sans jamais écraser une saisie humaine ; une page
+  verrouillée est écartée des passes (test)
+
+### Annotorious 3
+- [ ] Une page de test servie avec la CSP de ColleC trace, modifie et supprime une zone
+  avec Annotorious 3, sans violation dans la console ; sinon la note dit qu'on garde
+  la 2.7
+- [ ] Les zones existantes passent de 2.7 à 3 sans perte (aller-retour W3C, test)
+- [ ] Une page de PDF s'affiche dans la visionneuse et reçoit des zones, stockées avec
+  leur page en pixels de référence (300 dpi)
 
 ### Index de personnes
 - [ ] Une pièce sur quatre images apparaît une seule fois sur la page de la personne
@@ -34,12 +55,23 @@ partie.
 - [ ] L'index d'une revue et celui d'un fonds se calculent en remontant les collections,
   sans saisie supplémentaire (test)
 - [ ] Les créateurs Nakala d'un item rapatrié sont proposés, jamais écrits d'office
+- [ ] Un pseudonyme collectif est une personne liée à chacun de ses membres ; ses
+  pièces apparaissent sur sa page (test)
+- [ ] L'index sort en tableur ; une participation sur une zone sort en annotation W3C
+  `identifying` (test)
 
-### Règles reprises de BéDéditeur
+### Commentaires
+- [ ] Un commentaire s'ancre sur un passage du texte d'une page ; après une correction
+  du texte, il suit le passage, ou passe « à revoir » s'il ne le retrouve pas (test)
+
+### Mode transcription et moteurs
+- [ ] Le lien entre zones de transcription et texte de la page est confirmé avant le
+  code du lot (note de cadrage § 8)
 - [ ] Les zones sont stockées en pixels du master
 - [ ] Sans l'extra `[ocr]`, l'application tourne et les routes de reconnaissance
   répondent 503
 - [ ] Deux inférences ne tournent jamais en même temps (verrou, test)
+- [ ] Les modèles se déchargent après un délai d'inactivité (test)
 
 ## Contexte
 

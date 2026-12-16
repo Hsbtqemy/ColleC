@@ -1,9 +1,10 @@
 # Texte, index et annotation — orientations
 
 > Ouverte le 2026-12-10, à l'issue d'un point d'usage, après REF-3.
-> **Statut : orientations prises ; le modèle est esquissé, rien de codé.**
-> C'est le point de départ de la note de cadrage de TRA-1, qui doit fixer le
-> modèle avant tout code. Elle recadre la finalité (2) de la refondation
+> **Statut : orientations prises ; le modèle est fixé depuis le 2026-12-16 par
+> la note de cadrage de TRA-1,
+> [`texte-index-annotation-cadrage.md`](texte-index-annotation-cadrage.md),
+> qui prime sur celle-ci.** Elle recadre la finalité (2) de la refondation
 > (`refondation.md` § 6). Pour le détail technique déjà réfléchi, elle
 > s'appuie sur `ocr-module-future.md` (texte, ALTO, FTS5) et
 > `annotations-image-future.md` (zones, W3C, Annotorious) ; elle prime sur

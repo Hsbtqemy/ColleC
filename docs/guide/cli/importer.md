@@ -24,7 +24,8 @@ items et fichiers en base.
 Quatre modules découpés sous `src/archives_tool/importers/` :
 
 - [`lecteur_tableur.py`]({{ repo_main }}/src/archives_tool/importers/lecteur_tableur.py)
-  — lit un CSV (module `csv`) ou un xlsx (openpyxl) en texte, sans
+  — lit un CSV (module `csv`), un xlsx (openpyxl), un xls (xlrd) ou un
+  ods (zip + XML de la bibliothèque standard) en texte, sans
   inférence de type ; normalise strip + NFC, convertit les cellules
   vides et les sentinelles de `valeurs_nulles` en `None`.
 - [`transformateur.py`]({{ repo_main }}/src/archives_tool/importers/transformateur.py)

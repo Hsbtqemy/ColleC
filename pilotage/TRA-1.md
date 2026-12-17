@@ -26,7 +26,17 @@ pages » d'un item. Passe de QA : `pilotage/qa/tra-1-texte.md`. Simulé sur tout
 Favor le 16 décembre (lecture seule, sans clé) : 6415 pages de texte ; l'appariement,
 révisé pour suivre le numéro du nom des images plutôt que leur rang, apparie les 173
 numéros (52 avant). L'ordre des pages dans la liseuse part en chantier à part (ORD-1).
-Prochain lot : Index de personnes.
+Lot 2 (Index de personnes) livré le 17 décembre : tables `personne`, `variante_personne`,
+`lien_personne`, `piece`, `emplacement`, `participation`, `lot_index` (migration
+`tra1_index`) ; import d'un index tabulaire, d'un ours et d'un tableau de personnes
+(`archives-tool index importer`, ou une annexe depuis la page « Index » d'un item), en
+lot annulable ; saisie à la main sans zone, créateurs Nakala proposés ; page d'une
+personne (fiche, variantes, liens, pièces une fois chacune), suggestions de doublons et
+fusion annulable ; index de la base, d'un fonds ou d'une collection, export en tableur ;
+`.xls` (xlrd) et `.ods` lus partout. Essayé sur Por Favor (copie de la base
+d'exploration) : 89 personnes, 453 dessins, 5993 participations d'ours (cadrage § 12).
+L'export W3C `identifying` passe au lot Annotorious. Passe de QA :
+`pilotage/qa/tra-1-index.md`. Prochain lot : Annotorious 3 et zones.
 
 ## Reste
 
@@ -63,21 +73,33 @@ Prochain lot : Index de personnes.
   de cadrage (§ 12)
 
 ### Index de personnes
-- [ ] Une pièce sur quatre images apparaît une seule fois sur la page de la personne
+- [x] Une pièce sur quatre images apparaît une seule fois sur la page de la personne
   (test)
-- [ ] L'index d'une revue et celui d'un fonds se calculent en remontant les collections,
+- [x] L'index d'une revue et celui d'un fonds se calculent en remontant les collections,
   sans saisie supplémentaire (test)
-- [ ] Un index tabulaire s'importe avec un profil (image, personne, rôle) : aperçu,
+- [x] Un index tabulaire s'importe avec un profil (image, personne, rôle) : aperçu,
   personnes rapprochées par nom exact (accents et casse ignorés), nouvelles proposées,
   lignes non comprises montrées (test sur le tableur d'un numéro de Por Favor)
-- [ ] Un ours « rôle : nom » s'importe en participations sans emplacement ; un rôle
+- [x] Un ours « rôle : nom » s'importe en participations sans emplacement ; un rôle
   inconnu de la table de correspondance est montré, pas inventé (test)
-- [ ] Un import se relance sans doublon et s'annule en lot (test)
-- [ ] Les créateurs Nakala d'un item rapatrié sont proposés, jamais écrits d'office
-- [ ] Un pseudonyme collectif est une personne liée à chacun de ses membres ; ses
+- [x] Un import se relance sans doublon et s'annule en lot (test)
+- [x] Les créateurs Nakala d'un item rapatrié sont proposés, jamais écrits d'office
+  (test)
+- [x] Un pseudonyme collectif est une personne liée à chacun de ses membres ; ses
   pièces apparaissent sur sa page (test)
-- [ ] L'index sort en tableur ; une participation sur une zone sort en annotation W3C
-  `identifying` (test)
+- [x] L'index sort en tableur (CSV, xlsx) pour la base, un fonds ou une collection
+  (test)
+- [x] Un tableau de personnes s'importe : formes publiées, pseudonyme marqué, nom civil,
+  dates, forme retenue, liens ; une personne déjà là ne reçoit que ses variantes
+  manquantes (test)
+- [x] Les doublons probables sont suggérés dans l'aperçu d'un import et sur la page
+  d'une personne ; la fusion réunit variantes, participations et liens et s'annule en
+  lot (test)
+- [x] Un `.xls` et un `.ods` se lisent comme un `.xlsx`, pour l'index comme pour
+  l'import d'items (test)
+- [x] Les imports de la table des personnes, de l'index des dessins et des ours de Por
+  Favor, essayés sur une copie de la base d'exploration, sont notés dans la note de
+  cadrage (§ 12)
 
 ### Annotorious 3
 - [ ] Une page de test servie avec la CSP de ColleC trace, modifie et supprime une zone
@@ -85,6 +107,7 @@ Prochain lot : Index de personnes.
   la 2.7
 - [ ] Les zones existantes passent de 2.7 à 3 sans perte (aller-retour W3C, test)
 - [ ] Un emplacement de l'index reçoit une zone tracée sur son image
+- [ ] Une participation sur une zone sort en annotation W3C `identifying` (test)
 - [ ] Une page de PDF sans image s'affiche dans la visionneuse et reçoit des zones,
   stockées avec leur page en pixels de référence (300 dpi)
 - [ ] Le binaire d'un PDF rapatrié se garde dans un cache de l'instance, purgeable par

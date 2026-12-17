@@ -202,7 +202,7 @@ Description du fichier source.
 
 | Clé | Défaut | Rôle |
 |---|---|---|
-| `chemin` | obligatoire | Relatif au profil, ou absolu. |
+| `chemin` | obligatoire | Relatif au profil, ou absolu : `.xlsx`, `.xls`, `.ods`, `.csv` ou `.tsv`. |
 | `feuille` | première feuille | Nom de feuille Excel. |
 | `ligne_entete` | `1` | Numéro 1-indexé de la ligne d'en-têtes. |
 | `lignes_ignorer_apres_entete` | `0` | Sauter des lignes de notes. |
@@ -308,6 +308,89 @@ Résultat stocké dans `Item.metadonnees[<stockage>]` (défaut
 Décomposition d'une colonne « Type » multi-niveaux à séparateur.
 Résultat stocké dans `Item.metadonnees[<stockage>]` (défaut
 `typologie`).
+
+## Profil d'index de personnes (TRA-1)
+
+Un autre profil, plus court, dit comment lire un **index de personnes** pour
+[`archives-tool index importer`](../guide/cli/index-personnes.md). La page
+« Index » d'un item en saisit un dans un formulaire. Une clé inconnue est
+refusée.
+
+Clés communes :
+
+| Clé | Défaut | Rôle |
+|---|---|---|
+| `forme` | obligatoire | `tableau`, `ours` ou `personnes` |
+| `annexe` | tous les tableurs (`ours` : `*.json`) | Motif du nom de l'annexe à lire dans chaque item |
+| `feuille` | première feuille | Feuille du classeur |
+| `certitude` | `attribuee` | `signee`, `attribuee` ou `douteuse` |
+| `roles` | `{}` | Table « intitulé lu : rôle » ; un intitulé absent est montré, pas inventé |
+
+Tableurs lus : `.xlsx`, `.xls`, `.ods`, `.csv`, `.tsv`.
+
+**`tableau`** : un index tabulaire, une ligne par image.
+
+| Clé | Défaut | Rôle |
+|---|---|---|
+| `colonne_image` | obligatoire | Nom de l'image sans extension, ou son rang |
+| `correspondance_image` | `nom` | `nom` ou `ordre` (rang dans l'item, 1, 2, 3…) |
+| `colonne_personne` | obligatoire | La personne |
+| `separateur_personnes` | aucun | Plusieurs personnes dans une cellule (`\|`) |
+| `role` ou `colonne_role` | l'un des deux | Un rôle fixe, ou une colonne d'intitulés (traduits par `roles`) |
+| `colonne_page_imprimee`, `colonne_titre` | aucune | Page imprimée, titre de la pièce |
+| `type_piece` | `Dessin` | Type des pièces créées |
+
+**`ours`** : un JSON aux entrées « rôle : nom ».
+
+| Clé | Défaut | Rôle |
+|---|---|---|
+| `cles` | `[Créateur, Contributeur]` | Clés JSON qui portent les entrées |
+| `type_piece_ours` | `Ours` | Type de la pièce de l'item |
+
+**`personnes`** : un tableau de personnes, sans pièce.
+
+| Clé | Défaut | Rôle |
+|---|---|---|
+| `colonne_forme` | obligatoire | Forme(s) publiée(s) |
+| `separateur_formes` | `" / "` | Plusieurs formes dans une cellule |
+| `marqueur_pseudonyme` | `"*"` | Marque d'un pseudonyme, ôtée de la forme |
+| `colonne_nom`, `colonne_prenom` | aucune | Donnent le nom civil (`Nom, Prénom`) |
+| `colonne_naissance`, `colonne_mort` | aucune | Dates, en texte |
+| `colonne_forme_retenue` | aucune | Forme normalisée ; sinon la première forme lue |
+| `colonne_liens` | aucune | URL séparées par des blancs |
+
+Exemples, sur le corpus d'essai Por Favor : l'index des dessins de chaque
+numéro, son ours, la table des personnes.
+
+```yaml
+forme: tableau
+annexe: "*.xls"
+colonne_image: Código
+colonne_personne: Gráficos
+colonne_page_imprimee: Página
+role: Dessin
+```
+
+```yaml
+forme: ours
+roles:
+  Director: Direction
+  Consejo de dirección: Conseil de direction
+  Colaboradores: Collaboration
+  Diseño gráfico: Conception graphique
+```
+
+```yaml
+forme: personnes
+annexe: "*.ods"
+colonne_forme: "Nom ou pseudo publié"
+colonne_nom: Nom
+colonne_prenom: Prenom
+colonne_naissance: "Année naissance"
+colonne_mort: "Année mort"
+colonne_forme_retenue: "Normalisé AFNOR NF Z 44-061"
+colonne_liens: "Liens externes"
+```
 
 ## Exemples
 

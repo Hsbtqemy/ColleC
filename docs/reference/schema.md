@@ -409,6 +409,91 @@ sur `page_fichier` ; à part de `item_fts`.
 
 ---
 
+### Index de personnes (TRA-1)
+
+Couche ColleC, jamais poussée vers Nakala. Une **pièce** est ce qu'on repère
+dans un item (un dessin, un article, l'ours) ; ses **emplacements** disent sur
+quelles images (aucun : l'item entier) ; ses **participations** disent qui y a
+fait quoi. Note de cadrage :
+`docs/developpeurs/texte-index-annotation-cadrage.md` § 6.
+
+La **clé** d'une forme (`cle`) sert au rapprochement : sans accents, casse
+ignorée, espaces resserrées (300 caractères au plus).
+
+**`personne`**
+
+| Colonne | Type | Contraintes | Notes |
+|---|---|---|---|
+| `id` | INTEGER | PK | |
+| `forme_retenue`, `cle` | TEXT, VARCHAR(300) | NOT NULL | Clé indexée |
+| `genre` | VARCHAR(20) | NOT NULL | `personne` ou `collectif` |
+| `naissance`, `mort` | VARCHAR(30) | | Texte libre (« 1927 », « vers 1930 ») |
+| `notes` | TEXT | | |
+| `uri_idref`, `uri_bnf`, `uri_viaf`, `uri_wikidata` | TEXT | | Liens d'autorité, saisis à la main (http ou https) |
+| `liens` | JSON | NOT NULL | Autres URL (liste) |
+| `lot_id` | VARCHAR(36) | | Lot d'import qui l'a créée |
+| `cree_le`, `cree_par`, `modifie_le`, `modifie_par`, `version` | | | Traçabilité, verrou optimiste |
+
+**`variante_personne`** : `personne_id` (FK CASCADE), `forme`, `cle`, `genre`
+(`graphie`, `signature`, `monogramme`, `pseudonyme`, `nom_civil`), `lot_id`,
+`cree_le`. UNIQUE (`personne_id`, `cle`). Une forme ne désigne jamais deux
+personnes : l'ajouter à une autre est refusé (on fusionne).
+
+**`lien_personne`** : `personne_id` (le pseudonyme, souvent un collectif),
+`liee_id` (le membre), `type` (`pseudonyme_de`), `cree_le`. FK CASCADE ;
+UNIQUE (`personne_id`, `liee_id`, `type`) ; CHECK `personne_id <> liee_id`.
+
+**`piece`**
+
+| Colonne | Type | Contraintes | Notes |
+|---|---|---|---|
+| `id` | INTEGER | PK | |
+| `item_id` | INTEGER | FK → `item.id` ON DELETE CASCADE, NOT NULL | |
+| `type` | VARCHAR(120) | NOT NULL | Code d'une valeur du vocabulaire `type_piece` |
+| `titre`, `notes` | TEXT | | |
+| `origine` | TEXT | | `fichier#ligne` d'une pièce importée (le nom du JSON pour un ours) |
+| `lot_id` | VARCHAR(36) | | |
+| `cree_le`… `version` | | | Traçabilité |
+
+**Contraintes :** UNIQUE (`item_id`, `origine`) : relancer un import ne
+recrée pas la pièce.
+
+**`emplacement`** : `piece_id` (FK CASCADE), `ordre` (ordre de lecture),
+`fichier_id` (FK CASCADE), `page` (1 pour une image, CHECK ≥ 1),
+`annotation_id` (FK → `annotation_region.id` SET NULL : la zone, au lot 3),
+`page_imprimee` (étiquette lue, VARCHAR(30)).
+
+**`participation`**
+
+| Colonne | Type | Contraintes | Notes |
+|---|---|---|---|
+| `id` | INTEGER | PK | |
+| `piece_id` | INTEGER | FK → `piece.id` ON DELETE CASCADE, NOT NULL | |
+| `personne_id` | INTEGER | FK → `personne.id` ON DELETE CASCADE, NOT NULL | |
+| `variante_id` | INTEGER | FK → `variante_personne.id` ON DELETE SET NULL | La forme lue, si elle diffère de la forme retenue |
+| `role` | VARCHAR(120) | NOT NULL | Code d'une valeur du vocabulaire `role_participation` |
+| `certitude` | VARCHAR(20) | NOT NULL | `signee`, `attribuee` (défaut), `douteuse` |
+| `lot_id` | VARCHAR(36) | | |
+| `cree_le`… `version` | | | Traçabilité |
+
+**Contraintes :** UNIQUE (`piece_id`, `personne_id`, `role`).
+
+**`lot_index`** : `id` (UUID), `forme` (`tableau`, `ours`, `personnes`,
+`fusion`), `source`, `bilan` (JSON : ce qui a été créé), `donnees` (JSON :
+l'état d'avant une fusion), `cree_le`, `cree_par`, `annule_le`, `annule_par`.
+Annuler un import retire ses pièces, participations et variantes, et ses
+personnes restées sans participation ni lien ; annuler une fusion recrée la
+personne absorbée.
+
+Les vocabulaires `role_participation` et `type_piece` sont globaux
+(table `vocabulaire`) ; une valeur s'y crée au premier usage.
+
+Une base antérieure (sans ces tables) est refusée au démarrage avec
+« table personne absente » : `uv run alembic -x db=<chemin de la base>
+upgrade head` (migration `tra1_index`).
+
+---
+
 ### `champ_personnalise`
 
 Définit les champs étendus utilisables par une collection.

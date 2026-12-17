@@ -122,6 +122,7 @@ nav:
     - Annotations IIIF: guide/annotations.md
     - Recherche: guide/recherche.md
     - Liseuse de consultation: guide/liseuse.md
+    - Index de personnes: guide/personnes.md
     - Assistant d'import (web): guide/import-assistant.md
     - Champs personnalisés + vocabulaires: guide/champs-vocabulaires.md
     - Depuis un notebook Python: guide/notebook.md
@@ -137,6 +138,7 @@ nav:
       - renommer: guide/cli/renommer.md
       - deriver: guide/cli/deriver.md
       - texte: guide/cli/texte.md
+      - index: guide/cli/index-personnes.md
       - nakala: guide/cli/nakala.md
       - sharedocs: guide/cli/sharedocs.md
       - utilisateurs: guide/cli/utilisateurs.md

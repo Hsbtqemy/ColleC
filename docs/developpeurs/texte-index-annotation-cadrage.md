@@ -1,7 +1,8 @@
 # Texte, index et annotation — note de cadrage (TRA-1)
 
 > Ouverte le 2026-12-16 avec Hugo, à la clôture d'ORG-1.
-> **Statut : lot 1 (Texte) livré le 2026-12-16** (§ 10) ; lots 2 à 5 à venir.
+> **Statut : lot 1 (Texte) livré le 2026-12-16, lot 2 (Index de personnes) le
+> 2026-12-17** (§ 10) ; lots 3 à 5 à venir.
 > Fixe le modèle avant tout code,
 > comme le demande la fiche `pilotage/TRA-1.md`. Part des orientations de
 > [`texte-index-annotation.md`](texte-index-annotation.md) (2026-12-10) et
@@ -25,6 +26,11 @@
 | Extracteur de la couche texte | **pypdfium2**, déjà une dépendance (§ 4) ; pdfplumber écarté après essai (décidé à l'ouverture du lot 1) |
 | Binaire Nakala d'un PDF | **Temporaire** au lot 1 : téléchargé, lu, effacé ; le cache de l'instance vient avec le rendu des pages (lot 3, § 3) |
 | Panneau « Transcription du scan » | Il devient le **texte de la page** (`page_fichier`) ; la description Nakala d'un fichier se modifie sous son nom dans le panneau des fichiers |
+| Tableurs `.xls` et `.ods` | **xlrd** (licence BSD, sans dépendance) lit le `.xls` ; l'`.ods` se lit avec la bibliothèque standard (zip + XML). Les deux servent aussi à l'import d'items (décidé à l'ouverture du lot 2, 2026-12-17) |
+| Tableau de personnes | **Troisième forme d'import** de l'index, à côté de l'index tabulaire et de l'ours : formes publiées, pseudonyme marqué, nom civil, dates, forme retenue, liens (§ 6) |
+| Profil d'import de l'index | Un **YAML** pour la CLI, un **formulaire** (colonnes proposées d'après leur nom) sur la page d'un item |
+| Doublons | **Fusion** annulable et **suggestions** (doublons probables) dans l'aperçu d'un import et sur la page d'une personne ; jamais de rapprochement approché sans validation (§ 6) |
+| Export W3C `identifying` | Reporté au **lot 3**, avec les zones : sans zone, il n'y a rien à identifier. Le lot 2 sort l'index en tableur |
 
 **Corpus d'essai.** ColleC n'est pas encore en service : il mûrit d'abord
 (précisé par Hugo le 2026-12-16). Por Favor (`10.34847/nkl.716dhx95`, PDF à
@@ -191,18 +197,22 @@ source quand il le faut.
 Le modèle esquissé le 2026-12-10 (`texte-index-annotation.md` § 4) est retenu.
 Les tables :
 
-**`personne`** : `forme_retenue` ; `genre` (`personne` ou `collectif`) ;
-`notes` ; liens manuels `uri_idref`, `uri_bnf`, `uri_viaf`, `uri_wikidata`.
+**`personne`** : `forme_retenue` et sa `cle` de rapprochement ; `genre`
+(`personne` ou `collectif`) ; `naissance`, `mort` (texte libre : « 1927 »,
+« vers 1930 ») ; `notes` ; liens manuels `uri_idref`, `uri_bnf`, `uri_viaf`,
+`uri_wikidata`, et d'autres `liens` (une liste d'URL).
 
-**`variante_personne`** : `personne_id`, `forme`, `genre` (`graphie`,
-`signature`, `monogramme`, `pseudonyme`) ; unique par personne et forme.
+**`variante_personne`** : `personne_id`, `forme`, `cle`, `genre` (`graphie`,
+`signature`, `monogramme`, `pseudonyme`, `nom_civil`) ; unique par personne et
+clé.
 
 **`lien_personne`** : `personne_id`, `liee_id`, `type` (`pseudonyme_de`).
 Un pseudonyme collectif est une personne de genre `collectif` liée à
 chacun de ses membres.
 
 **`piece`** : ce qu'on repère dans un item. `item_id`, `type` (vocabulaire
-contrôlé : dessin, article, photo, publicité…), `titre` facultatif, `notes`.
+contrôlé : dessin, article, photo, publicité…), `titre` facultatif, `notes` ;
+`origine` (`fichier#ligne`) pour une pièce importée.
 
 **`emplacement`** : `piece_id`, `ordre` (ordre de lecture), `fichier_id` et
 `page`, zone facultative (`annotation_id` vers `AnnotationRegion`, mêmes
@@ -212,6 +222,14 @@ par pièce : 0 pour « X a collaboré au n° 12 ».
 **`participation`** : `piece_id`, `personne_id`, `variante_id` facultative (la
 forme lue sur la pièce), `role` (vocabulaire contrôlé : dessin, texte,
 photographie, traduction…), `certitude` (`signee`, `attribuee`, `douteuse`).
+
+**`lot_index`** : un import ou une fusion (`forme` : `tableau`, `ours`,
+`personnes`, `fusion`), sa source, son bilan, qui et quand ; `annule_le`. Les
+pièces, participations, personnes et variantes créées portent son `lot_id`.
+Une fusion y garde l'état d'avant (`donnees`) pour se défaire.
+
+Les deux vocabulaires (`role_participation`, `type_piece`) sont globaux ; une
+valeur s'y crée au premier usage (saisie, ou table de rôles d'un import).
 
 Règles :
 
@@ -224,8 +242,9 @@ Règles :
 - **Créateurs Nakala** : proposés à la volée depuis les métadonnées de l'item
   (une participation au niveau de l'item, à rapprocher d'une personne). Rien
   n'est écrit tant qu'on ne valide pas.
-- **Export** : une participation sur une zone sort en annotation W3C
-  `identifying` ; l'index entier sort aussi en tableur (principe 2).
+- **Export** : l'index entier sort en tableur (CSV ou Excel, principe 2),
+  pour la base, un fonds ou une collection. Une participation sur une zone
+  sortira en annotation W3C `identifying` au lot 3 (décidé le 2026-12-17).
 - Les zones `identifying` existantes ne sont pas converties : ColleC n'a pas
   encore servi sur des données réelles, elles restent des annotations.
 
@@ -237,7 +256,7 @@ chaque numéro joint **un tableur des dessins page par page** et **son ours**
 en JSON (§ 12). Saisir à la main ce qui existe déjà n'a pas de sens : l'index
 s'importe.
 
-Deux formes, généralisées au-delà de Por Favor :
+Trois formes, généralisées au-delà de Por Favor :
 
 1. **Un index tabulaire** : une ligne par emplacement. Un profil dit quelle
    colonne désigne l'image (nom de fichier, code, ou numéro d'ordre), laquelle
@@ -249,6 +268,13 @@ Deux formes, généralisées au-delà de Por Favor :
 2. **Un ours** : une liste « rôle : nom ». Chaque entrée donne une
    participation à une pièce **sans emplacement** de type « ours », au niveau
    de l'item (« Forges, conseil de direction, n° 2 »).
+3. **Un tableau de personnes** (ajouté le 2026-12-17, d'après la table jointe
+   à Por Favor) : une ligne par personne, sans pièce. La forme publiée (« Cesc* »
+   ; « Martín Morales / Martinmorales* » pour deux formes), le nom et le
+   prénom (qui donnent le nom civil, `Nom, Prénom`), les dates, une forme
+   retenue (une forme normalisée, sinon la première forme lue), des liens. Une
+   marque du profil (`*`) désigne un pseudonyme. Une personne déjà dans
+   l'index reçoit seulement les variantes qui lui manquent.
 
 Le tableur ou l'ours vient d'un fichier `annexe` de l'item (téléchargé de
 Nakala comme le reste), ou d'un tableur unique pour tout un fonds. Règles :
@@ -272,6 +298,27 @@ Nakala comme le reste), ou d'un tableur unique pour tout un fonds. Règles :
   modèle de `OperationFichier` (principe 4).
 - **Relancer** n'ajoute pas de doublon : une pièce importée garde la trace de
   sa ligne d'origine (fichier, ligne) et n'est pas recréée.
+- **Lancement** : `archives-tool index importer` avec un profil YAML (un item,
+  un fonds, une collection, ou un tableur donné), en simulation par défaut ;
+  ou la page « Index » d'un item, qui importe une de ses annexes avec un
+  profil saisi dans un formulaire. Référence des profils :
+  `docs/reference/profils.md`.
+
+### Doublons : suggestions et fusion
+
+Le rapprochement reste exact. Ce qui ressemble est seulement **suggéré** :
+même clé, même forme sans espaces ni ponctuation (« Martín Morales » et
+« Martinmorales »), un seul mot à une lettre près (« Osky », « Oski » ;
+quatre lettres au moins), ou le même nom de famille avec une initiale
+compatible (« J. Ilario » et « Ilario, José »). Les suggestions paraissent
+dans l'aperçu d'un import (pour une personne nouvelle) et sur la page d'une
+personne.
+
+La **fusion** fait d'une personne une variante d'une autre : ses variantes,
+participations et liens passent à celle qu'on garde, qui reçoit aussi ce
+qu'elle n'avait pas (dates, liens d'autorité, notes). C'est un lot : l'annuler
+recrée la personne absorbée (sous un nouvel identifiant) et lui rend ce qui
+existe encore.
 
 ## 7. Les commentaires
 
@@ -355,11 +402,15 @@ Annotorious, qui formait avec lui le lot 2 du premier ordre.
    liseuse ne montre que les pages ; les autres fichiers s'ouvrent ou se
    téléchargent à part (un PDF s'ouvre hors séquence, `?autre=`). Le texte
    d'une page se saisit et se verrouille dans la visionneuse de catalogage.
-   Reste à éprouver sur tout Por Favor (§ 12) : la simulation sur la base
-   d'exploration demande de télécharger les PDF depuis Nakala production.
-2. **Index de personnes** : les tables, l'import d'un index tabulaire et d'un
-   ours, la page d'une personne, les échelles calculées ; saisie à la main sans
-   zone.
+   Éprouvé sur tout Por Favor le 2026-12-16 (§ 12).
+2. **Index de personnes** — *livré le 2026-12-17* : les tables (§ 6), la
+   saisie à la main sans zone et les créateurs Nakala proposés (page « Index »
+   d'un item), l'import d'un index tabulaire, d'un ours et d'un tableau de
+   personnes (`archives-tool index importer`, ou une annexe depuis la page
+   d'un item), en lot annulable ; la page d'une personne (fiche, variantes,
+   liens, pièces une fois chacune, suggestions, fusion), l'index de la base,
+   d'un fonds ou d'une collection et son export en tableur. Lecture des
+   `.xls` et `.ods`. Éprouvé sur Por Favor (§ 12).
 3. **Annotorious 3 et zones** : la page de test, la migration, les zones sur
    les emplacements, les pages de PDF sans image rendues et annotables.
 4. **Commentaires sur un passage** : ancrage par citation et réancrage.
@@ -408,7 +459,7 @@ Rapatrié sans clé, en lecture seule, dans une base d'exploration à part
   donne « 300 x 235 mm, 36 p. ».
 - **Dimensions** des images : absentes de la base (`largeur_px` vide).
 - À vérifier sur l'ensemble avant de s'y fier : que tous les tableurs ont les
-  mêmes colonnes.
+  mêmes colonnes (vérifié le 2026-12-17 : oui pour les 172 `.xls`, ci-dessous).
 
 ### Simulation du texte sur tout le fonds (2026-12-16)
 
@@ -457,3 +508,30 @@ rien d'écrit.
   pas ; et le **lettrage à la main** (bulles, titres dessinés, environ une
   page pleine sur seize) rendu en bruit, inutilisable. C'est là qu'une autre
   reconnaissance, ou la saisie, servira (lots 3 et 5).
+
+### Annexes et index (2026-12-17)
+
+Les 350 annexes (`.xls`, `.ods`, `.json`) téléchargées de Nakala production,
+sans clé, en lecture seule (2,2 Mo) ; les imports essayés sur une copie de la
+base d'exploration.
+
+- **Les 172 `.xls`** ont les mêmes colonnes (`Código`, `Página`, `Gráficos`).
+- **Les 5 `.ods`** sont dans les items de documentation du fonds (sans PDF) :
+  la **table des personnes** (89 lignes ; `*` marque un pseudonyme, « / »
+  sépare deux formes, une forme normalisée AFNOR sur 8 lignes, des liens sur
+  45), l'index de tous les dessins (496 lignes), l'ours de toute la revue, une
+  liste de noms et une fiche de la revue.
+- **Les 173 ours** (`.json`) ont la même forme : 5993 entrées « rôle : nom »,
+  sous `Créateur` (le directeur) et `Contributeur`, en 12 intitulés.
+- **Import de la table des personnes** : 89 personnes et 97 variantes ; Cesc a
+  pour forme retenue « Cesc (1927-2006) », avec pour variantes « Cesc »
+  (pseudonyme) et « Vila i Rufas, Francesc » (nom civil).
+- **Import de l'index des dessins** : 453 pièces ; 41 lignes sans nom ; 2
+  images introuvables (n° 106 p. 13 et n° 151 p. 3, deux des images
+  manquantes déjà vues).
+- **Import des ours** (les 12 intitulés rangés par la table du profil) : 5993
+  participations dans 173 pièces ; 95 % des noms rapprochés d'une personne
+  déjà là. Suggestions justes parmi les nouvelles : « J. Ilario » → « Ilario,
+  José », « Osky » → « Oski », « Angel Casas » → « Casas, Àngel ».
+- **Relancés**, les trois imports ne créent rien. Cesc porte alors 493
+  pièces ; l'index du fonds compte 97 personnes.

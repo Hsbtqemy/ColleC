@@ -30,8 +30,8 @@ Désactivé en mode lecture seule.
 
 ### 1. Tableur (`/import/<sid>/tableur`)
 
-Upload du fichier source : CSV (séparateur auto-détecté) ou Excel
-(`.xlsx` ; un `.xls` est à enregistrer d'abord en `.xlsx`). Le contenu
+Upload du fichier source : CSV (séparateur auto-détecté), Excel
+(`.xlsx`, `.xls`) ou OpenDocument (`.ods`). Le contenu
 est lu en texte, sans inférence de type (préserve les zéros initiaux des cotes, les caractères Unicode),
 NFC + strip, et les sentinelles nulles courantes (`""`, `"n/a"`,
 `"none"`, `"s.d."`, `"NaN"`) sont converties en `None`.

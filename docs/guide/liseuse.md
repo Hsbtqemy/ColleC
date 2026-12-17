@@ -50,7 +50,19 @@ l'extension du fichier courant :
   avec zoom natif, pan, niveaux de détail. Source IIIF Nakala
   préférée (streaming progressif sans téléchargement complet) ;
   fallback aperçu local si dérivé généré ; sinon `<img>` direct.
-- **PDF** → viewer **PDF.js** embedded (build legacy + WASM
+- **PDF qui tient lieu des pages** (un item fait d'un seul PDF, sans
+  image de page) → **page par page**, chaque page rendue en image par le
+  serveur et montrée dans OpenSeadragon, comme une image : zoom, zones,
+  pièces de l'index (TRA-1, lot 3 bis). Une barre « ‹ page / N › » mène
+  d'une page à l'autre (`?page=N`) ; **« Document entier »** (`&vue=pdf`)
+  ouvre le PDF dans PDF.js, « ← Page par page » y revient. La page arrive
+  d'abord à mi-résolution, la pleine résolution (300 dpi au plus, jamais
+  au-delà du scan embarqué) se charge au zoom. Le premier affichage d'un PDF
+  de Nakala le télécharge dans le cache de l'instance
+  ([`cache`](cli/cache.md)) ; chaque page se rend une fois (moins d'une
+  seconde pour une page de Por Favor).
+- **Autre PDF** (le PDF complet d'un item qui a aussi les images de ses
+  pages) → viewer **PDF.js** embedded (build legacy + WASM
   OpenJPEG pour décoder les images JP2 typiques des fac-similés
   Nakala). Mode scroll continu : toutes les pages affichées d'un
   bloc, lazy render via IntersectionObserver. Couche texte OCR

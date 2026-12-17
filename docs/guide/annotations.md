@@ -32,8 +32,10 @@ un pivot d'autorité utilisable par toute application externe
 ### 2. Annoter sur la visionneuse
 
 Aller sur `/item/<cote>/visionneuse?fonds=<f>` (page catalographique).
-Choisir un fichier image dans le panneau gauche (les PDFs et non-images
-n'ont pas d'annotation).
+Choisir un fichier image dans le panneau gauche, ou un PDF qui tient lieu
+des pages de l'item : il s'affiche page par page, rendu en image, et chaque
+page reçoit ses annotations (TRA-1, lot 3 bis ; `?page=N`). Les autres PDF
+et les fichiers qui ne sont pas des images n'ont pas d'annotation.
 
 Cliquer le bouton **Annoter** en haut-droite du viewer (sous les
 contrôles OSD natifs) — il bascule entre mode lecture et mode édition.
@@ -198,9 +200,11 @@ consultation pure des annotations existantes.
 
 ## Hors scope
 
-- **Annotation de PDFs** : Annotorious cible les images uniquement.
-  Annoter un PDF nécessiterait un autre stack (PDF.js + annotations
-  natives PDF). Le bouton Annoter est masqué sur les PDFs.
+- **Annotations natives d'un PDF** : Annotorious annote des images. Une
+  page de PDF qui tient lieu des pages de l'item s'annote une fois rendue en
+  image (la zone garde sa page, `AnnotationRegion.page`, et sa cible W3C la
+  dit par `#page=N`) ; le bouton Annoter reste masqué sur un PDF montré dans
+  PDF.js.
 - **Multi-utilisateurs concurrents sur une même région** : le verrou
   optimiste (version) protège contre les écrasements silencieux, mais
   pas de mécanisme de notification en temps réel.

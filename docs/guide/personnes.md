@@ -32,6 +32,12 @@ Sur la notice d'un item, **« Index »** ouvre ses pièces et leurs personnes.
   dont elle fait partie ; une personne de plus (ou la même dans un autre
   rôle) ; une image de plus, ou une image en moins.
 
+Un item fait d'un **seul PDF** (sans image de page) se décrit **page par
+page** : le PDF figure parmi les images, avec « (préciser la page) », et un
+champ **« Page du PDF »** dit où est la pièce (1 par défaut ; refusée si le
+PDF n'a pas cette page). L'index affiche « num.pdf — p. 3 » et mène à cette
+page dans la liseuse.
+
 Une pièce peut **faire partie** d'une autre : les dessins d'une rubrique,
 les photos d'un entretien. Chaque contribution est sa propre pièce, avec ses
 personnes et ses images ; l'index de l'item les montre en arbre, chaque pièce
@@ -152,7 +158,9 @@ visionneuse, sans nom, à rattacher ou supprimer.
 
 L'export « zones en W3C » de l'index donne une annotation `identifying` par
 participation sur une zone (la zone, la personne, le rôle) ; le tableur a une
-colonne « zone ». Pas encore de zone sur une page de PDF sans image.
+colonne « zone ». Une page de PDF se zone comme une image : la page
+« Tracer la zone » la montre rendue en image ; la zone garde sa page, en
+pixels de la page à 300 dpi, et sa cible W3C la dit par `#page=N`.
 
 ## Dans la liseuse
 

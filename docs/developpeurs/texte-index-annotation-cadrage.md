@@ -1,8 +1,9 @@
 # Texte, index et annotation — note de cadrage (TRA-1)
 
 > Ouverte le 2026-12-16 avec Hugo, à la clôture d'ORG-1.
-> **Statut : lot 1 (Texte) livré le 2026-12-16, lot 2 (Index de personnes) le
-> 2026-12-17** (§ 10) ; lots 3 à 5 à venir.
+> **Statut : lot 1 (Texte) livré le 2026-12-16, lots 2 (Index de personnes)
+> à 3 bis (Pages de PDF et cache) le 2026-12-17** (§ 10) ; lots 4 et 5 à
+> venir.
 > Fixe le modèle avant tout code,
 > comme le demande la fiche `pilotage/TRA-1.md`. Part des orientations de
 > [`texte-index-annotation.md`](texte-index-annotation.md) (2026-12-10) et
@@ -24,7 +25,7 @@
 | Moteurs | **EasyOCR** au départ (éprouvé dans BéDéditeur), **Tesseract** à évaluer |
 | Autorités | **Lien manuel** (IdRef, BnF, VIAF, Wikidata) dès l'index ; la recherche assistée (API IdRef) plus tard, en lot à part |
 | Extracteur de la couche texte | **pypdfium2**, déjà une dépendance (§ 4) ; pdfplumber écarté après essai (décidé à l'ouverture du lot 1) |
-| Binaire Nakala d'un PDF | **Temporaire** au lot 1 : téléchargé, lu, effacé ; le cache de l'instance vient avec le rendu des pages (lot 3, § 3) |
+| Binaire Nakala d'un PDF | **Temporaire** au lot 1 : téléchargé, lu, effacé ; **gardé dans le cache de l'instance** depuis le lot 3 bis (`binaires/`), pour l'extraction comme pour le rendu des pages : un PDF ne se télécharge qu'une fois |
 | Panneau « Transcription du scan » | Il devient le **texte de la page** (`page_fichier`) ; la description Nakala d'un fichier se modifie sous son nom dans le panneau des fichiers |
 | Tableurs `.xls` et `.ods` | **xlrd** (licence BSD, sans dépendance) lit le `.xls` ; l'`.ods` se lit avec la bibliothèque standard (zip + XML). Les deux servent aussi à l'import d'items (décidé à l'ouverture du lot 2, 2026-12-17) |
 | Tableau de personnes | **Troisième forme d'import** de l'index, à côté de l'index tabulaire et de l'ours : formes publiées, pseudonyme marqué, nom civil, dates, forme retenue, liens (§ 6) |
@@ -36,6 +37,10 @@
 | Mur d'une personne | **Une carte par pièce** (sa première image), par date de l'item puis par cote ; les pièces sans image (l'ours) en liste, sans vignette (lot 2 bis) |
 | Lot 3 coupé en deux | **Lot 3** : zones sur les emplacements et export `identifying`, sur les images ; **lot 3 bis** : pages de PDF rendues à 300 dpi, `AnnotationRegion.page`, cache du binaire purgeable (2026-12-17) |
 | Tracer la zone d'un emplacement | **Les deux** : depuis l'index de l'item (« Tracer la zone » sur un emplacement) et dans la visionneuse (une annotation rattachée à une pièce de l'image par le widget « Pièce de l'index ») ; une zone revient à un emplacement au plus (lot 3) |
+| Affichage d'une page de PDF | **Page rendue en image** par le serveur, montrée dans OpenSeadragon (zoom, zones, pièces de l'index), avec une navigation entre pages, dans la visionneuse comme dans la liseuse, pour un PDF qui tient lieu des pages de l'item ; PDF.js reste pour le document entier (« Document entier », `vue=pdf`) (lot 3 bis, 2026-12-17) |
+| Résolution du rendu | **Deux niveaux** : la page se rend une fois, à 300 dpi sans dépasser la résolution du scan embarqué (plancher 150), en JPEG qualité 85 ; la moitié s'affiche d'abord, la pleine résolution au zoom. Les zones restent en pixels de référence à 300 dpi (lot 3 bis, après la sonde du § 12) |
+| Cache de l'instance | **À côté de la base** (`<base>.cache/`), déplaçable par la clé `cache` de la configuration ; `archives-tool cache etat` et `cache vider` (simulation par défaut) (lot 3 bis) |
+| Index sur une page de PDF | **Page par page** : les images proposées à l'index comprennent un PDF qui tient lieu des pages, avec sa page (« num.pdf — p. 3 ») ; une pièce s'y place et sa zone s'y trace (lot 3 bis) |
 | Corps `identifying` | **Calculés à la lecture** depuis les participations de la pièce : la zone ne garde que sa géométrie (et son corps propre, pour une annotation de la visionneuse) ; une correction de l'index s'y reporte sans réécrire la zone (lot 3) |
 | Tolérances du rapprochement | **Partout, marquées** : les suggestions du texte et les imports rapprochent aussi un nom sans espaces ni ponctuation (« O S K I »), puis sans l'ordre des mots (« Jaime Perich »), quand une seule personne répond ; l'aperçu marque chaque rapprochement toléré et l'écriture ajoute la forme lue en variante (graphie) (lot 2 ter, 2026-12-17, § 11) |
 | Pièces d'une ligne de crédit | **Article et parties** : un crédit principal (texte, scénario, entretien) donne une pièce « Article » ; les autres crédits de la ligne (dessin, photo) en sont des parties ; une ligne sans crédit principal donne des pièces à part (lot 2 ter) |
@@ -93,7 +98,12 @@ recadré : on la ramène par un facteur d'échelle (BéDéditeur
 `pipeline/ocr.py`, `_open_image`).
 
 **`AnnotationRegion.page`** : entier, 1 par défaut ; la migration met 1 aux
-zones existantes.
+zones existantes. *Livré au lot 3 bis (migration `tra1_page_annotation`) :
+l'API des annotations lit et écrit une page (`?page=N`, ou le fragment
+`#page=N` de la source W3C), et la cible W3C d'une zone sur un PDF dit sa
+page par ce fragment. Le rendu d'une page peut être plus petit que la
+référence (un scan à 200 dpi se rend à 200) : la visionneuse ramène la zone
+à la référence, comme pour l'aperçu d'une image.*
 
 ### Plusieurs représentations d'une même page
 
@@ -486,9 +496,19 @@ Annotorious, qui formait avec lui le lot 2 du premier ordre.
    `Fichier.largeur_px`, § 3) ; l'export d'une participation sur une zone
    en annotation W3C `identifying` (`index exporter -o x.json`, lien
    « zones en W3C ») et la colonne « zone » du tableur. Sans migration.
-3 bis. **Pages de PDF et cache** (coupé du lot 3 le 2026-12-17) : les pages
-   de PDF sans image rendues à 300 dpi et annotables, `AnnotationRegion.page`
-   (migration), le cache du binaire d'un PDF rapatrié, purgeable.
+3 bis. **Pages de PDF et cache** — *livré le 2026-12-17* (coupé du lot 3 le
+   même jour) : un PDF qui tient lieu des pages de l'item (aucune image de
+   page) s'affiche page par page dans la visionneuse et la liseuse, chaque
+   page rendue en image par pypdfium2 et montrée dans OpenSeadragon, avec la
+   barre « ‹ page / N › » et « Document entier » (PDF.js) ; deux niveaux
+   (moitié, puis pleine au zoom), à 300 dpi plafonné au scan embarqué ;
+   `AnnotationRegion.page` (migration `tra1_page_annotation`) : annotations,
+   zones de l'index et widget « Pièce de l'index » par page ; l'index d'un
+   item place une pièce sur une page du PDF (vérifiée contre le nombre de
+   pages) ; le cache de l'instance à côté de la base (binaires de Nakala,
+   pages rendues), qui sert aussi l'extraction du texte et l'import d'une
+   annexe, mesuré et vidé par `archives-tool cache etat|vider`. Aucune
+   dépendance nouvelle (pypdfium2 et Pillow l'étaient déjà).
 4. **Commentaires sur un passage** : ancrage par citation et réancrage.
 5. **Mode transcription et moteurs** : la page dédiée, l'extra `[ocr]`,
    EasyOCR puis l'évaluation de Tesseract.
@@ -832,3 +852,31 @@ tracer (le bouton « Annoter » ne l'appelait pas : corrigé) ; une sortie de
 l'image juste après un tracé, sans mouvement du pointeur entre les deux,
 lève une erreur `getAttribute` dans son code de survol (bénin, propre au
 pilotage par un robot).
+
+### Rendu des pages de Por Favor (2026-12-17)
+
+Sonde avant le lot 3 bis, sur le n° 2 (36 pages, 21,9 Mo ; pages de
+675 × 885 points, chacune faite d'un scan JPEG 2000 de 2811 × 3688 px, soit
+environ 300 dpi). Par page, avec pypdfium2 :
+
+| Rendu | Temps | Poids |
+|---|---|---|
+| 100 dpi | 0,18 s | 0,29 Mo |
+| 150 dpi | 0,36 s | 0,65 Mo |
+| 200 dpi | 0,46 s | 0,99 Mo |
+| 300 dpi, JPEG qualité 85 | 0,50 s | 1,85 Mo |
+| 300 dpi, JPEG qualité 75 | 0,50 s | 1,44 Mo |
+| WebP qualité 80 | 1,75 s d'encodage | 1,04 Mo |
+| 150 dpi tiré du rendu à 300 (Lanczos) | + 0,11 s | 0,66 Mo |
+
+Le décodage du scan domine : rendre à 300 dpi coûte à peine plus qu'à 200.
+D'où le choix de deux niveaux tirés d'un seul rendu (§ 1). Livré, le service
+rend une page en 0,7 s environ (les deux niveaux écrits), pour 0,4 à 0,6 Mo
+la moitié et 1,2 à 1,7 Mo la pleine.
+
+Les items de Por Favor portent les images de leurs pages : leur PDF complet
+reste dans PDF.js (c'est un document, hors séquence) et c'est sur les images
+que vont zones et index. Le mode page par page sert un item fait d'un seul
+PDF ; un test en navigateur l'éprouve (feuilleter, tracer une zone sur la
+page 2 depuis l'index, rattacher une annotation de la visionneuse à la pièce
+de la page).

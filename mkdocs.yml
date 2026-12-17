@@ -138,6 +138,7 @@ nav:
       - renommer: guide/cli/renommer.md
       - deriver: guide/cli/deriver.md
       - texte: guide/cli/texte.md
+      - cache: guide/cli/cache.md
       - index: guide/cli/index-personnes.md
       - nakala: guide/cli/nakala.md
       - sharedocs: guide/cli/sharedocs.md

@@ -61,7 +61,14 @@ Annotorious 3.10 échoue sous la CSP (pixi.js exige `unsafe-eval`), on garde la
 dans la visionneuse (widget « Pièce de l'index »), corps `identifying` calculés à
 la lecture, zones en pixels de référence, export W3C `identifying` et colonne
 « zone » du tableur. Pages de PDF et cache coupés en lot 3 bis. Passe de QA :
-`pilotage/qa/tra-1-zones.md`.
+`pilotage/qa/tra-1-zones.md`. Lot 3 bis (pages de PDF et cache) livré le 17 décembre,
+après une sonde du rendu sur Por Favor (cadrage § 12) : un PDF qui tient lieu des pages
+d'un item s'affiche page par page, rendu en image dans OpenSeadragon (deux niveaux, 300
+dpi plafonné au scan embarqué), « Document entier » garde PDF.js ;
+`AnnotationRegion.page` (migration `tra1_page_annotation`), annotations, zones et pièces
+de l'index par page ; cache de l'instance à côté de la base (PDF de Nakala, pages
+rendues), servi aussi à l'extraction du texte, `archives-tool cache etat|vider`. Passe
+de QA : `pilotage/qa/tra-1-pages-pdf.md`.
 
 ## Reste
 
@@ -195,9 +202,10 @@ la lecture, zones en pixels de référence, export W3C `identifying` et colonne
 - [x] Une participation sur une zone sort en annotation W3C `identifying` (test)
 
 ### Pages de PDF et cache
-- [ ] Une page de PDF sans image s'affiche dans la visionneuse et reçoit des zones,
-  stockées avec leur page en pixels de référence (300 dpi)
-- [ ] Le binaire d'un PDF rapatrié se garde dans un cache de l'instance, purgeable par
+- [x] Une page de PDF sans image s'affiche dans la visionneuse et reçoit des zones,
+  stockées avec leur page en pixels de référence (300 dpi) (tests, dont trois en
+  navigateur)
+- [x] Le binaire d'un PDF rapatrié se garde dans un cache de l'instance, purgeable par
   une commande, pour rendre ses pages sans le retélécharger (test)
 
 ### Commentaires

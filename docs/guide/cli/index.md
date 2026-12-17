@@ -14,6 +14,7 @@ Vue d'ensemble des commandes CLI et conventions communes.
 | [`renommer`](renommer.md)       | Renommer transactionnellement les fichiers.                           |
 | [`deriver`](deriver.md)         | Générer ou nettoyer les dérivés (vignettes, aperçus).                 |
 | [`texte`](texte.md)             | Lire le texte des pages (couche texte des PDF, description Nakala).   |
+| [`cache`](cache.md)             | Mesurer et vider le cache (PDF téléchargés, pages rendues).           |
 | [`index`](index-personnes.md)   | Importer, annuler, exporter l'index de personnes.                     |
 | [`nakala`](nakala.md)           | 15 sous-commandes : lecture, rapatriement, dépôt, push, publication.  |
 

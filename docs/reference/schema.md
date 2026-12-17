@@ -463,7 +463,9 @@ recrée pas la pièce.
 `fichier_id` (FK CASCADE), `page` (1 pour une image, CHECK ≥ 1),
 `annotation_id` (FK → `annotation_region.id` SET NULL : la zone, lot 3 ; une
 zone revient à un emplacement au plus, ses personnes se calculent depuis
-l'index à la lecture, en corps `identifying`),
+l'index à la lecture, en corps `identifying` ; elle vise la même page, dans
+`annotation_region.page`, INTEGER NOT NULL DEFAULT 1, lot 3 bis : une page de
+PDF rendue en image se zone en pixels de la page à 300 dpi),
 `page_imprimee` (étiquette lue, VARCHAR(30)).
 
 **`participation`**

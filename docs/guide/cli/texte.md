@@ -17,9 +17,10 @@
    chez les déposants (jamais celle d'un PDF).
 
 Le texte se normalise (NFC, césures recollées). Un PDF absent du disque se
-télécharge de Nakala dans un **fichier temporaire**, effacé après lecture
-(sans clé pour une donnée publique ; la clé de la config n'est envoyée qu'à
-son hôte). Rien n'est envoyé vers Nakala.
+télécharge de Nakala dans le **cache de l'instance** ([`cache`](cache.md)),
+où il reste pour la visionneuse et les passes suivantes (sans clé pour une
+donnée publique ; la clé de la config n'est envoyée qu'à son hôte). Rien
+n'est envoyé vers Nakala.
 
 **Règle de remplissage** : une passe n'écrit que sur une page vide et non
 verrouillée. `--remplacer-machine` remplace aussi un texte machine non

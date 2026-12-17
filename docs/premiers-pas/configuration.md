@@ -88,6 +88,22 @@ autre chemin :
 La base est en SQLite, mode WAL activé, foreign keys ON. Pas de
 serveur à démarrer — un fichier suffit.
 
+### Le cache de l'instance
+
+À côté de la base vit un dossier `<base>.cache/` (par exemple
+`data/archives.db.cache/`) : les PDF téléchargés de Nakala
+(`binaires/`), gardés pour ne pas les retélécharger, et les pages de PDF
+rendues en image pour la visionneuse (`pages/`). La clé `cache` du
+`config_local.yaml` le place ailleurs :
+
+```yaml
+cache: /Volumes/NAS/collec-cache
+```
+
+Tout s'y reconstruit à la demande : `archives-tool cache etat` dit ce qu'il
+pèse, `archives-tool cache vider` le vide (simulation par défaut ;
+[référence](../guide/cli/cache.md)).
+
 ### Migrations
 
 Le schéma évolue par migrations Alembic. Après un `git pull` qui

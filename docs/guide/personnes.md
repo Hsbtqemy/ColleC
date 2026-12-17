@@ -27,7 +27,16 @@ Sur la notice d'un item, **« Index »** ouvre ses pièces et leurs personnes.
 - **Créateurs déclarés sur Nakala** : proposés, rapprochés de l'index, jamais
   écrits d'office ; « Ajouter » en fait une participation sur l'item entier.
 - **Retirer** une participation ; la pièce part avec sa dernière
-  participation.
+  participation, sauf si d'autres pièces en font partie.
+- **Compléter** une pièce (sous son nom) : son type, son titre et la pièce
+  dont elle fait partie ; une personne de plus (ou la même dans un autre
+  rôle) ; une image de plus, ou une image en moins.
+
+Une pièce peut **faire partie** d'une autre : les dessins d'une rubrique,
+les photos d'un entretien. Chaque contribution est sa propre pièce, avec ses
+personnes et ses images ; l'index de l'item les montre en arbre, chaque pièce
+suivie de ses parties (« ↳ »). Une pièce ne peut pas faire partie d'elle-même
+ni de l'une de ses parties.
 
 ## Importer un index
 
@@ -58,8 +67,9 @@ en YAML.
 Le bouton **« Personnes »** de l'en-tête ouvre l'index de toute la base (y
 compris les personnes encore sans pièce) ; la
 page d'un fonds ou d'une collection a le sien (sous-collections comprises).
-On y cherche par une forme ou une variante, et on l'**exporte** en CSV ou en
-Excel.
+On y cherche par une forme ou une variante, on le **filtre** par rôle et
+par type de pièce (« Dessin » ne garde que les dessinateurs), et on
+l'**exporte** en CSV ou en Excel, filtré ou non.
 
 La page d'une personne montre :
 
@@ -70,13 +80,33 @@ La page d'une personne montre :
   refusée (c'est un doublon : on fusionne) ;
 - ses **liens** : les membres d'un pseudonyme collectif, ou les pseudonymes
   auxquels elle appartient ;
-- ses **pièces**, une fois chacune même sur plusieurs images, groupées par
-  fonds et item, avec une vignette qui ouvre la liseuse à la bonne page ;
+- ses **pièces**, une fois chacune même sur plusieurs images : un mur de
+  vignettes (la première image de la pièce), par date de l'item puis par cote,
+  filtrable par rôle et par type ; chaque carte nomme les autres personnes de
+  la pièce (« avec … ») et la pièce dont elle fait partie, et ouvre la liseuse
+  à la bonne image. Les pièces sans image (l'ours d'un numéro) suivent, en
+  liste ;
 - les **doublons probables**, sous « Peut-être la même personne » (même forme sans espaces ni ponctuation, un mot
   à une lettre près, même nom et initiale compatible) ;
 - **Fusionner** : l'autre personne devient une variante de celle-ci, et ses
   pièces, variantes et liens passent ici. Une fusion est un lot : elle
   s'annule depuis le bandeau qui la confirme, ou depuis la page des lots.
+- **Supprimer** : la confirmation dit ce qui part avec elle (ses
+  participations, les items concernés, les pièces qui resteraient sans
+  personne). La suppression est un lot, annulable depuis le bandeau de
+  l'index ou la page des lots. Elle est refusée tant que la personne est liée
+  à un pseudonyme ou à un membre : retirer le lien d'abord.
+
+## Dans la liseuse
+
+Sous la notice, **« Sur cette image »** nomme les pièces de l'image affichée
+et leurs personnes, et compte celles qui portent sur l'item entier (l'ours) ;
+« Index de l'item » ouvre la page « Index ».
+
+Ouverte depuis le mur d'une personne, la liseuse garde cette personne (et son
+filtre) : **« Pièce précédente »** et **« Pièce suivante »** passent d'une de
+ses pièces à l'autre, d'un item à l'autre, dans l'ordre du mur. Plusieurs de
+ses pièces sur une même image forment une seule étape.
 
 En lecture seule de l'instance, tout se consulte ; les formulaires sont
 masqués et les écritures refusées.

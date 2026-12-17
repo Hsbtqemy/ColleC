@@ -38,7 +38,15 @@ d'exploration) : 89 personnes, 453 dessins, 5993 participations d'ours (cadrage 
 L'export W3C `identifying` passe au lot Annotorious. Passe de QA :
 `pilotage/qa/tra-1-index.md`. Appliqué à Por Favor (cadrage § 12) : les 453 dessins
 pointent la bonne image, mais on ne parcourt pas encore les dessins ; d'où un lot 2 bis,
-« Parcourir et compléter l'index », avant Annotorious 3 et zones.
+« Parcourir et compléter l'index », avant Annotorious 3 et zones. Lot 2 bis livré le
+17 décembre : filtres par rôle et type (index, export, page d'une personne), mur d'une
+personne (une carte par pièce, les pièces sans image en liste), pièces de l'image et
+pièce précédente ou suivante d'une personne dans la liseuse, suppression d'une
+personne avec ses participations en lot annulable, pièce complétée sur la page
+« Index » d'un item, pièce parente (`piece.partie_de_id`, migration `tra1_partie_de` :
+voie tranchée après quatre pages composées de Por Favor saisies à la main, cadrage
+§§ 11 et 12). Passe de QA : `pilotage/qa/tra-1-parcourir.md`. Prochain lot : Annotorious
+3 et zones.
 
 ## Reste
 
@@ -104,24 +112,36 @@ pointent la bonne image, mais on ne parcourt pas encore les dessins ; d'où un l
   cadrage (§ 12)
 
 ### Parcourir et compléter l'index
-- [ ] L'index d'un périmètre et la page d'une personne se filtrent par rôle et par type
-  de pièce : sur Por Favor, « Dessin » ne garde que les 13 dessinateurs, et sur la page
-  de Cesc ses 320 dessins (test)
-- [ ] La page d'une personne offre un mur de vignettes de ses images, une par image de
-  pièce ; une pièce sans emplacement (un ours) n'y prend pas la couverture de l'item
+- [x] L'index d'un périmètre, son export et la page d'une personne se filtrent par rôle
+  et par type de pièce : sur Por Favor, « Dessin » ne garde que les 13 dessinateurs, et
+  sur la page de Cesc ses 320 dessins (test)
+- [x] La page d'une personne offre un mur, une carte par pièce (sa première image), par
+  date de l'item puis par cote ; une pièce sans emplacement (un ours) n'y prend pas la
+  couverture de l'item : elle va dans la liste « Sans image » (test)
+- [x] La liseuse nomme, pour l'image affichée, ses pièces et leurs personnes ; ouverte
+  depuis une personne, elle propose la pièce précédente et suivante de cette personne,
+  et plusieurs de ses pièces sur une même image forment une seule étape (test, dont
+  deux dessins sur une page comme au n° 95 de Por Favor)
+- [x] Une personne se supprime depuis sa page avec ses participations, après une
+  confirmation qui dit ce qui part, en lot annulable qui la rend avec ses pièces ;
+  la suppression est refusée tant qu'elle est liée à un pseudonyme ou à un membre
   (test)
-- [ ] La liseuse nomme, pour l'image affichée, ses pièces et leurs personnes ; ouverte
-  depuis une personne, elle propose la pièce précédente et suivante de cette personne
-  (test)
-- [ ] Une personne sans participation ni lien se supprime depuis sa page, après
-  confirmation, en lot annulable (test : « y los demás » une fois ses participations
-  retirées)
-- [ ] Sur la page « Index » d'un item, une pièce existante reçoit une participation de
+- [x] Sur la page « Index » d'un item, une pièce existante reçoit une participation de
   plus (une autre personne, ou la même avec un autre rôle) et une image de plus ; son
-  type et son titre se corrigent (test : un article texte et dessins d'une même
-  personne, une pièce à deux auteurs)
-- [ ] Sur la page d'une personne, une pièce à plusieurs participants nomme les autres
+  type, son titre et sa pièce parente se corrigent ; une modification concurrente est
+  refusée (409) (test : un article texte et dessins d'une même personne, une pièce à
+  deux auteurs)
+- [x] Sur la page d'une personne, une pièce à plusieurs participants nomme les autres
   (« avec … ») (test)
+- [x] Une pièce fait partie d'une autre du même item (`piece.partie_de_id`) ; l'index de
+  l'item les montre en arbre, une boucle est refusée, l'export dit la pièce parente ; la
+  migration `tra1_partie_de` monte et redescend sans perdre pièces, emplacements ni
+  participations (tests)
+- [x] Un refus de saisie (participation, personne) répond par son message sur la page,
+  pas par une erreur 500 (test)
+- [x] Quatre pages composées de Por Favor, saisies à la main sur une copie de la base
+  d'exploration, tranchent où se place une participation ; l'essai est noté dans la
+  note de cadrage (§§ 11 et 12)
 
 ### Annotorious 3
 - [ ] Une page de test servie avec la CSP de ColleC trace, modifie et supprime une zone
@@ -130,7 +150,8 @@ pointent la bonne image, mais on ne parcourt pas encore les dessins ; d'où un l
 - [ ] Les zones existantes passent de 2.7 à 3 sans perte (aller-retour W3C, test)
 - [ ] Un emplacement de l'index reçoit une zone tracée sur son image
 - [ ] Sur une page qui porte le texte d'une personne et le dessin d'une autre, chaque
-  participation désigne sa zone : l'export dit quelle zone revient à qui (test ; voie
+  participation désigne sa zone : l'export dit quelle zone revient à qui (test ; chaque
+  contribution est une pièce, partie de l'article, avec son propre emplacement : voie
   choisie au lot 2 bis, cadrage § 11)
 - [ ] Une participation sur une zone sort en annotation W3C `identifying` (test)
 - [ ] Une page de PDF sans image s'affiche dans la visionneuse et reçoit des zones,

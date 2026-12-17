@@ -452,6 +452,7 @@ UNIQUE (`personne_id`, `liee_id`, `type`) ; CHECK `personne_id <> liee_id`.
 | `type` | VARCHAR(120) | NOT NULL | Code d'une valeur du vocabulaire `type_piece` |
 | `titre`, `notes` | TEXT | | |
 | `origine` | TEXT | | `fichier#ligne` d'une pièce importée (le nom du JSON pour un ours) |
+| `partie_de_id` | INTEGER | FK → `piece.id` ON DELETE SET NULL, index | La pièce dont elle fait partie (même item, sans boucle) : le dessin d'un article |
 | `lot_id` | VARCHAR(36) | | |
 | `cree_le`… `version` | | | Traçabilité |
 
@@ -479,18 +480,21 @@ recrée pas la pièce.
 **Contraintes :** UNIQUE (`piece_id`, `personne_id`, `role`).
 
 **`lot_index`** : `id` (UUID), `forme` (`tableau`, `ours`, `personnes`,
-`fusion`), `source`, `bilan` (JSON : ce qui a été créé), `donnees` (JSON :
-l'état d'avant une fusion), `cree_le`, `cree_par`, `annule_le`, `annule_par`.
-Annuler un import retire ses pièces, participations et variantes, et ses
-personnes restées sans participation ni lien ; annuler une fusion recrée la
-personne absorbée.
+`fusion`, `suppression`), `source`, `bilan` (JSON : ce qui a été créé ou
+retiré), `donnees` (JSON : l'état d'avant une fusion ou une suppression),
+`cree_le`, `cree_par`, `annule_le`, `annule_par`. Annuler un import retire
+ses pièces, participations et variantes, et ses personnes restées sans
+participation ni lien ; annuler une fusion recrée la personne absorbée ;
+annuler une suppression recrée la personne (sous un nouvel identifiant),
+ses variantes, ses participations et les pièces parties avec elle.
 
 Les vocabulaires `role_participation` et `type_piece` sont globaux
 (table `vocabulaire`) ; une valeur s'y crée au premier usage.
 
 Une base antérieure (sans ces tables) est refusée au démarrage avec
 « table personne absente » : `uv run alembic -x db=<chemin de la base>
-upgrade head` (migration `tra1_index`).
+upgrade head` (migration `tra1_index`). Une base sans `piece.partie_de_id`
+l'est de même (migration `tra1_partie_de`).
 
 ---
 

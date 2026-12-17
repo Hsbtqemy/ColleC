@@ -31,6 +31,9 @@
 | Profil d'import de l'index | Un **YAML** pour la CLI, un **formulaire** (colonnes proposées d'après leur nom) sur la page d'un item |
 | Doublons | **Fusion** annulable et **suggestions** (doublons probables) dans l'aperçu d'un import et sur la page d'une personne ; jamais de rapprochement approché sans validation (§ 6) |
 | Export W3C `identifying` | Reporté au **lot 3**, avec les zones : sans zone, il n'y a rien à identifier. Le lot 2 sort l'index en tableur |
+| Pièce composée | Une **pièce parente** (`piece.partie_de_id`, dans le même item) : le dessin, pièce à part avec son type, son titre et ses images, fait partie de l'article ; chaque participation reste sur sa pièce (décidé le 2026-12-17 au lot 2 bis, après un essai sur quatre pages de Por Favor, §§ 11 et 12) |
+| Supprimer une personne | **Avec ses participations**, après une confirmation qui dit ce qui part ; la suppression forme un lot annulable ; elle est refusée tant que la personne est liée à un pseudonyme ou à un membre (lot 2 bis) |
+| Mur d'une personne | **Une carte par pièce** (sa première image), par date de l'item puis par cote ; les pièces sans image (l'ours) en liste, sans vignette (lot 2 bis) |
 
 **Corpus d'essai.** ColleC n'est pas encore en service : il mûrit d'abord
 (précisé par Hugo le 2026-12-16). Por Favor (`10.34847/nkl.716dhx95`, PDF à
@@ -212,7 +215,8 @@ chacun de ses membres.
 
 **`piece`** : ce qu'on repère dans un item. `item_id`, `type` (vocabulaire
 contrôlé : dessin, article, photo, publicité…), `titre` facultatif, `notes` ;
-`origine` (`fichier#ligne`) pour une pièce importée.
+`origine` (`fichier#ligne`) pour une pièce importée ; `partie_de_id`
+facultatif, la pièce dont elle fait partie (lot 2 bis).
 
 **`emplacement`** : `piece_id`, `ordre` (ordre de lecture), `fichier_id` et
 `page`, zone facultative (`annotation_id` vers `AnnotationRegion`, mêmes
@@ -223,10 +227,11 @@ par pièce : 0 pour « X a collaboré au n° 12 ».
 forme lue sur la pièce), `role` (vocabulaire contrôlé : dessin, texte,
 photographie, traduction…), `certitude` (`signee`, `attribuee`, `douteuse`).
 
-**`lot_index`** : un import ou une fusion (`forme` : `tableau`, `ours`,
-`personnes`, `fusion`), sa source, son bilan, qui et quand ; `annule_le`. Les
-pièces, participations, personnes et variantes créées portent son `lot_id`.
-Une fusion y garde l'état d'avant (`donnees`) pour se défaire.
+**`lot_index`** : un import, une fusion ou une suppression (`forme` :
+`tableau`, `ours`, `personnes`, `fusion`, `suppression`), sa source, son
+bilan, qui et quand ; `annule_le`. Les pièces, participations, personnes et
+variantes créées portent son `lot_id`. Une fusion ou une suppression y garde
+l'état d'avant (`donnees`) pour se défaire.
 
 Les deux vocabulaires (`role_participation`, `type_piece`) sont globaux ; une
 valeur s'y crée au premier usage (saisie, ou table de rôles d'un import).
@@ -236,9 +241,16 @@ Règles :
 - **Les échelles se calculent** en remontant l'item, ses collections et leurs
   ancêtres, le fonds (même calcul que l'appartenance, `structure-projet.md`
   § 3). Rien ne se saisit deux fois.
-- La **page d'une personne** montre chaque pièce **une fois**, groupée par
-  fonds, revue, numéro, avec une vignette (la première zone, sinon la première
-  page).
+- La **page d'une personne** montre chaque pièce **une fois** : un mur, une
+  carte par pièce avec sa première image (sa première zone au lot 3), par date
+  de l'item puis par cote ; les pièces sans image (l'ours) en liste, sans
+  vignette, plutôt que la couverture du numéro (lot 2 bis).
+- **Pièces composées** : une pièce peut faire partie d'une autre du même item
+  (`partie_de_id`) : les dessins d'une rubrique, les photos d'un entretien.
+  Chaque contribution est une pièce, avec son type, son titre, ses images et
+  ses participations. Pas de boucle ; une pièce qui a des parties reste quand
+  on retire sa dernière participation, et si elle disparaît ses parties restent
+  sans parent.
 - **Créateurs Nakala** : proposés à la volée depuis les métadonnées de l'item
   (une participation au niveau de l'item, à rapprocher d'une personne). Rien
   n'est écrit tant qu'on ne valide pas.
@@ -411,15 +423,21 @@ Annotorious, qui formait avec lui le lot 2 du premier ordre.
    liens, pièces une fois chacune, suggestions, fusion), l'index de la base,
    d'un fonds ou d'une collection et son export en tableur. Lecture des
    `.xls` et `.ods`. Éprouvé sur Por Favor (§ 12).
-2 bis. **Parcourir et compléter l'index** (ajouté le 2026-12-17, après
-   l'application à Por Favor, § 12) : filtrer l'index et la page d'une
-   personne par rôle et par type de pièce ; un mur des images d'une personne,
-   sans couverture pour les pièces sans emplacement ; dans la liseuse, les
-   pièces de l'image affichée et la pièce précédente ou suivante d'une
-   personne ; supprimer une personne restée sans participation ; compléter une
-   pièce existante (une participation, une image de plus, type et titre) et
-   nommer ses co-participants sur la page d'une personne. Sans zone : un
-   emplacement désigne encore une image entière.
+2 bis. **Parcourir et compléter l'index** — *livré le 2026-12-17* (ajouté le
+   même jour, après l'application à Por Favor, § 12) : l'index d'un périmètre,
+   son export et la page d'une personne se filtrent par rôle et par type de
+   pièce ; la page d'une personne montre un mur, une carte par pièce (sa
+   première image, qui ouvre la liseuse), ses co-participants (« avec … ») et
+   la pièce dont elle fait partie, puis la liste des pièces sans image ; la
+   liseuse nomme les pièces de l'image affichée et, ouverte depuis une
+   personne, mène à sa pièce précédente ou suivante (les pièces d'une même
+   image forment une étape) ; une personne se supprime avec ses
+   participations, en lot annulable ; sur la page « Index » d'un item, une
+   pièce existante reçoit une personne ou un rôle de plus et une image de
+   plus, et son type, son titre et sa pièce parente se corrigent ; une pièce
+   fait partie d'une autre (`piece.partie_de_id`, migration `tra1_partie_de`)
+   et l'index de l'item les montre en arbre. Sans zone : un emplacement
+   désigne encore une image entière.
 3. **Annotorious 3 et zones** : la page de test, la migration, les zones sur
    les emplacements, les pages de PDF sans image rendues et annotables.
 4. **Commentaires sur un passage** : ancrage par citation et réancrage.
@@ -433,7 +451,13 @@ Annotorious, qui formait avec lui le lot 2 du premier ordre.
 - **Effort de saisie** de l'index (créer une pièce en traçant sa zone, garder
   rôle et personne d'une pièce à la suivante) : à régler aux lots 2 et 3, à
   l'usage.
-- **Où se place une participation** (2026-12-17) : un article avec ses
+- **Où se place une participation** (2026-12-17) — *tranché le même jour,
+  au lot 2 bis : voie 2, la pièce parente* (§ 1). Essayée sur quatre pages de
+  Por Favor saisies à la main (§ 12), chaque contribution y est un objet à
+  part, avec son type et souvent son titre ; en pièce, elle prend sa carte sur
+  le mur de son auteur et, au lot 3, sa zone sur son propre emplacement, si
+  bien que l'export `identifying` dit quelle zone revient à qui sans colonne
+  de plus. La question telle qu'elle se posait : un article avec ses
   dessins, un photomontage avec son texte, plusieurs participations sur une
   seule page. Le modèle range déjà dans une pièce plusieurs personnes,
   plusieurs rôles d'une même personne et plusieurs images ; plusieurs pièces
@@ -452,8 +476,8 @@ Annotorious, qui formait avec lui le lot 2 du premier ordre.
      l'article. Plus riche, au prix d'une hiérarchie de pièces ; reste
      possible ensuite si un dessin doit porter sa propre légende.
 
-  À trancher au lot 2 bis sur un vrai article de Por Favor indexé à la main,
-  avant les zones.
+  Tranché au lot 2 bis sur de vraies pages de Por Favor indexées à la main,
+  avant les zones (voie 2).
 - **Recherche IdRef assistée** : un lot à part, après une sonde de l'API.
 - **Surlignage** des mots trouvés dans l'image : après le lot 1, si l'usage le
   demande (il faudrait garder les boîtes des mots).
@@ -628,3 +652,37 @@ participations, deux rôles, sur une pièce) et une pièce à deux auteurs ; un
 import les écrit quand la colonne des personnes a un séparateur. La saisie à la
 main, elle, crée toujours une pièce neuve avec une personne et au plus une
 image ; et la page d'une personne ne nomme pas ses co-participants.
+
+### Pièces composées, saisies à la main (2026-12-17)
+
+Pour trancher le § 11, quatre pages composées de Por Favor, lues dans leurs
+PDF, ont été saisies à la main sur une copie de la base d'exploration ; la
+première l'a été de nouveau, une fois le lot écrit, avec les formulaires de
+la page « Index » de l'item :
+
+- **n° 95, p. 7** : « Textos : Manolo V el Empecinado / Dibujos : Jaime
+  Perich ». Un article (texte de Manolo V) et ses dessins (Perich), chacun
+  pièce à part, partie de l'article ;
+- **n° 132, p. 7** : des textes de Vázquez Montalbán et de Ramoneda, des
+  dessins de Perich, sur la même page ;
+- **n° 95, p. 23 à 25** : l'entretien « Ansó, los años de trauma y el oro de
+  Moscú » (Ramoneda et Martí Gómez), photos de Jordi Socias : une pièce sur
+  trois images, des photos parties de l'entretien, et la personne interrogée,
+  un rôle que les annexes ne connaissent pas (créé au premier usage) ;
+- **n° 2, p. 4** : le photomontage « Ana y Marc Philip » de Núria Pompeia, sur
+  la page qui porte aussi l'ours et un dessin de Martinmorales.
+
+Ce que l'essai a appris :
+
+- **chaque contribution est un objet** : un dessin a son type, souvent sa
+  légende ou son titre, ses images ; l'article a le sien. La pièce parente
+  les range tous sans qu'une participation désigne un emplacement ;
+- **l'index des dessins est incomplet** : les dessins de Perich du n° 95,
+  p. 7, n'y sont pas ; les annexes ne disent rien des textes ni des photos ;
+- **deux pièces d'une même personne sur une image** bloquaient la
+  navigation de la liseuse : « pièce suivante » ramenait sur la même image.
+  Les pièces d'une image forment désormais une étape (« pièces 38 à 39 sur
+  39 ») ;
+- **le mur tient la charge** : 320 cartes pour Cesc (0,6 s), 13 dessinateurs
+  sous le filtre « Dessin » ; sous les 39 cartes de Perich, ses 173 ours font
+  une longue liste, sans vignette.

@@ -58,8 +58,9 @@ La sortie finit par l'identifiant du lot et la commande pour l'annuler.
 
 ## `index lots`
 
-Liste les lots (imports et fusions), du plus récent : identifiant, date,
-forme, actif ou annulé, source, ce qui a été créé.
+Liste les lots (imports, fusions et suppressions de personnes), du plus
+récent : identifiant, date, forme, actif ou annulé, source, ce qui a été créé
+ou retiré.
 
 ## `index annuler LOT`
 
@@ -68,13 +69,14 @@ import retire ses pièces, participations et variantes, et les personnes qu'il
 a créées restées sans participation ni lien ; une personne qui a reçu entre
 temps une participation d'ailleurs est gardée, et c'est dit. Une fusion
 recrée la personne absorbée et lui rend ses variantes, participations et
-liens.
+liens. Une suppression (faite depuis la page de la personne) recrée la
+personne, ses variantes, ses participations et les pièces parties avec elle.
 
 ## `index exporter`
 
 Écrit l'index en tableur, une ligne par participation (personne, forme lue,
-dates, rôle, certitude, type et titre de la pièce, fonds, item et son titre,
-fichier, page, page imprimée) : `.csv` (UTF-8 avec BOM, `;`) ou `.xlsx`.
+dates, rôle, certitude, type et titre de la pièce, la pièce dont elle fait
+partie, fonds, item et son titre, fichier, page, page imprimée) : `.csv` (UTF-8 avec BOM, `;`) ou `.xlsx`.
 
 ```bash
 archives-tool index exporter -o index-pf.xlsx --fonds PF

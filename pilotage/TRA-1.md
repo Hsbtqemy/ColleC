@@ -68,7 +68,16 @@ dpi plafonné au scan embarqué), « Document entier » garde PDF.js ;
 `AnnotationRegion.page` (migration `tra1_page_annotation`), annotations, zones et pièces
 de l'index par page ; cache de l'instance à côté de la base (PDF de Nakala, pages
 rendues), servi aussi à l'extraction du texte, `archives-tool cache etat|vider`. Passe
-de QA : `pilotage/qa/tra-1-pages-pdf.md`.
+de QA : `pilotage/qa/tra-1-pages-pdf.md`. Lot 4 (dispositions) livré le 17 décembre,
+coupé des commentaires après un prototype sur la page 13 du n° 116 de Por Favor (trois
+mises en page essayées, puis gardées toutes selon l'usage) : la liseuse et la
+visionneuse de catalogage s'affichent en « Image », « Image et texte » ou « Texte »,
+au choix d'un sélecteur ; défaut « Image » pour la liseuse, « Image et texte » pour le
+catalogage ; choix retenu par écran dans un cookie relu par le serveur. Décidés au
+même moment pour le lot 4 bis (commentaires) : réancrage à la citation exacte, espaces
+tolérés ; « à revoir » réancré, détaché ou supprimé ; note libre, marque « à vérifier »
+et lien, les personnes citées laissées à une décision à part (cadrage § 11). Passe de
+QA : `pilotage/qa/tra-1-dispositions.md`.
 
 ## Reste
 
@@ -208,9 +217,27 @@ de QA : `pilotage/qa/tra-1-pages-pdf.md`.
 - [x] Le binaire d'un PDF rapatrié se garde dans un cache de l'instance, purgeable par
   une commande, pour rendre ses pages sans le retélécharger (test)
 
+### Dispositions
+- [x] La liseuse et la visionneuse de catalogage s'affichent en « Image », « Image et
+  texte » ou « Texte » ; le choix vaut par écran, survit au rechargement et au
+  changement de page ; défaut « Image » pour la liseuse, « Image et texte » pour le
+  catalogage (tests, dont deux en navigateur)
+- [x] Hors de « Image », le texte de la page est une colonne toujours ouverte, qui dit
+  « Pas de texte pour cette page » s'il n'y en a pas ; la barre « Annoter » reste sur
+  l'image (tests)
+
 ### Commentaires
 - [ ] Un commentaire s'ancre sur un passage du texte d'une page ; après une correction
-  du texte, il suit le passage, ou passe « à revoir » s'il ne le retrouve pas (test)
+  du texte, il suit le passage (citation exacte, espaces et sauts de ligne tolérés),
+  ou passe « à revoir » s'il ne le retrouve pas ; le texte rendu à son état d'avant le
+  rend normal (test)
+- [ ] Un commentaire « à revoir » se réancre sur un passage sélectionné, se détache
+  (reste sur la page sans passage) ou se supprime ; son ancienne citation reste
+  visible (test)
+- [ ] Un commentaire porte une note libre, éventuellement marquée « à vérifier », et
+  un lien ; il sort en annotation W3C avec sa citation (test)
+- [ ] Les commentaires s'écrivent dans la visionneuse de catalogage et se lisent dans
+  la liseuse, passages surlignés, dans les trois dispositions (test en navigateur)
 
 ### Mode transcription et moteurs
 - [ ] Le lien entre zones de transcription et texte de la page est confirmé avant le

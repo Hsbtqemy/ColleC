@@ -139,14 +139,33 @@ séquence (`/lire/<fonds>/<cote>?autre=<id>`), tous se **téléchargent**.
 
 ## Texte de la page
 
-Quand la page courante a du texte (`page_fichier`), un panneau flottant
-**« Texte de la page »** l'affiche en lecture seule, en bas à gauche : ouvert
-pour une image, replié pour un PDF. Pour un PDF, le panneau suit la page
-visible. `?page=N` ouvre un PDF à la page *N* (lien d'un résultat de
-recherche).
+Quand la page courante a du texte (`page_fichier`), un panneau
+**« Texte de la page »** l'affiche en lecture seule. Pour un PDF, le panneau
+suit la page visible. `?page=N` ouvre un PDF à la page *N* (lien d'un
+résultat de recherche).
+
+## Dispositions : image, image et texte, texte
+
+Un sélecteur du bandeau (**Image · Image et texte · Texte**) choisit la
+disposition de l'écran, selon l'usage (TRA-1, lot 4) :
+
+| Disposition | Pour | Ce qu'on voit |
+| --- | --- | --- |
+| **Image** (défaut de la liseuse) | consulter | l'image ; le texte dans un panneau flottant en bas à gauche, ouvert pour une image, replié pour un PDF ; pas de panneau sur une page sans texte |
+| **Image et texte** (défaut de la visionneuse de catalogage) | vérifier, corriger | l'image et le texte côte à côte |
+| **Texte** | lire | le texte en grand, en colonne de lecture ; l'image réduite à une bande étroite, toujours zoomable |
+
+Hors de « Image », le texte est une colonne toujours ouverte ; une page sans
+texte y dit « Pas de texte pour cette page ». Le choix vaut pour un écran
+(la liseuse d'un côté, la visionneuse de catalogage de l'autre), se retient
+dans le navigateur (cookie `collec_disposition_liseuse`,
+`collec_disposition_catalogage`) et survit au changement de page comme au
+rechargement. Sans JavaScript, le sélecteur n'apparaît pas et l'écran garde
+sa disposition par défaut. Sur un écran étroit, le texte passe sous l'image.
 
 Le texte se saisit dans la visionneuse de catalogage
-(`/item/<cote>/visionneuse`), même panneau : la saisie est marquée
+(`/item/<cote>/visionneuse`), dans le même panneau, qui y suit les mêmes
+dispositions (« Image et texte » par défaut) : la saisie est marquée
 « retouchée » et aucune passe automatique ne l'écrasera ; la case
 « Verrouiller » écarte la page des passes. Le texte est de la couche ColleC :
 il se saisit aussi sur un item en lecture seule sur Nakala. La **description

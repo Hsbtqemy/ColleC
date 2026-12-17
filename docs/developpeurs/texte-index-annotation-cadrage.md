@@ -2,8 +2,8 @@
 
 > Ouverte le 2026-12-16 avec Hugo, à la clôture d'ORG-1.
 > **Statut : lot 1 (Texte) livré le 2026-12-16, lots 2 (Index de personnes)
-> à 3 bis (Pages de PDF et cache) le 2026-12-17** (§ 10) ; lots 4 et 5 à
-> venir.
+> à 4 (Dispositions) le 2026-12-17** (§ 10) ; lots 4 bis (Commentaires sur
+> un passage) et 5 à venir.
 > Fixe le modèle avant tout code,
 > comme le demande la fiche `pilotage/TRA-1.md`. Part des orientations de
 > [`texte-index-annotation.md`](texte-index-annotation.md) (2026-12-10) et
@@ -18,7 +18,7 @@
 | Unité | La **page d'un fichier** : `(fichier, page)`, page 1 pour une image. Une page de PDF se rend en image pour être vue et annotée comme une image |
 | Pseudonymes | Une **variante** de la personne par défaut ; un pseudonyme collectif, ou qui a sa propre carrière, devient une **personne à part, liée** à chacune des vraies |
 | Annotorious | **Passage à la version 3**, ouvert par une page de test sous la CSP de ColleC ; si elle échoue, on garde la 2.7. *Essayée le 2026-12-17 : la 3.10 échoue (pixi.js exige `unsafe-eval`) ; on garde la 2.7.19* (§ 9) |
-| Ordre des lots | Texte, puis index de personnes (avec ses lots 2 bis et 2 ter), puis zones (lot 3) et pages de PDF (lot 3 bis), puis commentaires sur un passage, puis mode transcription et moteurs (revu après l'exploration de Por Favor, § 10) |
+| Ordre des lots | Texte, puis index de personnes (avec ses lots 2 bis et 2 ter), puis zones (lot 3) et pages de PDF (lot 3 bis), puis dispositions (lot 4) et commentaires sur un passage (lot 4 bis), puis mode transcription et moteurs (revu après l'exploration de Por Favor, § 10) |
 | Pages en double | Un PDF et des images des mêmes pages s'apparient (par le numéro du nom des images, sinon dans l'ordre) ; texte, zones et index vont sur l'image (§ 3) |
 | Rôle d'un fichier | `Fichier.role` : `page`, `document` ou `annexe` (§ 3) |
 | Index importé | Depuis un index tabulaire et depuis un ours, avec aperçu, lot annulable, sans doublon à la relance (§ 6) |
@@ -45,6 +45,12 @@
 | Tolérances du rapprochement | **Partout, marquées** : les suggestions du texte et les imports rapprochent aussi un nom sans espaces ni ponctuation (« O S K I »), puis sans l'ordre des mots (« Jaime Perich »), quand une seule personne répond ; l'aperçu marque chaque rapprochement toléré et l'écriture ajoute la forme lue en variante (graphie) (lot 2 ter, 2026-12-17, § 11) |
 | Pièces d'une ligne de crédit | **Article et parties** : un crédit principal (texte, scénario, entretien) donne une pièce « Article » ; les autres crédits de la ligne (dessin, photo) en sont des parties ; une ligne sans crédit principal donne des pièces à part (lot 2 ter) |
 | Suggestions depuis le texte | Une **page par fonds ou par collection**, la même pour un item, et la CLI (`index suggerer`) ; un nom inconnu se crée ou se **rattache** à une personne, dont il devient une variante (signature) (lot 2 ter) |
+| Lot 4 coupé en deux | **Lot 4, « Dispositions »** : les trois dispositions d'un écran de lecture ; **lot 4 bis, « Commentaires sur un passage »** : sélection, réancrage, « à revoir » (2026-12-17, après un prototype sur une page de Por Favor) |
+| Dispositions d'un écran de lecture | **Trois, gardées toutes**, selon l'usage : « Image » (consulter : l'image d'abord, le texte en panneau flottant), « Image et texte » (vérifier, corriger : côte à côte), « Texte » (lire : le texte en grand, l'image en bande étroite). Un seul rendu, trois mises en page ; un sélecteur par écran, choix retenu dans un cookie que le serveur relit (lot 4) |
+| Disposition par défaut | **« Image » pour la liseuse, « Image et texte » pour la visionneuse de catalogage** (lot 4) |
+| Réancrage d'un passage | **Citation exacte, espaces et sauts de ligne tolérés** : une ligne recollée ne perd pas le passage ; plusieurs occurrences : le contexte, puis la plus proche de l'ancienne position ; sinon « à revoir », rien n'est réécrit, et le retour du texte (Ctrl+Z) le rend normal (lot 4 bis, § 7) |
+| Commentaire « à revoir » | **Réancrer, détacher ou supprimer** : réancré en sélectionnant le passage dans le texte actuel, détaché (il reste sur la page sans passage), ou supprimé ; l'ancienne citation reste visible (lot 4 bis) |
+| Contenu d'un commentaire | **Note libre** (W3C `commenting`), avec la marque **« à vérifier »** (un doute de lecture) et un **lien** (W3C `linking` : IdRef, Wikidata, un autre item) ; une signature ou un crédit relève de l'index, pas d'un commentaire. Les personnes citées attendent une décision à part (§ 11) (lot 4 bis) |
 
 **Corpus d'essai.** ColleC n'est pas encore en service : il mûrit d'abord
 (précisé par Hugo le 2026-12-16). Por Favor (`10.34847/nkl.716dhx95`, PDF à
@@ -509,7 +515,22 @@ Annotorious, qui formait avec lui le lot 2 du premier ordre.
    pages rendues), qui sert aussi l'extraction du texte et l'import d'une
    annexe, mesuré et vidé par `archives-tool cache etat|vider`. Aucune
    dépendance nouvelle (pypdfium2 et Pillow l'étaient déjà).
-4. **Commentaires sur un passage** : ancrage par citation et réancrage.
+4. **Dispositions** — *livré le 2026-12-17* (coupé du lot des commentaires
+   le même jour, après un prototype sur la page 13 du n° 116 de Por Favor) :
+   la liseuse et la visionneuse de catalogage s'affichent en « Image »,
+   « Image et texte » ou « Texte », au choix d'un sélecteur (bandeau de la
+   liseuse, barre de la visionneuse) ; défaut « Image » pour la liseuse,
+   « Image et texte » pour le catalogage. Un seul rendu : la zone de la
+   visionneuse porte `data-disposition`, la feuille de style fait le reste
+   (grille, le texte en colonne toujours ouverte, une page sans texte dit
+   « Pas de texte »). Le choix vaut par écran, retenu dans un cookie
+   (`collec_disposition_<écran>`) que le serveur relit : la bonne mise en
+   page dès le rendu, échanges HTMX compris. Sans migration ni dépendance.
+4 bis. **Commentaires sur un passage** : ancrage par citation (§ 7),
+   réancrage à la citation exacte, espaces tolérés ; « à revoir » réancré,
+   détaché ou supprimé ; note libre, marque « à vérifier », lien (§ 1).
+   Écrits dans la visionneuse de catalogage, lus dans la liseuse ; la vue
+   du texte avec ses passages surlignés vit dans les trois dispositions.
 5. **Mode transcription et moteurs** : la page dédiée, l'extra `[ocr]`,
    EasyOCR puis l'évaluation de Tesseract.
 
@@ -554,6 +575,12 @@ Annotorious, qui formait avec lui le lot 2 du premier ordre.
   relevé. Les suggestions du texte en ont besoin ; les imports, en
   rapprochement exact, aussi ? À trancher à l'ouverture du lot 2 ter, en
   gardant chaque rapprochement toléré marqué comme tel dans l'aperçu.
+- **Personnes citées** (2026-12-17) : l'index ne connaît que des
+  contributeurs (qui a fait la pièce). Une personne dont parle un passage, ou
+  qu'une zone caricature (Suárez sur la page 13 du n° 116), est un **sujet** :
+  un autre axe, sur les passages comme sur les zones, qui apparaîtrait sur la
+  page de la personne (« citée dans… »). À décider à part, pas comme un champ
+  du commentaire (écarté du lot 4 bis).
 - **Recherche IdRef assistée** : un lot à part, après une sonde de l'API.
 - **Surlignage** des mots trouvés dans l'image : après le lot 1, si l'usage le
   demande (il faudrait garder les boîtes des mots).

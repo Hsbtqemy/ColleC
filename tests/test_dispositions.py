@@ -1,8 +1,9 @@
 """TRA-1, lot 4 « Dispositions » : la liseuse et la visionneuse de catalogage
 s'affichent en « Image » (le texte en panneau flottant), « Image et texte »
-(côte à côte) ou « Texte » (le texte en grand). Le choix vit dans un cookie
-par écran, relu par le serveur ; défaut « Image » pour la liseuse, « Image et
-texte » pour le catalogage.
+(côte à côte) ou « Texte » (le texte en grand, l'image cachée, montrée à
+droite sur demande). Le choix vit dans un cookie par écran, relu par le
+serveur ; défaut « Image » pour la liseuse, « Image et texte » pour le
+catalogage.
 
 Un item PF-1 de deux images : la première a du texte, la seconde non.
 """
@@ -19,7 +20,11 @@ from starlette.requests import Request
 
 from _helpers import make_item
 from archives_tool.api.main import app
-from archives_tool.api.routes._helpers import disposition_ecran
+from archives_tool.api.routes._helpers import (
+    disposition_ecran,
+    image_montree,
+    panneaux_montres,
+)
 from archives_tool.api.services.fonds import FormulaireFonds, creer_fonds
 from archives_tool.db import assurer_tables_fts, creer_engine, creer_session_factory
 from archives_tool.models import Base, Fichier, PageFichier
@@ -124,6 +129,36 @@ def test_la_disposition_vient_du_cookie_de_l_ecran_sinon_du_defaut(
     assert disposition_ecran(_requete(cookie), ecran) == attendu
 
 
+@pytest.mark.parametrize(
+    ("cookie", "ecran", "attendu"),
+    [
+        ("", "liseuse", False),
+        ("collec_image_liseuse=1", "liseuse", True),
+        ("collec_image_liseuse=0", "liseuse", False),
+        # Une demande vaut pour son écran seulement.
+        ("collec_image_liseuse=1", "catalogage", False),
+    ],
+)
+def test_en_texte_l_image_est_cachee_sauf_demande(
+    cookie: str, ecran: str, attendu: bool
+) -> None:
+    assert image_montree(_requete(cookie), ecran) is attendu
+
+
+@pytest.mark.parametrize(
+    ("cookie", "ecran", "attendu"),
+    [
+        ("", "catalogage", False),
+        ("collec_panneaux_catalogage=1", "catalogage", True),
+        ("collec_panneaux_catalogage=1", "liseuse", False),
+    ],
+)
+def test_en_texte_les_panneaux_sont_replies_sauf_demande(
+    cookie: str, ecran: str, attendu: bool
+) -> None:
+    assert panneaux_montres(_requete(cookie), ecran) is attendu
+
+
 # --- liseuse ----------------------------------------------------------------------
 
 
@@ -159,6 +194,45 @@ def test_hors_image_le_texte_est_une_colonne_ouverte(
     assert " open" in _panneau(html)
     assert "Pas de texte pour cette page." in html
     assert _presse(html, disposition)
+
+
+def test_en_texte_le_bouton_de_l_image_suit_la_zone(base: Path) -> None:
+    """Le bouton « Montrer l'image » est rendu avec le panneau du texte,
+    caché sans JavaScript ; la zone ne porte `data-image-montree` que sur
+    demande."""
+    client = _client(collec_disposition_liseuse="texte")
+    html = client.get(f"{LISEUSE}?fichier=1").text
+    assert "data-image-montree" not in _zone(html)
+    assert "data-bascule-image hidden" in html
+    client.cookies.set("collec_image_liseuse", "1")
+    assert "data-image-montree" in _zone(client.get(f"{LISEUSE}?fichier=1").text)
+    catalogue = (
+        _client(collec_disposition_catalogage="texte", collec_image_catalogage="1")
+        .get(CATALOGAGE)
+        .text
+    )
+    assert "data-image-montree" in _zone(catalogue)
+    assert "data-bascule-image hidden" in catalogue
+
+
+def test_en_texte_le_bouton_des_panneaux_est_dans_le_selecteur(base: Path) -> None:
+    """« Notice et fichiers » (liseuse), « Notice » (catalogage) : caché
+    jusqu'à ce que `dispositions.js` le montre en « Texte » ; la zone ne
+    porte `data-panneaux-montres` que sur demande."""
+    html = _client(collec_disposition_liseuse="texte").get(f"{LISEUSE}?fichier=1").text
+    bandeau = html.split('id="bandeau-liseuse"')[1].split("</header>")[0]
+    i = bandeau.index("data-bascule-panneaux")
+    bouton = bandeau[i : bandeau.index("</button>", i)]
+    assert 'data-ecran="liseuse"' in bouton and "hidden" in bouton
+    assert "Notice et fichiers" in bouton
+    assert "data-panneaux-montres" not in _zone(html)
+    catalogue = (
+        _client(collec_disposition_catalogage="texte", collec_panneaux_catalogage="1")
+        .get(CATALOGAGE)
+        .text
+    )
+    assert "data-panneaux-montres" in _zone(catalogue)
+    assert 'data-bascule-panneaux data-ecran="catalogage"' in catalogue
 
 
 def test_le_changement_de_page_garde_la_disposition(base: Path) -> None:

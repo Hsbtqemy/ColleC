@@ -4194,10 +4194,28 @@ summary.surtitre {
 /* --- Dispositions d'un écran de lecture (TRA-1, lot 4) -------------------
    `data-disposition` sur la zone de la visionneuse (liseuse, catalogage) :
    `image` (le texte en panneau flottant, comme avant), `cote` (l'image et le
-   texte côte à côte), `texte` (le texte en grand, l'image en bande étroite).
+   texte côte à côte), `texte` (le texte en grand ; l'image cachée, montrée à
+   droite quand la zone porte `data-image-montree`).
    Dans une grille, un enfant positionné en absolu prend pour bloc conteneur
    la zone de grille où il est placé : la barre « Annoter », le panneau des
    annotations et le lien « Page par page » restent ainsi sur l'image. */
+
+.choix-disposition-bloc {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--espace-8);
+}
+
+.choix-disposition-bloc[hidden],
+.bascule-panneaux[hidden] {
+  display: none;
+}
+
+.bascule-panneaux[aria-pressed="true"] {
+  color: var(--blanc);
+  background: var(--gris-800);
+  border-color: var(--gris-800);
+}
 
 .choix-disposition {
   display: inline-flex;
@@ -4206,10 +4224,6 @@ summary.surtitre {
   background: var(--gris-100);
   border: 1px solid var(--trait);
   border-radius: var(--arrondi);
-}
-
-.choix-disposition[hidden] {
-  display: none;
 }
 
 .choix-disposition-bouton {
@@ -4242,8 +4256,14 @@ summary.surtitre {
   grid-template-columns: minmax(0, 1fr) minmax(320px, 42%);
 }
 
+/* « Texte » : le texte prime. Une seule colonne tant que l'image est
+   cachée ; demandée, elle s'ouvre à droite. */
 [data-disposition="texte"] {
-  grid-template-columns: minmax(160px, 20%) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
+}
+
+[data-disposition="texte"][data-image-montree] {
+  grid-template-columns: minmax(0, 1fr) minmax(240px, 32%);
 }
 
 /* Lignes explicites : pour un enfant positionné en absolu, une ligne de fin
@@ -4254,7 +4274,30 @@ summary.surtitre {
   grid-row: 1 / 2;
 }
 
-/* Le panneau du texte devient la seconde colonne. */
+/* En « Texte », les panneaux à côté de la zone (la notice, les fichiers de
+   la liseuse) se replient, sauf demande : le texte prend la page. */
+.layout-liseuse:has(> [data-disposition="texte"]:not([data-panneaux-montres])) > :is(.zone-meta-liseuse, .zone-vignettes-liseuse),
+.layout-catalogage:has(> [data-disposition="texte"]:not([data-panneaux-montres])) > .zone-cartouche {
+  display: none;
+}
+
+/* En « Texte », l'image passe à droite, le texte à gauche. */
+[data-disposition="texte"] > * {
+  grid-column: 2 / 3;
+}
+
+[data-disposition="texte"]:not([data-image-montree]) > :not(.transcription-flottante, .bascule-image) {
+  display: none;
+}
+
+/* Sans fichier, pas de texte : le message « Aucun fichier » reste. */
+[data-disposition="texte"]:not(:has(> .transcription-flottante)) > .visionneuse-vide {
+  display: flex;
+  grid-column: 1 / 2;
+}
+
+/* Le panneau du texte devient une colonne : la seconde en « Image et
+   texte », la première en « Texte ». */
 [data-disposition="cote"] > .transcription-flottante,
 [data-disposition="texte"] > .transcription-flottante {
   position: relative;
@@ -4268,6 +4311,10 @@ summary.surtitre {
   background: var(--blanc);
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
+}
+
+[data-disposition="texte"] > .transcription-flottante {
+  grid-column: 1 / 2;
 }
 
 [data-disposition="cote"] > .transcription-flottante > summary,
@@ -4289,13 +4336,50 @@ summary.surtitre {
   min-height: 45vh;
 }
 
-/* « Texte » : une colonne de lecture, l'image réduite à une bande. */
+/* « Texte » : une colonne de lecture large, en grand corps. */
 [data-disposition="texte"] .transcription-texte,
 [data-disposition="texte"] .champ-transcription {
-  max-width: 72ch;
+  max-width: 76ch;
   margin-inline: auto;
-  font-size: var(--texte-lecture);
-  line-height: 1.65;
+  font-size: var(--texte-sous-titre);
+  line-height: 1.7;
+}
+
+[data-disposition="texte"] .champ-transcription {
+  width: 100%;
+  min-height: 65vh;
+}
+
+/* Le bouton « Montrer l'image » : dans l'en-tête du texte, à droite. */
+.bascule-image[hidden],
+[data-disposition]:not([data-disposition="texte"]) > .bascule-image {
+  display: none;
+}
+
+[data-disposition="texte"] > .bascule-image {
+  grid-column: 1 / 2;
+  z-index: 2;
+  align-self: start;
+  justify-self: end;
+  margin: var(--espace-4) var(--espace-8);
+}
+
+/* Un PDF lu en entier (PDF.js) sans son image : tout le texte se lit à la
+   suite, page par page, au lieu de suivre la page visible. */
+[data-disposition="texte"]:not([data-image-montree]) [data-texte-page][hidden] {
+  display: block;
+}
+
+[data-disposition="texte"]:not([data-image-montree]) [data-texte-page]::before {
+  content: "Page " attr(data-texte-page);
+  display: block;
+  margin-bottom: var(--espace-4);
+  font-size: var(--texte-secondaire);
+  color: var(--gris-500);
+}
+
+[data-disposition="texte"]:not([data-image-montree]) [data-texte-page] ~ [data-texte-absent] {
+  display: none;
 }
 
 [data-disposition="texte"] .annoter-barre,
@@ -4316,15 +4400,57 @@ summary.surtitre {
 /* Écran étroit : le texte passe sous l'image. */
 @media (max-width: 1100px) {
   [data-disposition="cote"],
-  [data-disposition="texte"] {
+  [data-disposition="texte"][data-image-montree] {
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);
   }
 
-  [data-disposition="cote"] > .transcription-flottante,
-  [data-disposition="texte"] > .transcription-flottante {
+  [data-disposition="cote"] > .transcription-flottante {
     grid-column: 1 / 2;
     grid-row: 2 / 3;
+  }
+
+  /* « Texte » : le texte en haut, l'image demandée en dessous. */
+  [data-disposition="texte"][data-image-montree] > * {
+    grid-column: 1 / 2;
+    grid-row: 2 / 3;
+  }
+
+  [data-disposition="texte"][data-image-montree] > .transcription-flottante,
+  [data-disposition="texte"][data-image-montree] > .bascule-image {
+    grid-row: 1 / 2;
+  }
+
+  /* « Texte », panneaux rouverts : ils passent sous le texte au lieu de
+     l'écraser. */
+  .layout-liseuse:has(> [data-disposition="texte"][data-panneaux-montres]),
+  .layout-catalogage:has(> [data-disposition="texte"][data-panneaux-montres]) {
+    flex-wrap: wrap;
+    height: auto;
+  }
+
+  :is(.layout-liseuse, .layout-catalogage) > [data-disposition="texte"][data-panneaux-montres] {
+    flex: 1 0 100%;
+    order: -1;
+    height: calc(100vh - 240px);
+    min-height: 500px;
+  }
+
+  .layout-liseuse:has(> [data-disposition="texte"][data-panneaux-montres]) > :is(.zone-meta-liseuse, .zone-vignettes-liseuse) {
+    flex: 1 1 280px;
+    height: auto;
+    max-height: 70vh;
+  }
+
+  /* Catalogage : une hauteur fixe, sinon la bande des fichiers (hauteur
+     100 %) prendrait celle de sa liste entière. */
+  .layout-catalogage:has(> [data-disposition="texte"][data-panneaux-montres]) > :is(.zone-cartouche, .panneau-fichiers) {
+    height: 70vh;
+  }
+
+  .layout-catalogage:has(> [data-disposition="texte"][data-panneaux-montres]) > .zone-cartouche {
+    flex: 1 1 280px;
+    overflow-y: auto;
   }
 }
 

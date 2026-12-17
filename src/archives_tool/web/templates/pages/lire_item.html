@@ -56,10 +56,14 @@
      IIIF en mode lecture pure (cf. annotations-image-future.md).
      L'attribut data sur le wrapper OSD signale à `annotations_osd.js`
      qu'il doit greffer Annotorious sans handlers create/update/delete. #}
-  {# `data-disposition` (TRA-1, lot 4) : image, cote ou texte ; hors de la
-     cible des échanges HTMX, il survit au changement de page. #}
+  {# `data-disposition` (TRA-1, lot 4) : image, cote ou texte ;
+     `data-image-montree`, `data-panneaux-montres` : en « Texte », l'image
+     et les panneaux latéraux demandés (repliés sinon). Posés sur la
+     cible des échanges HTMX (innerHTML), ils survivent au changement de page. #}
   <div id="zone-visionneuse" class="zone-visionneuse-liseuse"
-       data-disposition="{{ disposition | default('image') }}" data-ecran="liseuse">
+       data-disposition="{{ disposition | default('image') }}" data-ecran="liseuse"
+       {%- if image_montree %} data-image-montree{% endif %}
+       {%- if panneaux_montres %} data-panneaux-montres{% endif %}>
     {{ visionneuse_consultation(f_courant, item.cote, fonds_cote,
                                 annotations_lecture_seule=True,
                                 transcription_lecture=True,

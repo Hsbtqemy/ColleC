@@ -27,6 +27,7 @@
 
 {% from 'components/visionneuse_osd.html' import visionneuse_osd %}
 {% from 'components/visionneuse_pdf.html' import visionneuse_pdf %}
+{% from 'components/choix_disposition.html' import bascule_image %}
 
 {%- set _EXTENSIONS_OSD = ['jpg', 'jpeg', 'png', 'tif', 'tiff', 'gif', 'webp', 'bmp', 'jp2', 'svg'] -%}
 
@@ -36,7 +37,7 @@
     dans OpenSeadragon ; `document_entier` (`vue=pdf`) revient à PDF.js. #}
 {#- disposition (TRA-1, lot 4) : `image` (le texte en panneau flottant,
     ouvert pour une image), `cote` ou `texte` (le texte en colonne, toujours
-    ouvert). Le panneau du texte est rendu même sans texte, marqué
+    ouvert ; en « Texte », l'image se montre par `bascule_image`). Le panneau du texte est rendu même sans texte, marqué
     `data-sans-texte` : caché dans la disposition « Image », il dit « Pas de
     texte » dans les autres. #}
 {% macro visionneuse_consultation(fichier, cote, fonds_cote, annotations_lecture_seule=False, transcription_lecture=False, textes=(), page_courante=1, nav_pdf=None, disposition='image') -%}
@@ -110,5 +111,6 @@
   <p class="transcription-corps texte-absent" data-texte-absent>Pas de texte pour cette page.</p>
   {%- endif %}
 </details>
+{{ bascule_image() }}
 {%- endif %}
 {%- endmacro %}

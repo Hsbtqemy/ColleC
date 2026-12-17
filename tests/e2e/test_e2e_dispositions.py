@@ -1,7 +1,8 @@
 """Dispositions en navigateur (TRA-1, lot 4) : le sélecteur « Image · Image et
 texte · Texte » change la mise en page sans recharger, le choix survit au
 rechargement et au changement de page (échange HTMX) ; la barre « Annoter »
-reste sur l'image ; OpenSeadragon reprend sa taille en revenant à « Image ».
+reste sur l'image ; en « Texte », la notice, les fichiers et l'image sont
+repliés, et se rouvrent sur demande (l'image à droite du texte) ; OpenSeadragon reprend sa taille en revenant à « Image ».
 
 Un item PF-1 de deux images : la première a du texte, la seconde non.
 """
@@ -121,13 +122,54 @@ def test_la_liseuse_change_de_disposition_et_s_en_souvient(
     page.reload()
     expect(zone).to_have_attribute("data-disposition", "cote")
 
-    # Texte : l'image n'est plus qu'une bande étroite.
+    # Texte : la notice, les fichiers et l'image sont repliés ; le texte prend
+    # toute la largeur de la page.
+    panneaux = page.locator("[data-bascule-panneaux]")
+    expect(panneaux).to_be_hidden()
     _choisir(page, "liseuse", "texte")
     expect(zone).to_have_attribute("data-disposition", "texte")
-    assert (
-        _boite(page, ".visionneuse-osd")["width"]
-        < _boite(page, "details[data-texte-pages]")["width"] / 2
+    expect(page.locator(".visionneuse-osd")).to_be_hidden()
+    expect(page.locator(".zone-meta-liseuse")).to_be_hidden()
+    expect(page.locator(".zone-vignettes-liseuse")).to_be_hidden()
+    largeur_zone = _boite(page, "#zone-visionneuse")["width"]
+    assert largeur_zone > _boite(page, ".layout-liseuse")["width"] * 0.95
+    assert _boite(page, "details[data-texte-pages]")["width"] > largeur_zone * 0.95
+
+    # « Notice et fichiers » les rouvre, et les replie.
+    expect(panneaux).to_be_visible()
+    panneaux.click()
+    expect(panneaux).to_have_attribute("aria-pressed", "true")
+    expect(page.locator(".zone-meta-liseuse")).to_be_visible()
+    expect(page.locator(".zone-vignettes-liseuse")).to_be_visible()
+    panneaux.click()
+    expect(page.locator(".zone-meta-liseuse")).to_be_hidden()
+
+    # « Montrer l'image » : elle s'ouvre à droite du texte, et s'en souvient.
+    bascule = page.locator("[data-bascule-image]")
+    expect(bascule).to_have_text("Montrer l'image")
+    bascule.click()
+    expect(zone).to_have_attribute("data-image-montree", "")
+    expect(bascule).to_have_text("Cacher l'image")
+    texte = _boite(page, "details[data-texte-pages]")
+    osd = _boite(page, ".visionneuse-osd")
+    assert osd["x"] >= texte["x"] + texte["width"]
+    assert osd["width"] < texte["width"]
+    page.wait_for_function(
+        "() => document.querySelector('.openseadragon-canvas').clientWidth > 100"
     )
+    cookies = {c["name"]: c["value"] for c in page.context.cookies()}
+    assert cookies["collec_image_liseuse"] == "1"
+    page.reload()
+    expect(zone).to_have_attribute("data-image-montree", "")
+    expect(page.locator("[data-bascule-image]")).to_have_text("Cacher l'image")
+    page.locator("[data-bascule-image]").click()
+    expect(page.locator(".visionneuse-osd")).to_be_hidden()
+
+    # Hors de « Texte », le bouton des panneaux disparaît, les panneaux
+    # reviennent.
+    _choisir(page, "liseuse", "cote")
+    expect(panneaux).to_be_hidden()
+    expect(page.locator(".zone-meta-liseuse")).to_be_visible()
 
     # Retour à Image : OpenSeadragon reprend toute la place ; la page sans
     # texte n'a plus de panneau.
@@ -153,11 +195,20 @@ def test_le_catalogage_s_ouvre_en_image_et_texte_annoter_reste_sur_l_image(
     barre = _boite(page, ".annoter-barre")
     assert barre["x"] + barre["width"] <= osd["x"] + osd["width"] + 1
 
-    # Texte : la saisie en grand, plus de barre « Annoter » sur la bande.
+    # Texte : la saisie en grand, l'image cachée puis montrée à droite, sans
+    # barre « Annoter ».
     _choisir(page, "catalogage", "texte")
     expect(zone).to_have_attribute("data-disposition", "texte")
-    expect(page.locator(".annoter-barre")).to_be_hidden()
+    expect(page.locator(".visionneuse-osd")).to_be_hidden()
+    expect(page.locator(".zone-cartouche")).to_be_hidden()
     expect(page.locator(".zone-visionneuse textarea[name=texte]")).to_be_visible()
+    page.locator('[data-bascule-panneaux][data-ecran="catalogage"]').click()
+    expect(page.locator(".zone-cartouche")).to_be_visible()
+    page.locator("[data-bascule-image]").click()
+    expect(page.locator(".visionneuse-osd")).to_be_visible()
+    expect(page.locator(".annoter-barre")).to_be_hidden()
+    saisie = _boite(page, "details.transcription-flottante")
+    assert _boite(page, ".visionneuse-osd")["x"] >= saisie["x"] + saisie["width"]
 
     # Image : le panneau redevient flottant, sur l'image.
     _choisir(page, "catalogage", "image")

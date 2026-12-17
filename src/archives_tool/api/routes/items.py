@@ -25,6 +25,8 @@ from archives_tool.api.routes._helpers import (
     charger_fonds_ou_404 as _charger_fonds_ou_404,
     contexte_base as _contexte_base,
     disposition_ecran,
+    image_montree,
+    panneaux_montres,
     resoudre_item_ou_404 as _resoudre_item_ou_404,
 )
 from archives_tool.api.services.pages.fiche_item import composer_fiche_item
@@ -174,6 +176,8 @@ def page_item_visionneuse(
             fiche_url=f"/item/{cote}?fonds={fonds_obj.cote}",
             q_surligne=q,
             disposition=disposition_ecran(request, "catalogage"),
+            image_montree=image_montree(request, "catalogage"),
+            panneaux_montres=panneaux_montres(request, "catalogage"),
             nav_pdf=_nav_pdf(
                 f"/item/{detail.item.cote}/visionneuse",
                 {"fonds": fonds_obj.cote, "fichier_courant": detail.position_courante},
@@ -277,6 +281,8 @@ def page_lire_item(
             index_image=index_de_image(db, detail.item, courant, detail.page_courante),
             nav_personne=nav,
             disposition=disposition_ecran(request, "liseuse"),
+            image_montree=image_montree(request, "liseuse"),
+            panneaux_montres=panneaux_montres(request, "liseuse"),
             nav_pdf=_nav_pdf(
                 f"/lire/{fonds_obj.cote}/{detail.item.cote}",
                 {

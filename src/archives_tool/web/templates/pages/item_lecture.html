@@ -12,7 +12,7 @@
 {% from 'components/cartouche_metadonnees.html' import cartouche_metadonnees %}
 {% from 'components/panneau_fichiers.html' import panneau_fichiers %}
 {% from 'components/visionneuse_consultation.html' import visionneuse_consultation %}
-{% from 'components/choix_disposition.html' import choix_disposition %}
+{% from 'components/choix_disposition.html' import choix_disposition, bascule_image %}
 
 {% set item = detail.item %}
 {% set fonds = detail.fonds %}
@@ -83,7 +83,9 @@
                               url_champ=url_champ_item(item.cote, fonds.cote)) }}
   </div>
 
-  <div class="zone-visionneuse" data-disposition="{{ disposition | default('cote') }}" data-ecran="catalogage">
+  <div class="zone-visionneuse" data-disposition="{{ disposition | default('cote') }}" data-ecran="catalogage"
+       {%- if image_montree %} data-image-montree{% endif %}
+       {%- if panneaux_montres %} data-panneaux-montres{% endif %}>
     {# Dispatcher : PDF.js si fichier PDF, OSD si image, fallback
        Télécharger sinon. Avant V0.9.7 fix : on appelait directement
        visionneuse_osd qui ne savait pas rendre les PDFs visuellement
@@ -151,6 +153,7 @@
         {% endif %}
       </div>
     </details>
+    {{ bascule_image() }}
     {% endif %}
     {# Bouton « Annoter » en flottant — seulement quand le viewer
        courant est OSD (extension image). Pour un PDF, Annotorious

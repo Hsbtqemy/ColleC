@@ -2,8 +2,17 @@
 //
 // Trois dispositions de la même page : « Image » (l'image d'abord, le texte
 // en panneau flottant), « Image et texte » (côte à côte), « Texte » (le
-// texte en grand, l'image en bande étroite). Un seul rendu ; la mise en page
-// suit l'attribut `data-disposition` de la zone de l'écran (collec.css).
+// texte en grand, l'image cachée). Un seul rendu ; la mise en page suit
+// l'attribut `data-disposition` de la zone de l'écran (collec.css).
+//
+// En « Texte », le bouton `[data-bascule-image]` montre l'image à droite du
+// texte, ou la cache : attribut `data-image-montree` sur la zone, retenu par
+// écran dans le cookie `collec_image_<écran>` (`1` : montrée), relu lui
+// aussi par le serveur. De même, les panneaux à côté du texte (la notice,
+// les fichiers de la liseuse) s'y replient ; le bouton
+// `[data-bascule-panneaux]` du sélecteur, montré dans cette seule
+// disposition, les rouvre (`data-panneaux-montres`, cookie
+// `collec_panneaux_<écran>`).
 //
 // Le choix vaut par écran (`data-ecran` : liseuse, catalogage) et se retient
 // dans un cookie `collec_disposition_<écran>`, que le serveur relit pour
@@ -28,6 +37,49 @@
     });
   }
 
+  function retenir(nom, valeur) {
+    document.cookie =
+      nom + "=" + valeur + "; path=/; max-age=" + UN_AN + "; SameSite=Lax";
+  }
+
+  /** Le libellé du bouton suit l'état de l'image. */
+  function libellerBascule(z) {
+    const montree = z.hasAttribute("data-image-montree");
+    z.querySelectorAll("[data-bascule-image]").forEach(function (b) {
+      b.hidden = false;
+      b.textContent = montree ? "Cacher l'image" : "Montrer l'image";
+    });
+  }
+
+  /** Le bouton des panneaux n'a de sens qu'en « Texte ». */
+  function etatPanneaux(z) {
+    const ecran = z.dataset.ecran;
+    document
+      .querySelectorAll('[data-bascule-panneaux][data-ecran="' + ecran + '"]')
+      .forEach(function (b) {
+        b.hidden = z.dataset.disposition !== "texte";
+        b.setAttribute("aria-pressed", String(z.hasAttribute("data-panneaux-montres")));
+      });
+  }
+
+  function basculerPanneaux(ecran) {
+    const z = zone(ecran);
+    if (!z) return;
+    const montres = !z.hasAttribute("data-panneaux-montres");
+    z.toggleAttribute("data-panneaux-montres", montres);
+    etatPanneaux(z);
+    retenir("collec_panneaux_" + ecran, montres ? "1" : "0");
+    window.dispatchEvent(new Event("resize"));
+  }
+
+  function basculerImage(z) {
+    const montree = !z.hasAttribute("data-image-montree");
+    z.toggleAttribute("data-image-montree", montree);
+    libellerBascule(z);
+    retenir("collec_image_" + z.dataset.ecran, montree ? "1" : "0");
+    window.dispatchEvent(new Event("resize"));
+  }
+
   function appliquer(ecran, valeur) {
     const z = zone(ecran);
     if (!z || VALEURS.indexOf(valeur) < 0) return;
@@ -38,9 +90,8 @@
       .forEach(function (b) {
         b.setAttribute("aria-pressed", String(b.dataset.dispositionChoix === valeur));
       });
-    document.cookie =
-      "collec_disposition_" + ecran + "=" + valeur +
-      "; path=/; max-age=" + UN_AN + "; SameSite=Lax";
+    retenir("collec_disposition_" + ecran, valeur);
+    etatPanneaux(z);
     // OpenSeadragon et PDF.js se recalent sur la nouvelle taille.
     window.dispatchEvent(new Event("resize"));
   }
@@ -49,13 +100,28 @@
     document.querySelectorAll("[data-dispositions]").forEach(function (c) {
       c.hidden = false;
     });
-    document.querySelectorAll("[data-disposition][data-ecran]").forEach(ouvrirTexte);
+    document.querySelectorAll("[data-disposition][data-ecran]").forEach(function (z) {
+      ouvrirTexte(z);
+      libellerBascule(z);
+      etatPanneaux(z);
+    });
   }
 
   document.addEventListener("click", function (e) {
     const bouton = e.target.closest("[data-disposition-choix]");
     if (bouton) {
       appliquer(bouton.dataset.ecran, bouton.dataset.dispositionChoix);
+      return;
+    }
+    const panneaux = e.target.closest("[data-bascule-panneaux]");
+    if (panneaux) {
+      basculerPanneaux(panneaux.dataset.ecran);
+      return;
+    }
+    const bascule = e.target.closest("[data-bascule-image]");
+    const zb = bascule && bascule.closest("[data-disposition][data-ecran]");
+    if (zb) {
+      basculerImage(zb);
       return;
     }
     // En colonne, le titre du panneau ne le replie pas.

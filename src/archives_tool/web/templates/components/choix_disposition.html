@@ -1,13 +1,19 @@
 {# choix_disposition.html — les trois dispositions d'un écran de lecture
    (TRA-1, lot 4) : « Image » (l'image d'abord, le texte en panneau
    flottant), « Image et texte » (côte à côte), « Texte » (le texte en
-   grand, l'image en bande étroite).
+   grand, l'image cachée, montrée à droite par `bascule_image`).
 
    `dispositions.js` applique le choix sur la zone `[data-disposition]` de
    l'écran et le retient dans un cookie (`collec_disposition_<écran>`), que
    le serveur relit pour rendre d'emblée la bonne mise en page. Sans
    JavaScript, le sélecteur reste caché (`hidden`) et l'écran garde sa
    disposition par défaut.
+
+   En « Texte », les panneaux latéraux (la notice, et les fichiers de la
+   liseuse) se replient pour laisser la place au texte ; le bouton
+   `[data-bascule-panneaux]`, montré par `dispositions.js` dans cette seule
+   disposition, les rouvre (attribut `data-panneaux-montres` de la zone,
+   cookie `collec_panneaux_<écran>`).
 
    - ecran : `liseuse` ou `catalogage` (un choix par écran)
    - disposition : la disposition courante
@@ -16,16 +22,33 @@
 {%- set _DISPOSITIONS = [
   ("image", "Image", "L'image d'abord, le texte sur demande"),
   ("cote", "Image et texte", "Vérifier, corriger : l'image et le texte côte à côte"),
-  ("texte", "Texte", "Lire : le texte en grand, l'image en bande étroite"),
+  ("texte", "Texte", "Lire : le texte en grand, l'image sur demande"),
 ] -%}
 
 {% macro choix_disposition(ecran, disposition) -%}
-<div class="choix-disposition" role="group" aria-label="Disposition de l'écran" data-dispositions hidden>
-  {%- for valeur, libelle, aide in _DISPOSITIONS %}
-  <button type="button" class="choix-disposition-bouton"
-          data-disposition-choix="{{ valeur }}" data-ecran="{{ ecran }}"
-          aria-pressed="{{ 'true' if valeur == disposition else 'false' }}"
-          title="{{ aide }}">{{ libelle }}</button>
-  {%- endfor %}
+<div class="choix-disposition-bloc" data-dispositions hidden>
+  <div class="choix-disposition" role="group" aria-label="Disposition de l'écran">
+    {%- for valeur, libelle, aide in _DISPOSITIONS %}
+    <button type="button" class="choix-disposition-bouton"
+            data-disposition-choix="{{ valeur }}" data-ecran="{{ ecran }}"
+            aria-pressed="{{ 'true' if valeur == disposition else 'false' }}"
+            title="{{ aide }}">{{ libelle }}</button>
+    {%- endfor %}
+  </div>
+  <button type="button" class="bascule-panneaux bouton bouton-compact"
+          data-bascule-panneaux data-ecran="{{ ecran }}" aria-pressed="false"
+          title="Montrer ou replier les panneaux à côté du texte" hidden>
+    {{- 'Notice et fichiers' if ecran == 'liseuse' else 'Notice' -}}
+  </button>
 </div>
+{%- endmacro %}
+
+
+{#- bascule_image — en disposition « Texte », le bouton qui montre ou cache
+    l'image, à droite du texte. Rendu dans la zone de la visionneuse (il en
+    suit les échanges HTMX), caché par la feuille de style hors de « Texte ».
+    `dispositions.js` le dévoile, pose son libellé et retient le choix par
+    écran (cookie `collec_image_<écran>`) ; sans JavaScript, il reste caché. #}
+{% macro bascule_image() -%}
+<button type="button" class="bascule-image bouton bouton-compact" data-bascule-image hidden>Montrer l'image</button>
 {%- endmacro %}

@@ -35,7 +35,8 @@ def contexte_base(
 
 #: Dispositions d'un écran de lecture (TRA-1, lot 4) : l'image d'abord, le
 #: texte en panneau flottant (`image`) ; l'image et le texte côte à côte
-#: (`cote`) ; le texte en grand, l'image en bande étroite (`texte`).
+#: (`cote`) ; le texte en grand, l'image cachée, à montrer sur demande à
+#: droite (`texte`).
 DISPOSITIONS: tuple[str, ...] = ("image", "cote", "texte")
 #: La disposition par défaut de chaque écran (décidé le 2026-12-17).
 DISPOSITION_PAR_DEFAUT: dict[str, str] = {"liseuse": "image", "catalogage": "cote"}
@@ -48,6 +49,20 @@ def disposition_ecran(request: Request, ecran: str) -> str:
     compris."""
     valeur = request.cookies.get(f"collec_disposition_{ecran}", "")
     return valeur if valeur in DISPOSITIONS else DISPOSITION_PAR_DEFAUT[ecran]
+
+
+def image_montree(request: Request, ecran: str) -> bool:
+    """Dans la disposition « Texte », l'image est cachée tant qu'on ne la
+    demande pas ; `dispositions.js` retient la demande par écran dans le
+    cookie `collec_image_<écran>` (`1` : montrée)."""
+    return request.cookies.get(f"collec_image_{ecran}") == "1"
+
+
+def panneaux_montres(request: Request, ecran: str) -> bool:
+    """Dans la disposition « Texte », les panneaux à côté du texte (la
+    notice, et les fichiers de la liseuse) sont repliés tant qu'on ne les
+    rouvre pas : cookie `collec_panneaux_<écran>` (`1` : montrés)."""
+    return request.cookies.get(f"collec_panneaux_{ecran}") == "1"
 
 
 def charger_fonds_ou_404(db: Session, cote: str) -> Fonds:

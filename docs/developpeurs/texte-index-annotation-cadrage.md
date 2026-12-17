@@ -2,8 +2,8 @@
 
 > Ouverte le 2026-12-16 avec Hugo, à la clôture d'ORG-1.
 > **Statut : lot 1 (Texte) livré le 2026-12-16, lots 2 (Index de personnes)
-> à 4 (Dispositions) le 2026-12-17** (§ 10) ; lots 4 bis (Commentaires sur
-> un passage) et 5 à venir.
+> à 4 bis (Commentaires sur un passage) le 2026-12-17** (§ 10) ; lot 5 à
+> venir.
 > Fixe le modèle avant tout code,
 > comme le demande la fiche `pilotage/TRA-1.md`. Part des orientations de
 > [`texte-index-annotation.md`](texte-index-annotation.md) (2026-12-10) et
@@ -51,6 +51,9 @@
 | Réancrage d'un passage | **Citation exacte, espaces et sauts de ligne tolérés** : une ligne recollée ne perd pas le passage ; plusieurs occurrences : le contexte, puis la plus proche de l'ancienne position ; sinon « à revoir », rien n'est réécrit, et le retour du texte (Ctrl+Z) le rend normal (lot 4 bis, § 7) |
 | Commentaire « à revoir » | **Réancrer, détacher ou supprimer** : réancré en sélectionnant le passage dans le texte actuel, détaché (il reste sur la page sans passage), ou supprimé ; l'ancienne citation reste visible (lot 4 bis) |
 | Contenu d'un commentaire | **Note libre** (W3C `commenting`), avec la marque **« à vérifier »** (un doute de lecture) et un **lien** (W3C `linking` : IdRef, Wikidata, un autre item) ; une signature ou un crédit relève de l'index, pas d'un commentaire. Les personnes citées attendent une décision à part (§ 11) (lot 4 bis) |
+| « À revoir » : constaté, pas stocké | **Pas de colonne `a_revoir`** (§ 7 l'envisageait) : un commentaire est « à revoir » quand sa citation n'est plus à sa place dans le texte actuel. Le réancrage ne réécrit que les passages retrouvés ; le retour du texte rend ainsi le commentaire normal sans rien réécrire, ce qu'une marque stockée empêchait (l'écart qu'a connu BéDéditeur, `releves.py`) (lot 4 bis, à l'écriture du code) |
+| « À vérifier » | **Motivation W3C `questioning`**, pas une étiquette : la fiche de l'item agrège les étiquettes (`tagging`) de ses annotations, un doute de lecture n'y a pas sa place (lot 4 bis) |
+| Saisie du texte au catalogage | **Le texte lu d'abord, « Modifier le texte » ouvre la saisie** (comme dans le prototype) : on sélectionne un passage dans le texte lu, pas dans la zone de saisie ; ouverte, la saisie le reste d'une page à l'autre (lot 4 bis) |
 
 **Corpus d'essai.** ColleC n'est pas encore en service : il mûrit d'abord
 (précisé par Hugo le 2026-12-16). Por Favor (`10.34847/nkl.716dhx95`, PDF à
@@ -367,8 +370,14 @@ Un seul modèle, `AnnotationRegion`, deux ancrages sur une même page :
 
 Quand le texte change, le passage se **réancre** : on cherche la citation
 avec son contexte ; trouvée, la position suit ; sinon rien n'est réécrit et
-l'annotation passe **à revoir** (nouvelle colonne `a_revoir`). C'est la règle
-de BéDéditeur (`releves.py`, `reancrer_releves`).
+l'annotation passe **à revoir**. C'est la règle de BéDéditeur (`releves.py`,
+`reancrer_releves`). « À revoir » se constate (la citation n'est plus à sa
+place), il ne se stocke pas : la colonne `a_revoir` d'abord envisagée n'a pas
+été créée (§ 1, lot 4 bis). Un commentaire **détaché** vise la page entière
+(`selecteur_type` `page`) et garde son ancien sélecteur. Le sélecteur d'un
+passage est stocké à plat, en JSON (`exact`, `prefix`, `suffix`, `start`,
+`end`), et sérialisé en W3C à la lecture, sur le texte de la page
+(`/api/fichiers/<id>/pages/<n>/texte`).
 
 ## 8. Le mode transcription
 
@@ -526,11 +535,16 @@ Annotorious, qui formait avec lui le lot 2 du premier ordre.
    « Pas de texte »). Le choix vaut par écran, retenu dans un cookie
    (`collec_disposition_<écran>`) que le serveur relit : la bonne mise en
    page dès le rendu, échanges HTMX compris. Sans migration ni dépendance.
-4 bis. **Commentaires sur un passage** : ancrage par citation (§ 7),
-   réancrage à la citation exacte, espaces tolérés ; « à revoir » réancré,
-   détaché ou supprimé ; note libre, marque « à vérifier », lien (§ 1).
-   Écrits dans la visionneuse de catalogage, lus dans la liseuse ; la vue
-   du texte avec ses passages surlignés vit dans les trois dispositions.
+4 bis. **Commentaires sur un passage** — *livré le 2026-12-17* : ancrage par
+   citation (§ 7), réancrage à la citation exacte, espaces tolérés, à chaque
+   écriture du texte (saisie et passes automatiques) ; « à revoir » constaté,
+   réancré, détaché ou supprimé ; note libre, marque « à vérifier »
+   (`questioning`), lien (§ 1). Écrits dans la visionneuse de catalogage
+   (sélection, bulle « Commenter ce passage »), lus dans la liseuse ; le texte
+   lu et ses passages surlignés dans les trois dispositions. Sortie W3C
+   (`TextQuoteSelector` et `TextPositionSelector` sur le texte de la page) ;
+   tenus hors d'Annotorious et de l'API JSON de modification des zones. Sans
+   migration ni dépendance.
 5. **Mode transcription et moteurs** : la page dédiée, l'extra `[ocr]`,
    EasyOCR puis l'évaluation de Tesseract.
 

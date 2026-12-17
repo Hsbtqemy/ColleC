@@ -77,7 +77,12 @@ catalogage ; choix retenu par écran dans un cookie relu par le serveur. Décid�
 même moment pour le lot 4 bis (commentaires) : réancrage à la citation exacte, espaces
 tolérés ; « à revoir » réancré, détaché ou supprimé ; note libre, marque « à vérifier »
 et lien, les personnes citées laissées à une décision à part (cadrage § 11). Passe de
-QA : `pilotage/qa/tra-1-dispositions.md`.
+QA : `pilotage/qa/tra-1-dispositions.md`. Lot 4 bis (commentaires sur un passage)
+livré le 17 décembre : sélection dans le texte lu de la visionneuse de catalogage,
+bulle « Commenter ce passage » ; réancrage à chaque écriture du texte ; « à revoir »
+constaté (la citation n'est plus à sa place), pas stocké, ce qui laisse le retour du
+texte le rendre normal ; marque « à vérifier » en motivation W3C `questioning` ; sortie
+W3C sur le texte de la page. Passe de QA : `pilotage/qa/tra-1-commentaires.md`.
 
 ## Reste
 
@@ -231,16 +236,16 @@ QA : `pilotage/qa/tra-1-dispositions.md`.
   choix se retiennent par écran au rechargement (tests, dont deux en navigateur)
 
 ### Commentaires
-- [ ] Un commentaire s'ancre sur un passage du texte d'une page ; après une correction
+- [x] Un commentaire s'ancre sur un passage du texte d'une page ; après une correction
   du texte, il suit le passage (citation exacte, espaces et sauts de ligne tolérés),
   ou passe « à revoir » s'il ne le retrouve pas ; le texte rendu à son état d'avant le
   rend normal (test)
-- [ ] Un commentaire « à revoir » se réancre sur un passage sélectionné, se détache
+- [x] Un commentaire « à revoir » se réancre sur un passage sélectionné, se détache
   (reste sur la page sans passage) ou se supprime ; son ancienne citation reste
   visible (test)
-- [ ] Un commentaire porte une note libre, éventuellement marquée « à vérifier », et
+- [x] Un commentaire porte une note libre, éventuellement marquée « à vérifier », et
   un lien ; il sort en annotation W3C avec sa citation (test)
-- [ ] Les commentaires s'écrivent dans la visionneuse de catalogage et se lisent dans
+- [x] Les commentaires s'écrivent dans la visionneuse de catalogage et se lisent dans
   la liseuse, passages surlignés, dans les trois dispositions (test en navigateur)
 
 ### Mode transcription et moteurs

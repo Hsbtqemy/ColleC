@@ -173,12 +173,47 @@ rouverts aussi.
 
 Le texte se saisit dans la visionneuse de catalogage
 (`/item/<cote>/visionneuse`), dans le même panneau, qui y suit les mêmes
-dispositions (« Image et texte » par défaut) : la saisie est marquée
+dispositions (« Image et texte » par défaut). Le panneau montre le texte lu ;
+**« Modifier le texte »** ouvre la saisie (ouverte d'office sur une page sans
+texte ; laissée ouverte, elle le reste d'une page à l'autre). La saisie est marquée
 « retouchée » et aucune passe automatique ne l'écrasera ; la case
 « Verrouiller » écarte la page des passes. Le texte est de la couche ColleC :
 il se saisit aussi sur un item en lecture seule sur Nakala. La **description
 du fichier sur Nakala** n'est pas ce texte : elle se modifie sous son nom
 dans le panneau des fichiers.
+
+## Commentaires sur un passage
+
+Dans la visionneuse de catalogage, **sélectionner un passage** du texte lu
+montre la bulle **« Commenter ce passage »**. Un commentaire porte une
+**note** libre, la marque **« à vérifier »** (un doute de lecture) et un
+**lien** (une adresse web : IdRef, Wikidata… ; ou un chemin de ColleC,
+`/item/…`), l'un au moins des trois. Le passage commenté est surligné (en
+pointillé s'il est « à vérifier ») ; cliquer un passage désigne ses
+commentaires dans la liste, sous le texte (à droite en « Texte », sur un
+écran large). « Modifier » change le contenu, « Supprimer » l'efface.
+
+La liseuse lit les mêmes commentaires, dans les trois dispositions, sans
+pouvoir les changer.
+
+**Quand le texte change** (une correction à la main, une passe automatique),
+chaque passage se cherche dans le nouveau texte : la citation exacte, les
+espaces et les sauts de ligne tolérés (une ligne recollée ne le perd pas).
+S'il revient plusieurs fois, c'est son contexte qui départage, puis la
+proximité de son ancienne place. Retrouvé, il suit. Introuvable (un mot du
+passage a changé), le commentaire passe **« à revoir »** : rien n'est
+réécrit, son ancienne citation reste affichée (barrée), et rétablir le texte
+d'avant le rend normal. Un commentaire « à revoir » se **réancre** (« Réancrer »,
+puis sélectionner le passage, puis « Réancrer ici » ; Échap annule), se
+**détache** (il reste sur la page, sans passage, avec son ancienne citation)
+ou se supprime.
+
+Les commentaires sortent en annotations W3C : la cible est le texte de la
+page (`/api/fichiers/<id>/pages/<n>/texte`, en texte brut), le passage un
+`TextQuoteSelector` (citation et contexte) doublé d'un
+`TextPositionSelector` ; la note est un corps `commenting`, le lien un corps
+`linking`, et la marque « à vérifier » la motivation `questioning`. Ils
+n'apparaissent pas parmi les zones de l'image.
 
 ## Limites V0.9.3
 

@@ -52,12 +52,12 @@ cookie de ColleC (fenêtre privée).
 
 - [ ] `/item/<cote du n° 116>/visionneuse?fonds=PF&fichier_courant=13`, même navigateur :
   elle s'ouvre en « Image et texte » (son propre défaut, indépendant du choix de la
-  liseuse), la saisie du texte en colonne
+  liseuse), le texte lu en colonne, « Modifier le texte » au-dessus
 - [ ] Le bouton « Annoter » et le panneau des annotations restent sur l'image, pas sur
   la colonne de texte ; tracer une annotation marche comme avant
-- [ ] Modifier le texte, « Enregistrer » : la page revient dans la même disposition,
-  le texte enregistré
-- [ ] « Texte » : la zone de saisie en grand, sur toute la largeur, sans la notice ni
+- [ ] « Modifier le texte », changer le texte, « Enregistrer » : la page revient dans
+  la même disposition, le texte enregistré
+- [ ] « Texte » : le texte en grand, sur toute la largeur, sans la notice ni
   l'image ; « Notice » rouvre la notice ; « Montrer l'image » ouvre l'image à droite,
   sans la barre « Annoter » ; ces choix sont indépendants de ceux de la liseuse
 - [ ] Ouvrir le PDF du numéro (panneau des fichiers) : en « Image et texte », PDF.js à

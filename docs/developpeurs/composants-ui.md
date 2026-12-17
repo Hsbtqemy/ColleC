@@ -248,6 +248,7 @@ script en ligne et d'un CDN, restent hors politique.
 | `metric_card`          | `metric_card.html`                     | Carte de métrique (chiffre + label, dashboard).          |
 | `collection_header`    | `collection_header.html`               | Bandeau d'en-tête d'une collection.                      |
 | `collection_row`       | `collection_row.html`                  | Ligne d'une collection (legacy V0.6, conservé).          |
+| `page_commentee`       | `commentaires_page.html`               | Texte d'une page, passages commentés surlignés (`<mark data-commentaires>`), liste des commentaires (TRA-1, lot 4 bis) ; `edition` ajoute les formulaires (créer, modifier, réancrer, détacher, supprimer), qui rendent la page commentée en entier (HTMX). Le bloc du texte (`[data-texte-lu]`) a pour contenu exactement le texte de la page : `commentaires.js` y lit la position d'une sélection. |
 | `choix_disposition`    | `choix_disposition.html`               | Sélecteur « Image · Image et texte · Texte » d'un écran de lecture (TRA-1, lot 4) ; `dispositions.js` applique le choix sur la zone `[data-disposition]` et le retient dans un cookie que le serveur relit (`disposition_ecran`). Le sélecteur porte aussi le bouton des panneaux latéraux, montré en « Texte » seulement (`data-panneaux-montres`, `panneaux_montres`). Même fichier : `bascule_image`, le bouton « Montrer l'image » de la disposition « Texte » (attribut `data-image-montree` de la zone, cookie relu par `image_montree`). |
 
 ### Spécifique par entité

@@ -127,6 +127,33 @@ La page d'une personne montre :
   l'index ou la page des lots. Elle est refusée tant que la personne est liée
   à un pseudonyme ou à un membre : retirer le lien d'abord.
 
+## Zones
+
+Sans zone, un emplacement désigne l'image entière. Une **zone** désigne la
+région de la pièce : le dessin dans la page, l'article à côté.
+
+- **Depuis l'index de l'item** : sous « Compléter », chaque image d'une pièce
+  a **« Tracer la zone »**. La page montre l'image : choisir « Rectangle »
+  (glisser) ou « Polygone » (un clic par point, double-clic pour fermer),
+  tracer, puis **« Enregistrer la zone »**. Une nouvelle forme remplace la
+  précédente ; « Retracer la zone » la reprend, « Retirer la zone » rend
+  l'image entière. La colonne « Où » signale les pièces qui ont une zone.
+- **Dans la visionneuse** (catalogage, « Annoter ») : après le tracé, le
+  popup a un choix **« Pièce de l'index »** parmi les pièces de l'image ; la
+  zone revient à la pièce choisie, en gardant ses tags et son commentaire.
+  « — aucune — » la détache.
+
+Une zone revient à une seule pièce. Ce qu'elle dit des personnes vient de
+l'index : une personne ajoutée à la pièce apparaît sur la zone sans la
+retracer. Les zones de l'index s'affichent en ambre dans la visionneuse et
+la liseuse, nommées par leurs personnes. Retirer l'image d'une pièce retire
+sa zone ; une zone dont la pièce disparaît autrement reste dans la
+visionneuse, sans nom, à rattacher ou supprimer.
+
+L'export « zones en W3C » de l'index donne une annotation `identifying` par
+participation sur une zone (la zone, la personne, le rôle) ; le tableur a une
+colonne « zone ». Pas encore de zone sur une page de PDF sans image.
+
 ## Dans la liseuse
 
 Sous la notice, **« Sur cette image »** nomme les pièces de l'image affichée

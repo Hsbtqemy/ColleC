@@ -55,7 +55,13 @@ signature) depuis la page, article et parties, lot `texte` annulable ; toléranc
 rapprochement (espaces, ordre des mots) partout, marquées, imports compris. Sur Por
 Favor : 264 participations proposées dont 146 dessins (Perich 44, Oski 15, Forges 14,
 Vallés 11), 231 noms inconnus (cadrage § 12). Passe de QA :
-`pilotage/qa/tra-1-suggestions-texte.md`.
+`pilotage/qa/tra-1-suggestions-texte.md`. Lot 3 (zones) livré le 17 décembre :
+Annotorious 3.10 échoue sous la CSP (pixi.js exige `unsafe-eval`), on garde la
+2.7.19 (cadrage § 9) ; zone d'un emplacement tracée depuis l'index ou rattachée
+dans la visionneuse (widget « Pièce de l'index »), corps `identifying` calculés à
+la lecture, zones en pixels de référence, export W3C `identifying` et colonne
+« zone » du tableur. Pages de PDF et cache coupés en lot 3 bis. Passe de QA :
+`pilotage/qa/tra-1-zones.md`.
 
 ## Reste
 
@@ -173,16 +179,22 @@ Vallés 11), 231 noms inconnus (cadrage § 12). Passe de QA :
   cadrage (§ 12)
 
 ### Annotorious 3
-- [ ] Une page de test servie avec la CSP de ColleC trace, modifie et supprime une zone
+- [x] Une page de test servie avec la CSP de ColleC trace, modifie et supprime une zone
   avec Annotorious 3, sans violation dans la console ; sinon la note dit qu'on garde
-  la 2.7
-- [ ] Les zones existantes passent de 2.7 à 3 sans perte (aller-retour W3C, test)
-- [ ] Un emplacement de l'index reçoit une zone tracée sur son image
-- [ ] Sur une page qui porte le texte d'une personne et le dessin d'une autre, chaque
+  la 2.7 : la 3.10 ne démarre pas (pixi.js exige `unsafe-eval`), on garde la 2.7.19
+  (cadrage § 9)
+- [x] Les zones existantes passent de 2.7 à 3 sans perte (aller-retour W3C, test) :
+  sans objet, on reste en 2.7 ; les corps calculés d'une zone de l'index ne se
+  doublent pas à l'aller-retour avec Annotorious (test)
+- [x] Un emplacement de l'index reçoit une zone tracée sur son image, depuis l'index
+  ou dans la visionneuse, en pixels de référence (tests, dont deux en navigateur)
+- [x] Sur une page qui porte le texte d'une personne et le dessin d'une autre, chaque
   participation désigne sa zone : l'export dit quelle zone revient à qui (test ; chaque
   contribution est une pièce, partie de l'article, avec son propre emplacement : voie
   choisie au lot 2 bis, cadrage § 11)
-- [ ] Une participation sur une zone sort en annotation W3C `identifying` (test)
+- [x] Une participation sur une zone sort en annotation W3C `identifying` (test)
+
+### Pages de PDF et cache
 - [ ] Une page de PDF sans image s'affiche dans la visionneuse et reçoit des zones,
   stockées avec leur page en pixels de référence (300 dpi)
 - [ ] Le binaire d'un PDF rapatrié se garde dans un cache de l'instance, purgeable par

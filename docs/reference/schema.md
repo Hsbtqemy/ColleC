@@ -461,7 +461,9 @@ recrée pas la pièce.
 
 **`emplacement`** : `piece_id` (FK CASCADE), `ordre` (ordre de lecture),
 `fichier_id` (FK CASCADE), `page` (1 pour une image, CHECK ≥ 1),
-`annotation_id` (FK → `annotation_region.id` SET NULL : la zone, au lot 3),
+`annotation_id` (FK → `annotation_region.id` SET NULL : la zone, lot 3 ; une
+zone revient à un emplacement au plus, ses personnes se calculent depuis
+l'index à la lecture, en corps `identifying`),
 `page_imprimee` (étiquette lue, VARCHAR(30)).
 
 **`participation`**

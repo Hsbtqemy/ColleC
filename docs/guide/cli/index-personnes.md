@@ -111,7 +111,19 @@ personne, ses variantes, ses participations et les pièces parties avec elle.
 
 Écrit l'index en tableur, une ligne par participation (personne, forme lue,
 dates, rôle, certitude, type et titre de la pièce, la pièce dont elle fait
-partie, fonds, item et son titre, fichier, page, page imprimée) : `.csv` (UTF-8 avec BOM, `;`) ou `.xlsx`.
+partie, fonds, item et son titre, fichier, page, page imprimée, zone) :
+`.csv` (UTF-8 avec BOM, `;`) ou `.xlsx`. La zone est en pixels de référence
+de l'image (`xywh=pixel:x,y,l,h` ou un polygone SVG) ; vide, l'image entière.
+
+Avec une sortie `.json` : les participations sur une zone, en annotations
+W3C `identifying` (une AnnotationCollection JSON-LD ; pour chacune, la zone
+pour cible, la personne, avec son URI d'autorité s'il y en a une, et le rôle
+pour corps).
+
+```bash
+archives-tool index exporter -o index-pf.xlsx --fonds PF
+archives-tool index exporter -o zones-pf.json --fonds PF
+```
 
 ```bash
 archives-tool index exporter -o index-pf.xlsx --fonds PF

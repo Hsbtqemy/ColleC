@@ -16,8 +16,8 @@
 | Où vit le texte | Une **table à part**, couche ColleC, pour tous les fonds. `Fichier.description_externe` reste la description du fichier sur Nakala (couche Nakala, `structure-projet.md` § 6) |
 | Unité | La **page d'un fichier** : `(fichier, page)`, page 1 pour une image. Une page de PDF se rend en image pour être vue et annotée comme une image |
 | Pseudonymes | Une **variante** de la personne par défaut ; un pseudonyme collectif, ou qui a sa propre carrière, devient une **personne à part, liée** à chacune des vraies |
-| Annotorious | **Passage à la version 3**, ouvert par une page de test sous la CSP de ColleC ; si elle échoue, on garde la 2.7 |
-| Ordre des lots | Texte, puis index de personnes (avec ses lots 2 bis et 2 ter), puis Annotorious 3 et zones, puis commentaires sur un passage, puis mode transcription et moteurs (revu après l'exploration de Por Favor, § 10) |
+| Annotorious | **Passage à la version 3**, ouvert par une page de test sous la CSP de ColleC ; si elle échoue, on garde la 2.7. *Essayée le 2026-12-17 : la 3.10 échoue (pixi.js exige `unsafe-eval`) ; on garde la 2.7.19* (§ 9) |
+| Ordre des lots | Texte, puis index de personnes (avec ses lots 2 bis et 2 ter), puis zones (lot 3) et pages de PDF (lot 3 bis), puis commentaires sur un passage, puis mode transcription et moteurs (revu après l'exploration de Por Favor, § 10) |
 | Pages en double | Un PDF et des images des mêmes pages s'apparient (par le numéro du nom des images, sinon dans l'ordre) ; texte, zones et index vont sur l'image (§ 3) |
 | Rôle d'un fichier | `Fichier.role` : `page`, `document` ou `annexe` (§ 3) |
 | Index importé | Depuis un index tabulaire et depuis un ours, avec aperçu, lot annulable, sans doublon à la relance (§ 6) |
@@ -34,6 +34,9 @@
 | Pièce composée | Une **pièce parente** (`piece.partie_de_id`, dans le même item) : le dessin, pièce à part avec son type, son titre et ses images, fait partie de l'article ; chaque participation reste sur sa pièce (décidé le 2026-12-17 au lot 2 bis, après un essai sur quatre pages de Por Favor, §§ 11 et 12) |
 | Supprimer une personne | **Avec ses participations**, après une confirmation qui dit ce qui part ; la suppression forme un lot annulable ; elle est refusée tant que la personne est liée à un pseudonyme ou à un membre (lot 2 bis) |
 | Mur d'une personne | **Une carte par pièce** (sa première image), par date de l'item puis par cote ; les pièces sans image (l'ours) en liste, sans vignette (lot 2 bis) |
+| Lot 3 coupé en deux | **Lot 3** : zones sur les emplacements et export `identifying`, sur les images ; **lot 3 bis** : pages de PDF rendues à 300 dpi, `AnnotationRegion.page`, cache du binaire purgeable (2026-12-17) |
+| Tracer la zone d'un emplacement | **Les deux** : depuis l'index de l'item (« Tracer la zone » sur un emplacement) et dans la visionneuse (une annotation rattachée à une pièce de l'image par le widget « Pièce de l'index ») ; une zone revient à un emplacement au plus (lot 3) |
+| Corps `identifying` | **Calculés à la lecture** depuis les participations de la pièce : la zone ne garde que sa géométrie (et son corps propre, pour une annotation de la visionneuse) ; une correction de l'index s'y reporte sans réécrire la zone (lot 3) |
 | Tolérances du rapprochement | **Partout, marquées** : les suggestions du texte et les imports rapprochent aussi un nom sans espaces ni ponctuation (« O S K I »), puis sans l'ordre des mots (« Jaime Perich »), quand une seule personne répond ; l'aperçu marque chaque rapprochement toléré et l'écriture ajoute la forme lue en variante (graphie) (lot 2 ter, 2026-12-17, § 11) |
 | Pièces d'une ligne de crédit | **Article et parties** : un crédit principal (texte, scénario, entretien) donne une pièce « Article » ; les autres crédits de la ligne (dessin, photo) en sont des parties ; une ligne sans crédit principal donne des pièces à part (lot 2 ter) |
 | Suggestions depuis le texte | Une **page par fonds ou par collection**, la même pour un item, et la CLI (`index suggerer`) ; un nom inconnu se crée ou se **rattache** à une personne, dont il devient une variante (signature) (lot 2 ter) |
@@ -258,8 +261,10 @@ Règles :
   (une participation au niveau de l'item, à rapprocher d'une personne). Rien
   n'est écrit tant qu'on ne valide pas.
 - **Export** : l'index entier sort en tableur (CSV ou Excel, principe 2),
-  pour la base, un fonds ou une collection. Une participation sur une zone
-  sortira en annotation W3C `identifying` au lot 3 (décidé le 2026-12-17).
+  pour la base, un fonds ou une collection, avec la zone de chaque
+  emplacement ; une participation sur une zone sort en annotation W3C
+  `identifying` (`.json`, une AnnotationCollection : la zone pour cible, la
+  personne et le rôle pour corps ; lot 3).
 - Les zones `identifying` existantes ne sont pas converties : ColleC n'a pas
   encore servi sur des données réelles, elles restent des annotations.
 
@@ -400,6 +405,17 @@ Règles reprises de BéDéditeur :
   échoue, on garde la 2.7 et la note le dit.
 - Le lot réécrit `annotations_osd.js` et vérifie la sérialisation W3C
   (aller-retour sans perte des zones existantes) ; il ajoute la page (§ 3).
+- **Résultat (2026-12-17)** : la page de test (OpenSeadragon 4.1 du vendor,
+  `@annotorious/openseadragon` 3.10.0, la `POLITIQUE_CSP` de ColleC, dans
+  Chromium) ne démarre pas : pixi.js, compilé dans le bundle, vérifie au
+  démarrage que `unsafe-eval` est permis et lève « Current environment does
+  not allow unsafe-eval, please use @pixi/unsafe-eval module » ; la CSP
+  bloque l'évaluation. La version OpenSeadragon de la 3 n'a pas d'autre
+  rendu que pixi, et le correctif `@pixi/unsafe-eval` n'a pas de prise sur un
+  pixi compilé dans le bundle. Restaient un build maison d'Annotorious ou
+  `unsafe-eval` dans la CSP : écartés. **On garde la 2.7.19** (la dernière de
+  sa branche) ; rien à convertir. À revoir si une version de la 3 rend sans
+  évaluation de code.
 
 ## 10. Les lots
 
@@ -459,8 +475,20 @@ Annotorious, qui formait avec lui le lot 2 du premier ordre.
    ne crée pas de doublon. Une signature « por X » n'est proposée que si le
    nom est déjà connu. Les tolérances du rapprochement valent aussi pour les
    imports. Sans zone, comme le lot 2 bis. Éprouvé sur Por Favor (§ 12).
-3. **Annotorious 3 et zones** : la page de test, la migration, les zones sur
-   les emplacements, les pages de PDF sans image rendues et annotables.
+3. **Zones** — *livré le 2026-12-17* : la page de test d'Annotorious 3 (échec
+   sous la CSP, on garde la 2.7, § 9) ; la zone d'un emplacement, tracée
+   depuis l'index de l'item (rectangle ou polygone, page « Tracer la zone »)
+   ou rattachée dans la visionneuse (widget « Pièce de l'index » : un corps
+   `linking` vers l'emplacement, écrit sur `Emplacement.annotation_id`) ;
+   ses corps `identifying` calculés à la lecture ; les zones de l'index
+   distinguées dans la visionneuse et la liseuse ; zones stockées en pixels
+   de référence (la visionneuse ramène l'aperçu affiché à
+   `Fichier.largeur_px`, § 3) ; l'export d'une participation sur une zone
+   en annotation W3C `identifying` (`index exporter -o x.json`, lien
+   « zones en W3C ») et la colonne « zone » du tableur. Sans migration.
+3 bis. **Pages de PDF et cache** (coupé du lot 3 le 2026-12-17) : les pages
+   de PDF sans image rendues à 300 dpi et annotables, `AnnotationRegion.page`
+   (migration), le cache du binaire d'un PDF rapatrié, purgeable.
 4. **Commentaires sur un passage** : ancrage par citation et réancrage.
 5. **Mode transcription et moteurs** : la page dédiée, l'extra `[ocr]`,
    EasyOCR puis l'évaluation de Tesseract.
@@ -788,3 +816,19 @@ page) et y trouve 461 lignes de crédit ou de signature.
 Sur la page d'un numéro, créer « Manolo V » et rattacher « EL PERICH » à
 Perich écrit un article et son dessin (« ↳ Dessin ») et une variante de
 signature ; l'index de l'item les montre en arbre.
+
+### Zones sur une page de Por Favor (2026-12-17)
+
+Sur une copie de la base d'exploration (images IIIF de Nakala, sans clé), la
+zone d'un dessin de Cesc (n° 116, image 13), tracée depuis l'index, se stocke
+en pixels de l'image IIIF pleine taille (`xywh=pixel:789,1084,1004,1227`) ;
+la visionneuse de catalogage et la liseuse la montrent en ambre, le panneau
+des annotations la nomme « Cesc (1927-2006) », son popup « Pièce : Dessin —
+Cesc ». Pour un fichier local, la visionneuse montre l'aperçu (1200 px) : un
+test en navigateur trace sur l'aperçu d'une image de 2000 px et retrouve la
+zone à l'échelle de l'original. Deux défauts d'Annotorious 2.7 relevés en
+chemin : sans `setDrawingEnabled(true)`, un glissé déplace l'image au lieu de
+tracer (le bouton « Annoter » ne l'appelait pas : corrigé) ; une sortie de
+l'image juste après un tracé, sans mouvement du pointeur entre les deux,
+lève une erreur `getAttribute` dans son code de survol (bénin, propre au
+pilotage par un robot).

@@ -13,10 +13,16 @@ reprend l'ordre de `files[]` (que Nakala conserve), donc la liseuse montre la co
 en dernière page. L'appariement PDF ↔ images de TRA-1 ne dépend plus de ce rang ; la
 lecture, si. Décidé le 2026-12-16 : chantier à part, cadré avant tout code.
 
+**Arrêté sur** — cadrage (`docs/developpeurs/ordre-pages-cadrage.md`) et mise en œuvre
+du 2026-12-17, commit `9f25bb1` : aperçu, remise en ordre par lot annulable, ordre tenu dans ColleC
+face à la mise à jour, ordre poussé avec les fichiers. Reste la sonde apitest sur une
+donnée publiée (`scripts/explorer_ordre_fichiers_nakala.py`, clé d'un compte de test).
+Passe de QA : `pilotage/qa/ord-1-ordre-pages.md`.
+
 ## Reste
 
 ### Cadrage
-- [ ] La règle est écrite avant tout code (note ou `structure-projet.md`) : d'où vient
+- [x] La règle est écrite avant tout code (note ou `structure-projet.md`) : d'où vient
   l'ordre proposé (numéro final des noms d'images, quand il range toutes les pages sans
   doublon), ce qui est réordonné (les pages ; documents et annexes à part), où vit
   l'ordre (couche ColleC ou `Fichier.ordre` repoussé vers Nakala)
@@ -24,14 +30,14 @@ lecture, si. Décidé le 2026-12-16 : chantier à part, cadré avant tout code.
   existante, et si cela crée une nouvelle version
 
 ### Ordre proposé
-- [ ] Un item dont les images sont rangées autrement que leurs numéros est signalé, avec
+- [x] Un item dont les images sont rangées autrement que leurs numéros est signalé, avec
   l'ordre proposé en aperçu ; rien ne change sans confirmation (test sur un item à la
   Por Favor, couverture en dernier)
-- [ ] Le réordonnancement s'applique à un item, à une collection ou à un fonds, et
+- [x] Le réordonnancement s'applique à un item, à une collection ou à un fonds, et
   s'annule (test)
 
 ### Nakala
-- [ ] Sur une donnée qu'on peut modifier, le nouvel ordre se repousse et une mise à jour
+- [x] Sur une donnée qu'on peut modifier, le nouvel ordre se repousse et une mise à jour
   juste après ne trouve aucune différence ; sur une donnée en lecture seule, l'ordre
   reste dans ColleC (tests)
 
@@ -46,3 +52,10 @@ localement, ce qui pose la question des deux couches (`structure-projet.md` § 6
 Les 11 autres numéros : 9 ont moins d'images que de pages de PDF (images manquantes,
 numéros à trous), 2 ont des numéros qui ne commencent pas à 1 ou sautent sans que le
 nombre change (n° 82 et 210). L'ordre proposé devra les traiter sans rien inventer.
+
+Décisions du 2026-12-17 (note de cadrage) : une seule colonne `Fichier.ordre` et une
+marque `Item.ordre_local_le` (l'ordre est tenu dans ColleC, la mise à jour ne le défait
+plus) ; seules les pages permutent, document et annexes gardent leur place ; un journal
+par lot (`lot_ordre`) ; un item à trous est trié et ses numéros absents signalés.
+Mesure sur la base d'essai : 121 items à remettre en ordre (les 110 plus les 11), 52 en
+ordre, aucun sans proposition.

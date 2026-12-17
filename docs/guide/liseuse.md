@@ -137,6 +137,40 @@ seul PDF, les documents). Les autres fichiers sont listés sous les vignettes,
 **« Autres fichiers »** : un PDF s'**ouvre** dans la visionneuse hors de la
 séquence (`/lire/<fonds>/<cote>?autre=<id>`), tous se **téléchargent**.
 
+## Ordre des pages
+
+La liseuse montre les pages dans l'ordre où elles sont rangées dans l'item :
+celui du dépôt Nakala pour un item rapatrié. Quand un déposant a téléversé ses
+images dans le désordre, la couverture peut arriver en dernier (121 numéros de
+Por Favor sur 173).
+
+Quand les noms des pages finissent par un numéro (`…_01.jpg`, `…_02.jpg`…),
+ColleC propose l'ordre de ces numéros :
+
+- la **fiche de l'item** le signale (« Les pages ne suivent pas leurs numéros
+  (rangées 2–36, 1) ») et mène à l'aperçu ;
+- le bouton **« Ordre des pages »** d'une collection (sous-collections
+  comprises) ou d'un fonds montre l'aperçu pour tous ses items.
+
+L'aperçu ne change rien. Il liste les items à remettre en ordre, chacun avec sa
+case : l'ordre actuel, l'ordre proposé, et les numéros absents (« numéros
+absents : 25, 26 » : rien n'est inventé, les pages manquantes restent
+manquantes). Un item dont une page n'a pas de numéro final, dont les noms
+mêlent deux séries ou dont deux pages portent le même numéro n'a pas d'ordre
+proposé : il est listé à part, avec la raison. Seules les pages bougent : le
+PDF complet et les annexes gardent leur place.
+
+**« Remettre en ordre »** range les items cochés. L'ordre est alors **tenu dans
+ColleC** : une mise à jour depuis Nakala ne le défait plus (un fichier ajouté
+sur Nakala arrive en fin). Sur un item modifiable sur Nakala, le nouvel ordre
+se pousse avec les fichiers (`archives-tool nakala pousser-fichiers`, la
+synchronisation des fichiers de la fiche l'annonce) ; sur un item en lecture
+seule, il reste dans ColleC.
+
+Chaque remise en ordre s'**annule** d'un bouton, tout de suite ou plus tard :
+l'aperçu liste les remises en ordre précédentes qui touchent ses items. Un
+item dont l'ordre a changé depuis est laissé tel quel, et nommé.
+
 ## Texte de la page
 
 Quand la page courante a du texte (`page_fichier`), un panneau

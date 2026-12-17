@@ -81,6 +81,7 @@ exclude_docs: |
   developpeurs/structure-projet.md
   developpeurs/texte-index-annotation.md
   developpeurs/texte-index-annotation-cadrage.md
+  developpeurs/ordre-pages-cadrage.md
 
 markdown_extensions:
   - admonition

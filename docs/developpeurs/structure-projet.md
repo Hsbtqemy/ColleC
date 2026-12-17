@@ -260,7 +260,9 @@ les restes, par nom :
   de page, notes et annotations restent, les aperçus locaux sont effacés
   pour être refaits ;
 - **modifié** (même sha1) : nom, description, embargo repris ; l'ordre
-  devient celui de Nakala ;
+  devient celui de Nakala, sauf si ColleC a remis les pages de l'item en
+  ordre (ORD-1, `Item.ordre_local_le`) : l'ordre local est gardé et un
+  fichier ajouté va en fin (`ordre-pages-cadrage.md` § 3) ;
 - **retiré** de Nakala : signalé, jamais supprimé. Son lien marche encore :
   une donnée publiée sert toujours, par son sha1, le téléchargement et
   l'image IIIF d'un fichier retiré, avec ou sans clé (sonde

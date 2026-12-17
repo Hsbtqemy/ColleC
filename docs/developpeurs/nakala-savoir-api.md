@@ -905,7 +905,7 @@ Conclusions **confirmées** :
 | **H2A** | `PUT` sans clé `metas` | Métadonnées **préservées** (les clés omises du corps ne sont pas touchées) |
 | **H3** | `PUT files=[]` (liste vide) | **Silencieusement ignoré** — impossible de vider un dépôt de ses fichiers via PUT ; il faut `DELETE` |
 | **H4** | `PUT` avec un sha1 inconnu (jamais uploadé, ou « fantôme ») | **HTTP 404 explicite** (≠ le **500** du `POST …/files`, asymétrie entre endpoints) |
-| **H5** | Ordre des fichiers dans `files[]` | **Préservé** tel qu'envoyé → on contrôle l'ordre d'affichage côté Nakala |
+| **H5** | Ordre des fichiers dans `files[]` | **Préservé** tel qu'envoyé → on contrôle l'ordre d'affichage côté Nakala. **Non sondé** (ORD-1, 2026-12-17) : un `PUT` qui ne change que l'ordre sur une donnée **publiée** (accepté ? nouvelle version ?) ; sonde prête, `scripts/explorer_ordre_fichiers_nakala.py` |
 | **H6** | Re-`PUT` identique | **Idempotent**, no-op silencieux → reprise après crash sans risque de doublon |
 | **H7** | Même sha1, `name` différent | **Renommage gratuit** : Nakala propage le nouveau nom sans re-upload du binaire |
 | **H10** | Lecture immédiate après `PUT` | **Consistant** (read-after-write) → on peut chaîner `PUT` → lecture sans sleep |

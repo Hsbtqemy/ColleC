@@ -411,6 +411,15 @@ Annotorious, qui formait avec lui le lot 2 du premier ordre.
    liens, pièces une fois chacune, suggestions, fusion), l'index de la base,
    d'un fonds ou d'une collection et son export en tableur. Lecture des
    `.xls` et `.ods`. Éprouvé sur Por Favor (§ 12).
+2 bis. **Parcourir et compléter l'index** (ajouté le 2026-12-17, après
+   l'application à Por Favor, § 12) : filtrer l'index et la page d'une
+   personne par rôle et par type de pièce ; un mur des images d'une personne,
+   sans couverture pour les pièces sans emplacement ; dans la liseuse, les
+   pièces de l'image affichée et la pièce précédente ou suivante d'une
+   personne ; supprimer une personne restée sans participation ; compléter une
+   pièce existante (une participation, une image de plus, type et titre) et
+   nommer ses co-participants sur la page d'une personne. Sans zone : un
+   emplacement désigne encore une image entière.
 3. **Annotorious 3 et zones** : la page de test, la migration, les zones sur
    les emplacements, les pages de PDF sans image rendues et annotables.
 4. **Commentaires sur un passage** : ancrage par citation et réancrage.
@@ -424,6 +433,12 @@ Annotorious, qui formait avec lui le lot 2 du premier ordre.
 - **Effort de saisie** de l'index (créer une pièce en traçant sa zone, garder
   rôle et personne d'une pièce à la suivante) : à régler aux lots 2 et 3, à
   l'usage.
+- **Pièce dans une pièce** : un article avec ses dessins, un photomontage
+  avec son texte. Le modèle range déjà dans une seule pièce plusieurs
+  personnes, plusieurs rôles d'une même personne et plusieurs images (§ 6) ;
+  il ne dit pas qu'un dessin, pièce à part avec sa propre image, fait partie
+  d'un article. À trancher à l'usage, avant les zones : une même image portera
+  alors le texte d'un auteur et le dessin d'un autre.
 - **Recherche IdRef assistée** : un lot à part, après une sonde de l'API.
 - **Surlignage** des mots trouvés dans l'image : après le lot 1, si l'usage le
   demande (il faudrait garder les boîtes des mots).
@@ -547,10 +562,11 @@ numéros, Forges 51, Perich 37 ; treize dessinateurs en tout.
 personnes nouvelles (3 par l'index des dessins, 8 par les ours) :
 
 - **six doublons d'une personne de la table**, écrits autrement : « Angel
-  Casas » (sans accent ; le rapprochement exact ne plie pas les accents, et la
-  variante « A. Casas » rapproche 19 entrées de « Casas, Àngel » contre 58 pour
-  « Angel Casas »), « J. Ilario », « Osky », « Fontanarrosa » (5 dessins et 17
-  ours), « Miguel Villagrasa », « C. Fabretti » (pour « Frabetti, Carlo ») ;
+  Casas » (la table n'a que « Casas, Àngel » et la variante « A. Casas », qui
+  rapproche 19 entrées contre 58 pour « Angel Casas » ; le rapprochement exact
+  ignore accents et casse, pas l'ordre des mots), « J. Ilario », « Osky »,
+  « Fontanarrosa » (5 dessins et 17 ours), « Miguel Villagrasa », « C.
+  Fabretti » (pour « Frabetti, Carlo ») ;
 - **les suggestions en trouvent cinq** ; l'inversion Fabretti / Frabetti leur
   échappe ;
 - **une coquille probable de la table** : « Villagrosa » y est à côté de
@@ -588,3 +604,12 @@ viennent après le 036 dans l'ordre de Nakala, et la liseuse affiche « Page 15 
 - La liseuse ne dit pas qui a dessiné la page affichée ; elle n'offre ni
   retour vers la personne, ni « dessin suivant » de la même personne. Le
   retour se fait par le navigateur.
+
+**Les pièces composées ne sont pas éprouvées par Por Favor.** Ses 496 lignes
+d'index ont chacune un seul nom, aucune image ne porte deux dessins, et rien
+n'attribue un texte : les annexes ne décrivent que les dessins et l'ours. Le
+modèle accepte un article texte et dessins d'une même personne (deux
+participations, deux rôles, sur une pièce) et une pièce à deux auteurs ; un
+import les écrit quand la colonne des personnes a un séparateur. La saisie à la
+main, elle, crée toujours une pièce neuve avec une personne et au plus une
+image ; et la page d'une personne ne nomme pas ses co-participants.

@@ -36,7 +36,9 @@ fusion annulable ; index de la base, d'un fonds ou d'une collection, export en t
 `.xls` (xlrd) et `.ods` lus partout. Essayé sur Por Favor (copie de la base
 d'exploration) : 89 personnes, 453 dessins, 5993 participations d'ours (cadrage § 12).
 L'export W3C `identifying` passe au lot Annotorious. Passe de QA :
-`pilotage/qa/tra-1-index.md`. Prochain lot : Annotorious 3 et zones.
+`pilotage/qa/tra-1-index.md`. Appliqué à Por Favor (cadrage § 12) : les 453 dessins
+pointent la bonne image, mais on ne parcourt pas encore les dessins ; d'où un lot 2 bis,
+« Parcourir et compléter l'index », avant Annotorious 3 et zones.
 
 ## Reste
 
@@ -100,6 +102,26 @@ L'export W3C `identifying` passe au lot Annotorious. Passe de QA :
 - [x] Les imports de la table des personnes, de l'index des dessins et des ours de Por
   Favor, essayés sur une copie de la base d'exploration, sont notés dans la note de
   cadrage (§ 12)
+
+### Parcourir et compléter l'index
+- [ ] L'index d'un périmètre et la page d'une personne se filtrent par rôle et par type
+  de pièce : sur Por Favor, « Dessin » ne garde que les 13 dessinateurs, et sur la page
+  de Cesc ses 320 dessins (test)
+- [ ] La page d'une personne offre un mur de vignettes de ses images, une par image de
+  pièce ; une pièce sans emplacement (un ours) n'y prend pas la couverture de l'item
+  (test)
+- [ ] La liseuse nomme, pour l'image affichée, ses pièces et leurs personnes ; ouverte
+  depuis une personne, elle propose la pièce précédente et suivante de cette personne
+  (test)
+- [ ] Une personne sans participation ni lien se supprime depuis sa page, après
+  confirmation, en lot annulable (test : « y los demás » une fois ses participations
+  retirées)
+- [ ] Sur la page « Index » d'un item, une pièce existante reçoit une participation de
+  plus (une autre personne, ou la même avec un autre rôle) et une image de plus ; son
+  type et son titre se corrigent (test : un article texte et dessins d'une même
+  personne, une pièce à deux auteurs)
+- [ ] Sur la page d'une personne, une pièce à plusieurs participants nomme les autres
+  (« avec … ») (test)
 
 ### Annotorious 3
 - [ ] Une page de test servie avec la CSP de ColleC trace, modifie et supprime une zone

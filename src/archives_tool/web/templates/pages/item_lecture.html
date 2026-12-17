@@ -130,7 +130,27 @@
         {% if _tp and _tp.texte %}
           <p class="texte-source">Source : {{ _tp.source }}</p>
         {% endif %}
-        {% if not est_lecture_seule() %}
+        {#- Lot 5 : la page de transcription (zones tracées sur l'image, saisies
+            zone par zone), pour une image ou une page de PDF rendue. #}
+        {% set _transcrire = '/item/' ~ (item.cote | urlencode) ~ '/transcription?fonds=' ~ (fonds.cote | urlencode) ~ '&fichier=' ~ f_courant.id ~ '&page=' ~ _num %}
+        {% if not est_lecture_seule() and _tp and _tp.en_zones %}
+        <div class="texte-en-zones" data-texte-en-zones>
+          <p>Ce texte se compose des zones de transcription de la page : il se corrige zone par zone.</p>
+          <a href="{{ _transcrire }}" class="bouton bouton-principal bouton-compact" data-transcrire>Transcrire</a>
+          <form method="post"
+                action="/item/{{ item.cote }}/fichiers/{{ f_courant.id }}/pages/{{ _num }}/texte?fonds={{ fonds.cote }}"
+                class="texte-verrou-seul">
+            <input type="hidden" name="fichier_courant" value="{{ detail.position_courante }}">
+            <input type="hidden" name="version" value="{{ _tp.version }}">
+            <label class="texte-verrou-choix">
+              <input type="checkbox" name="verrouillee" value="true"{% if _tp.verrouillee %} checked{% endif %}>
+              Verrouiller contre les passes automatiques
+            </label>
+            <button type="submit" class="bouton bouton-compact">Enregistrer</button>
+          </form>
+        </div>
+        {% elif not est_lecture_seule() %}
+        {% if _osd %}<a href="{{ _transcrire }}" class="bouton bouton-compact texte-transcrire" data-transcrire>Transcrire par zones</a>{% endif %}
         <details class="texte-edition" data-memoriser="texte-edition"{% if not (_tp and _tp.texte) %} open{% endif %}>
         <summary class="bouton bouton-compact">Modifier le texte</summary>
         <form method="post"

@@ -2123,6 +2123,214 @@ mark.passage-designe {
   gap: var(--espace-8);
 }
 
+/* Mode transcription (TRA-1, lot 5) : la page entière à gauche (on y trace
+   les zones), la zone en cours agrandie et sa saisie à droite. Sous 1100px,
+   les deux colonnes s'empilent. */
+.transcription-tete {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--espace-12);
+  align-items: flex-end;
+  justify-content: space-between;
+  margin-bottom: var(--espace-12);
+}
+
+.transcription-pages {
+  display: flex;
+  gap: var(--espace-8);
+}
+
+.transcription-grille {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--espace-16);
+  align-items: start;
+}
+
+.transcription-vue {
+  display: flex;
+  flex-direction: column;
+  height: 78vh;
+  min-height: 420px;
+}
+
+.transcription-vue .visionneuse-osd,
+.transcription-vue .visionneuse-pages-pdf {
+  flex: 1;
+  min-height: 0;
+}
+
+.transcription-vue .visionneuse-pdf-telecharger {
+  display: none;
+}
+
+.transcription-consigne {
+  margin: 0 0 var(--espace-6);
+  color: var(--gris-600);
+}
+
+.transcription-saisie {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-8);
+  min-width: 0;
+}
+
+.transcription-etat {
+  display: flex;
+  gap: var(--espace-12);
+  align-items: baseline;
+  font-size: var(--texte-courant);
+}
+
+.etat-enregistrement {
+  font-size: var(--texte-secondaire);
+  color: var(--gris-500);
+}
+
+.transcription-loupe {
+  height: 34vh;
+  min-height: 180px;
+  background: var(--visionneuse-image);
+  border-radius: var(--arrondi-grand);
+}
+
+.transcription-loupe-vide {
+  opacity: 0.4;
+}
+
+.transcription-champ {
+  min-height: 9rem;
+  font-size: var(--texte-lecture);
+  line-height: var(--interligne-lecture);
+}
+
+.transcription-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--espace-6);
+  align-items: center;
+}
+
+.transcription-espace {
+  flex: 1;
+}
+
+.bandeau-conflit {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--espace-8);
+  align-items: center;
+  padding: var(--espace-8) var(--espace-12);
+  color: var(--avert-texte);
+  background: var(--avert-fond);
+  border: 1px solid var(--avert-bord);
+  border-radius: var(--arrondi);
+}
+
+.bandeau-conflit[hidden] {
+  display: none;
+}
+
+.bandeau-conflit p {
+  flex-basis: 100%;
+  margin: 0;
+}
+
+.transcription-zones {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-2);
+  max-height: 22vh;
+  margin: 0;
+  padding-left: var(--espace-24);
+  overflow-y: auto;
+  font-size: var(--texte-secondaire);
+  list-style: decimal;
+}
+
+.transcription-zone {
+  padding: var(--espace-2) var(--espace-4);
+  border-radius: var(--arrondi);
+}
+
+.transcription-zone.zone-courante {
+  background: var(--bleu-50);
+}
+
+.transcription-zone-lien {
+  padding: 0;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  background: none;
+  border: 0;
+}
+
+.transcription-origine {
+  margin-left: var(--espace-6);
+  font-size: var(--texte-mini);
+  color: var(--gris-500);
+}
+
+.transcription-retracer [data-retracer] {
+  color: var(--blanc);
+  background: var(--bleu-600);
+  border-color: var(--bleu-600);
+}
+
+.transcription-texte-page > summary {
+  font-size: var(--texte-secondaire);
+  cursor: pointer;
+}
+
+.a9s-annotation.zone-transcription .a9s-inner {
+  stroke: var(--bleu-300);
+}
+
+.a9s-annotation.zone-courante .a9s-outer {
+  stroke: var(--bleu-900);
+}
+
+.a9s-annotation.zone-courante .a9s-inner {
+  stroke: var(--bleu-600);
+  stroke-width: 3px;
+}
+
+.texte-en-zones {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-6);
+  align-items: flex-start;
+  margin: var(--espace-6) 0;
+  font-size: var(--texte-secondaire);
+}
+
+.texte-en-zones p {
+  margin: 0;
+}
+
+.texte-verrou-seul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--espace-8);
+  align-items: center;
+}
+
+.texte-transcrire {
+  margin: var(--espace-6) var(--espace-6) 0 0;
+}
+
+@media (max-width: 1100px) {
+  .transcription-grille {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .transcription-vue {
+    height: 60vh;
+  }
+}
+
 .a9s-annotation.zone-index .a9s-outer {
   stroke: #d97706;
 }

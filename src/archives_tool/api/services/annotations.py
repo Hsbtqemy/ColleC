@@ -136,6 +136,16 @@ def _valider(formulaire: FormulaireAnnotation) -> dict[str, str]:
 #: Annotorious ni par l'API JSON de modification.
 TYPES_TEXTE: frozenset[str] = frozenset({"texte", "page"})
 
+#: Zones de transcription (TRA-1, lot 5) : leur texte compose celui de la
+#: page ; elles s'écrivent dans la page de transcription
+#: (`services/transcription.py`), pas ici. `supplementing` vient d'IIIF
+#: Presentation 3, hors de `MOTIVATIONS_W3C` : la création générique la
+#: refuse déjà.
+MOTIVATION_TRANSCRIPTION = "supplementing"
+MESSAGE_ZONE_TRANSCRIPTION = (
+    "Une zone de transcription se modifie dans la page de transcription."
+)
+
 
 def selecteur_w3c(
     annotation: AnnotationRegion,
@@ -284,12 +294,15 @@ def lister_annotations_fichier(
     typiquement (une page de revue avec 5-20 dessins). Si volume
     pathologique (manuscrit annoté ligne par ligne), pagination
     pourra être ajoutée. `page` : celles d'une page seulement (TRA-1).
-    `zones` : les zones seulement, sans les commentaires du texte (ce
-    qu'Annotorious affiche).
+    `zones` : les zones seulement, sans les commentaires du texte ni les
+    zones de transcription (ce qu'Annotorious affiche dans la visionneuse).
     """
     requete = select(AnnotationRegion).where(AnnotationRegion.fichier_id == fichier_id)
     if zones:
-        requete = requete.where(AnnotationRegion.selecteur_type.not_in(TYPES_TEXTE))
+        requete = requete.where(
+            AnnotationRegion.selecteur_type.not_in(TYPES_TEXTE),
+            AnnotationRegion.motivation != MOTIVATION_TRANSCRIPTION,
+        )
     if page is not None:
         requete = requete.where(AnnotationRegion.page == page)
     rows = db.scalars(requete.order_by(AnnotationRegion.cree_le)).all()
@@ -358,6 +371,8 @@ def modifier_annotation(
                 "selecteur": "Un commentaire du texte se modifie depuis le texte de la page."
             }
         )
+    if annotation.motivation == MOTIVATION_TRANSCRIPTION:
+        raise AnnotationInvalide({"motivation": MESSAGE_ZONE_TRANSCRIPTION})
     annotation.selecteur = formulaire.selecteur.strip()
     annotation.selecteur_type = formulaire.selecteur_type
     _appliquer_corps(db, annotation, formulaire.corps)
@@ -387,10 +402,14 @@ def _appliquer_corps(
 
 
 def supprimer_annotation(db: Session, annotation_id: int) -> None:
-    """Supprime une annotation. Idempotent : pas d'erreur si déjà absente."""
+    """Supprime une annotation. Idempotent : pas d'erreur si déjà absente.
+    Lève `AnnotationInvalide` pour une zone de transcription (sa
+    suppression recompose le texte de la page, lot 5)."""
     annotation = db.get(AnnotationRegion, annotation_id)
     if annotation is None:
         return
+    if annotation.motivation == MOTIVATION_TRANSCRIPTION:
+        raise AnnotationInvalide({"motivation": MESSAGE_ZONE_TRANSCRIPTION})
     db.delete(annotation)
     db.commit()
 

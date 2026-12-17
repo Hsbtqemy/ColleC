@@ -77,6 +77,7 @@ from archives_tool.api.routes import (
     preferences,
     sharedocs_web,
     texte,
+    transcription,
     vocabulaires,
 )
 from archives_tool.db import (
@@ -154,6 +155,7 @@ app.include_router(collections.router)
 app.include_router(items.router)
 app.include_router(texte.router)
 app.include_router(commentaires.router)
+app.include_router(transcription.router)
 app.include_router(pages_pdf.router)
 app.include_router(index_personnes.router)
 app.include_router(index_texte.router)

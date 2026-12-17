@@ -31,6 +31,7 @@ from archives_tool.models import (
     ItemCollection,
     PageFichier,
     RoleFichier,
+    SourceTexte,
     TypeCollection,
     fichiers_pour_liseuse,
 )
@@ -188,6 +189,9 @@ class TexteDePage:
     #: Le texte découpé aux passages commentés, et ses commentaires
     #: (lot 4 bis).
     commentee: PageCommentee | None = None
+    #: Le texte se compose des zones de transcription de la page (lot 5) :
+    #: la saisie d'un bloc est fermée.
+    en_zones: bool = False
 
 
 @dataclass(frozen=True)
@@ -260,6 +264,7 @@ def textes_du_fichier(db: Session, fichier_id: int) -> tuple[TexteDePage, ...]:
             verrouillee=p.verrouillee,
             version=p.version,
             commentee=commentees.get(p.numero),
+            en_zones=p.texte_source == SourceTexte.ZONES.value,
         )
         for p in pages
     )

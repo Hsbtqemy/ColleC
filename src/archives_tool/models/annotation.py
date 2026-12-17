@@ -81,6 +81,11 @@ class AnnotationRegion(Base, TracabiliteMixin):
         Integer, nullable=False, default=1, server_default="1"
     )
 
+    #: Rang d'une zone de transcription dans l'ordre de lecture de sa page
+    #: (TRA-1, lot 5) : celui de `Tab` et de la recomposition du texte.
+    #: Vide pour les autres annotations.
+    ordre: Mapped[int | None] = mapped_column(Integer)
+
     selecteur: Mapped[str] = mapped_column(Text, nullable=False)
     selecteur_type: Mapped[str] = mapped_column(
         String(16), nullable=False, default="fragment"

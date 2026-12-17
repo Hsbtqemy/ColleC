@@ -21,7 +21,7 @@ import re
 from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
-from fastapi.responses import JSONResponse, PlainTextResponse
+from fastapi.responses import JSONResponse, PlainTextResponse, Response
 from sqlalchemy.orm import Session
 
 from archives_tool.api.deps import get_db, get_utilisateur_courant
@@ -228,14 +228,19 @@ async def put_annotation(
 # ---------------------------------------------------------------------------
 
 
-@router.delete("/annotations/{annotation_id}", status_code=204)
+@router.delete("/annotations/{annotation_id}", status_code=204, response_model=None)
 def delete_annotation(
     annotation_id: int,
     db: Session = Depends(get_db),
-) -> None:
+) -> Response:
     """Supprime une annotation. Idempotent — 204 même si l'annotation
-    n'existait pas (cohérent avec REST DELETE)."""
-    supprimer_annotation(db, annotation_id)
+    n'existait pas (cohérent avec REST DELETE). 400 pour une zone de
+    transcription, qui se supprime dans la page de transcription."""
+    try:
+        supprimer_annotation(db, annotation_id)
+    except AnnotationInvalide as e:
+        return _erreurs_response(e.erreurs, status=400)
+    return Response(status_code=204)
 
 
 # ---------------------------------------------------------------------------

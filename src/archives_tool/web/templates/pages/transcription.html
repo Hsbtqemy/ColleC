@@ -1,0 +1,88 @@
+{# Mode transcription (TRA-1, lot 5) : la page entière à gauche, où l'on
+   trace les zones (Annotorious 2.7 sans éditeur), la zone en cours agrandie
+   et sa saisie à droite. Un îlot JavaScript (`transcription.js`) qui échange
+   du JSON avec `/api/fichiers/{id}/pages/{n}/transcription` : enregistrement
+   automatique, `Tab` / `Maj+Tab` d'une zone à l'autre, `Échap` pour revenir à
+   la visionneuse, bandeau de conflit.
+
+   Variables : item, fonds, fichier (FichierResume), numero, est_pdf, api,
+   retour, precedente, suivante, nav_pdf. #}
+{% extends "base.html" %}
+{% from 'components/visionneuse_osd.html' import visionneuse_osd %}
+{% block title %}Transcription — {{ item.cote }} · ColleC{% endblock %}
+{% block content %}
+<div class="transcription-ecran" data-transcription
+     data-api="{{ api }}"
+     data-retour="{{ retour }}"
+     {% if est_lecture_seule() %}data-lecture-seule{% endif %}>
+  <header class="transcription-tete">
+    <div>
+      <a href="{{ retour }}" class="text-sm lien-retour" data-transcription-retour>← Visionneuse (Échap)</a>
+      <h1 class="titre-etape">Transcription</h1>
+      <p class="text-sm text-gray-500">
+        <strong>{{ item.cote }}</strong> — {{ fichier.nom_fichier }}{% if est_pdf %}, page {{ numero }}{% endif %}
+      </p>
+    </div>
+    <nav class="transcription-pages" aria-label="Pages de l'item">
+      {% if precedente %}<a href="{{ precedente }}" class="bouton bouton-compact" data-page-precedente>‹ Page précédente</a>{% endif %}
+      {% if suivante %}<a href="{{ suivante }}" class="bouton bouton-compact" data-page-suivante>Page suivante ›</a>{% endif %}
+    </nav>
+  </header>
+
+  <div class="transcription-grille">
+    <section class="transcription-vue" aria-label="La page">
+      {% if not est_lecture_seule() %}
+      <p class="transcription-consigne text-sm">
+        Glisser sur l'image pour tracer une zone ; cliquer sur une zone pour la choisir. « Retracer », puis glisser, lui donne un nouveau cadre.
+      </p>
+      {% endif %}
+      {{ visionneuse_osd(fichier, item.cote, fonds.cote, annotations_lecture_seule=True,
+                         page_pdf=numero if est_pdf else None, nav_pdf=nav_pdf if est_pdf else None) }}
+    </section>
+
+    <section class="transcription-saisie" aria-label="La zone en cours">
+      <div class="transcription-etat">
+        <strong data-progression>Aucune zone</strong>
+        <span class="etat-enregistrement" data-enregistrement aria-live="polite"></span>
+      </div>
+      <div class="transcription-loupe" data-loupe aria-label="La zone en cours, agrandie"></div>
+      <div class="bandeau-conflit" data-conflit role="alert" hidden>
+        <p data-conflit-message></p>
+        <button type="button" class="bouton bouton-compact" data-conflit-reprendre>Prendre la version enregistrée</button>
+        <button type="button" class="bouton bouton-compact" data-conflit-garder>Garder la mienne</button>
+      </div>
+      <p class="message message-erreur" data-erreur role="alert" hidden></p>
+      <label class="sr-only" for="texte-zone">Texte de la zone</label>
+      <textarea id="texte-zone" class="champ-transcription transcription-champ" rows="6"
+                spellcheck="false" data-texte-zone disabled
+                placeholder="Tracer une zone sur l'image, puis saisir son texte."></textarea>
+      <div class="transcription-actions">
+        <button type="button" class="bouton bouton-compact" data-precedente title="Zone précédente (Maj+Tab)">‹ Précédente</button>
+        <button type="button" class="bouton bouton-compact" data-suivante title="Zone suivante (Tab, Ctrl+Entrée)">Suivante ›</button>
+        {% if not est_lecture_seule() %}
+        <span class="transcription-espace"></span>
+        <button type="button" class="bouton bouton-compact" data-retracer aria-pressed="false" title="Le prochain rectangle tracé devient le cadre de cette zone">Retracer</button>
+        <button type="button" class="bouton bouton-compact" data-monter title="Plus tôt dans l'ordre de lecture">Monter</button>
+        <button type="button" class="bouton bouton-compact" data-descendre title="Plus tard dans l'ordre de lecture">Descendre</button>
+        <button type="button" class="bouton bouton-compact bouton-danger" data-supprimer>Supprimer la zone</button>
+        {% endif %}
+      </div>
+      <ol class="transcription-zones" data-liste-zones aria-label="Zones, dans l'ordre de lecture"></ol>
+      <details class="transcription-texte-page" data-memoriser="transcription-texte-page">
+        <summary>Texte de la page</summary>
+        <p class="text-xs text-gray-500" data-source-page></p>
+        <div class="transcription-texte" data-texte-page></div>
+      </details>
+    </section>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+  <script src="{{ static_url('js/vendor/openseadragon/openseadragon.min.js') }}"></script>
+  <script src="{{ static_url('js/visionneuse_osd.js') }}"></script>
+  <link rel="stylesheet" href="{{ static_url('js/vendor/annotorious/annotorious.min.css') }}">
+  <script src="{{ static_url('js/vendor/annotorious/openseadragon-annotorious.min.js') }}"></script>
+  <script src="{{ static_url('js/zones_echelle.js') }}"></script>
+  <script src="{{ static_url('js/transcription.js') }}"></script>
+{% endblock %}

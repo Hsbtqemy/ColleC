@@ -45,13 +45,16 @@ class RoleFichier(enum.StrEnum):
 class SourceTexte(enum.StrEnum):
     """Qui a écrit en dernier le texte d'une page (TRA-1, cadrage § 4).
 
-    Une passe de reconnaissance écrit `ocr:<moteur>` (lot 5), hors de cette
-    énumération fermée."""
+    Une passe de reconnaissance écrit `ocr:<moteur>` (lot 5 bis), hors de
+    cette énumération fermée. `zones` : le texte se recompose depuis les zones
+    de transcription de la page (lot 5) ; tant qu'elle en a, aucune passe ni
+    saisie d'un bloc ne l'écrit."""
 
     PDF = "pdf"
     NAKALA = "nakala"
     FICHIER = "fichier"
     MANUEL = "manuel"
+    ZONES = "zones"
 
 
 class GenrePersonne(enum.StrEnum):

@@ -39,6 +39,7 @@ from archives_tool.api.services.texte_pages import (
     LIBELLES_ECRITURE,
     LIBELLES_PREVISION,
     Ecriture,
+    TexteEnZones,
     poser_verrou,
     saisir_texte,
 )
@@ -135,7 +136,7 @@ def saisir_texte_page(
     fichier_id: int,
     numero: int,
     fonds: str = Query(...),
-    texte: str = Form(""),
+    texte: str | None = Form(None),
     version: int | None = Form(None),
     verrouillee: bool = Form(False),
     fichier_courant: int = Form(1),
@@ -144,7 +145,9 @@ def saisir_texte_page(
 ) -> RedirectResponse:
     """Enregistre le texte d'une page saisi à la main (source `manuel`,
     retouché) et son verrou. 409 si la page a changé depuis l'ouverture du
-    formulaire. PRG : revient à la visionneuse, même fichier, même page."""
+    formulaire. PRG : revient à la visionneuse, même fichier, même page.
+    Sans champ `texte` (une page composée de zones de transcription, lot 5),
+    seul le verrou change ; avec, sur une telle page : 409."""
     item, fonds_obj = resoudre_item_ou_404(db, cote, fonds)
     fichier = db.get(Fichier, fichier_id)
     if fichier is None or fichier.item_id != item.id:
@@ -154,23 +157,24 @@ def saisir_texte_page(
     if numero < 1:
         raise HTTPException(status_code=404, detail="Page introuvable.")
     try:
-        saisir_texte(
-            db,
-            fichier,
-            numero,
-            texte,
-            version_attendue=version,
-            utilisateur=utilisateur,
-        )
+        if texte is not None:
+            saisir_texte(
+                db,
+                fichier,
+                numero,
+                texte,
+                version_attendue=version,
+                utilisateur=utilisateur,
+            )
         poser_verrou(
             db,
             fichier,
             numero,
             verrouillee,
-            version_attendue=None,
+            version_attendue=None if texte is not None else version,
             utilisateur=utilisateur,
         )
-    except ConflitVersion as e:
+    except (ConflitVersion, TexteEnZones) as e:
         db.rollback()
         raise HTTPException(status_code=409, detail=str(e)) from e
     db.commit()

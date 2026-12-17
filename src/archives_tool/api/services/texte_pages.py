@@ -10,8 +10,12 @@ par une personne (note de cadrage § 4). La description Nakala d'un fichier
 (`Fichier.description_externe`) n'est jamais écrite ici.
 
 Tout changement du texte d'une page réancre les commentaires de ses passages
-(lot 4 bis, `commentaires.reancrer_passages`) : les deux chemins d'écriture,
-passe automatique et saisie, passent par ici.
+(lot 4 bis, `commentaires.reancrer_passages`) : les chemins d'écriture, passe
+automatique, saisie et recomposition depuis les zones, passent par ici.
+
+Une page qui a des zones de transcription (lot 5, source `zones`) tient son
+texte de leur recomposition (`services/transcription.py`) : aucune passe ne
+l'écrit, et la saisie d'un bloc est refusée (`TexteEnZones`).
 """
 
 from __future__ import annotations
@@ -29,6 +33,17 @@ from archives_tool.api.services.conflits import ConflitVersion
 from archives_tool.models import Fichier, PageFichier, SourceTexte
 
 
+MESSAGE_TEXTE_EN_ZONES = (
+    "Le texte de cette page se compose de ses zones de transcription : "
+    "il se corrige zone par zone, dans la transcription."
+)
+
+
+class TexteEnZones(Exception):
+    """Saisie d'un bloc refusée : le texte de la page se recompose depuis
+    ses zones de transcription (lot 5)."""
+
+
 class Ecriture(enum.StrEnum):
     """Ce qu'une passe automatique fait, ou ferait, d'une page."""
 
@@ -38,6 +53,7 @@ class Ecriture(enum.StrEnum):
     VERROUILLEE = "verrouillee"
     RETOUCHEE = "retouchee"
     DEJA_REMPLIE = "deja_remplie"
+    ZONES = "zones"
 
 
 #: Libellés pour les aperçus et les rapports.
@@ -48,6 +64,7 @@ LIBELLES_ECRITURE: dict[Ecriture, str] = {
     Ecriture.VERROUILLEE: "verrouillée, écartée",
     Ecriture.RETOUCHEE: "retouchée à la main, gardée",
     Ecriture.DEJA_REMPLIE: "déjà remplie, gardée",
+    Ecriture.ZONES: "composée de zones de transcription, gardée",
 }
 
 #: Les mêmes, pour un aperçu ou une simulation : rien n'est encore écrit.
@@ -96,6 +113,8 @@ def evaluer_ecriture(
 ) -> Ecriture:
     """Ce que ferait une passe automatique (règle de remplissage), sans rien
     écrire. `texte` doit être déjà normalisé."""
+    if page is not None and page.texte_source == SourceTexte.ZONES.value:
+        return Ecriture.ZONES
     if page is not None and page.verrouillee:
         return Ecriture.VERROUILLEE
     if page is not None and page.texte_touche:
@@ -158,10 +177,13 @@ def saisir_texte(
     """Saisie à la main du texte d'une page : source `manuel`, marquée
     retouchée (aucune passe ne l'écrasera plus). Permise sur une page
     verrouillée. Lève `ConflitVersion` si la page a changé depuis la
-    lecture du formulaire. Ne committe pas."""
+    lecture du formulaire. Lève `TexteEnZones` si le texte se compose de
+    zones de transcription. Ne committe pas."""
     texte = normaliser_texte(texte)
     page = lire_page(db, fichier.id, numero)
     _verifier_version(page, version_attendue)
+    if page is not None and page.texte_source == SourceTexte.ZONES.value:
+        raise TexteEnZones(MESSAGE_TEXTE_EN_ZONES)
     if page is None:
         if texte is None:
             return None
@@ -235,6 +257,8 @@ def libelle_source(page: PageFichier) -> str:
         return "description du fichier sur Nakala"
     if source == SourceTexte.FICHIER.value:
         return "fichier de texte joint"
+    if source == SourceTexte.ZONES.value:
+        return "zones de transcription"
     if source.startswith("ocr:"):
         return f"reconnaissance ({source[4:]})"
     return source or "—"

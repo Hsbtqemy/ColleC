@@ -535,3 +535,56 @@ base d'exploration.
   José », « Osky » → « Oski », « Angel Casas » → « Casas, Àngel ».
 - **Relancés**, les trois imports ne créent rien. Cesc porte alors 493
   pièces ; l'index du fonds compte 97 personnes.
+
+### L'index appliqué : doublons et navigation (2026-12-17)
+
+Les trois imports appliqués avec le code livré (lot 2) sur une copie de la base
+d'exploration : 100 personnes, 626 pièces (453 dessins dans 162 numéros, 173
+ours), 6446 participations, toutes « attribuées ». Cesc a 320 dessins dans 159
+numéros, Forges 51, Perich 37 ; treize dessinateurs en tout.
+
+**Les personnes créées par les imports sont surtout des doublons.** Onze
+personnes nouvelles (3 par l'index des dessins, 8 par les ours) :
+
+- **six doublons d'une personne de la table**, écrits autrement : « Angel
+  Casas » (sans accent ; le rapprochement exact ne plie pas les accents, et la
+  variante « A. Casas » rapproche 19 entrées de « Casas, Àngel » contre 58 pour
+  « Angel Casas »), « J. Ilario », « Osky », « Fontanarrosa » (5 dessins et 17
+  ours), « Miguel Villagrasa », « C. Fabretti » (pour « Frabetti, Carlo ») ;
+- **les suggestions en trouvent cinq** ; l'inversion Fabretti / Frabetti leur
+  échappe ;
+- **une coquille probable de la table** : « Villagrosa » y est à côté de
+  « Villagrasa, Miguel », si bien que l'ours « Villagrasa » (74 participations)
+  est suggéré vers « Villagrosa » ;
+- **une fausse personne venue du dépôt** : les ours des n° 63, 64, 67, 68, 69
+  et 72 (1975) portent « Consejo de dirección : y los demás » (« et les
+  autres »), lu comme un nom. Il n'existe pas de suppression d'une personne :
+  retirer ses six participations la laisse dans l'index de la base, à 0 pièce ;
+- **trois personnes vraiment absentes de la table** : Anoro, Reiser, Antonio
+  Puig.
+
+Tant qu'on ne fusionne pas, « Fontanarrosa, Roberto », « Ilario, José » et
+« Frabetti, Carlo » ont 0 pièce dans l'index.
+
+**Les pages pointées sont justes.** Chaque dessin a été recoupé avec sa ligne
+de `.xls` (image = `Código`, page imprimée = `Página`) : aucun écart sur 453.
+Les 453 liens « Où » des pages personnes, suivis jusqu'à la liseuse, ouvrent
+l'image de la pièce. La correspondance par nom est nécessaire : pour 235
+dessins (52 %), la position de l'image dans la liseuse n'est pas le numéro du
+scan. Un rang tomberait faux une fois sur deux. Au n° 88, les scans 001 à 007
+viennent après le 036 dans l'ordre de Nakala, et la liseuse affiche « Page 15 /
+36 » pour la page imprimée 22 (ordre des pages : ORD-1).
+
+**Naviguer et découvrir les dessins reste pauvre.**
+
+- La page d'une personne montre toutes ses pièces d'un bloc, groupées par
+  numéro : 493 pour Cesc (267 Ko, 0,34 s). Une pièce « ours » prend pour
+  vignette la couverture du numéro : 173 des 493 vignettes de Cesc sont des
+  couvertures, pas ses dessins.
+- L'index des personnes est alphabétique ; les rôles y sont affichés mais pas
+  filtrables, ni dans la page d'une personne. Rien ne liste les dessins pour
+  eux-mêmes : on les trouve par une personne, ou par la page « Index » d'un
+  numéro, où l'ours (une trentaine de noms) passe avant les dessins.
+- La liseuse ne dit pas qui a dessiné la page affichée ; elle n'offre ni
+  retour vers la personne, ni « dessin suivant » de la même personne. Le
+  retour se fait par le navigateur.

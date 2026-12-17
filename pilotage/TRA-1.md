@@ -1,6 +1,6 @@
 ---
 chantier: TRA-1
-statut: à venir
+statut: livré
 ---
 
 # TRA-1 — texte, index et annotation
@@ -106,7 +106,12 @@ cinquantaine de langues à écriture latine). Extra `ocr` ; « Reconnaître » (
 jamais une zone retouchée, page verrouillée écartée ; 503 sans l'extra, un seul calcul
 à la fois, déchargement après dix minutes sans passe. Essayé sur une bulle manuscrite
 du n° 116, illisible dans la couche du PDF. Passe de QA :
-`pilotage/qa/tra-1-reconnaissance.md`.
+`pilotage/qa/tra-1-reconnaissance.md`. Mesures complétées le même jour sur 35 bulles
+de BéDéditeur (capitales, script, cursive : RapidOCR 6,0 % d'erreurs, EasyOCR 16,8 %).
+Lot 5 ter (évaluation de Tesseract) fait le 17 décembre, sans code : Tesseract 5.5 fait
+4,2 % sur Por Favor et 19,3 % sur les bulles, contre 0,9 % et 6,0 % pour RapidOCR, qui
+reste le seul moteur (cadrage § 12). **TRA-1 livré le 17 décembre** ; les passes de QA de
+ses lots restent à faire (`pilotage/qa/tra-1-*.md`).
 
 ## Reste
 
@@ -305,8 +310,8 @@ du n° 116, illisible dans la couche du PDF. Passe de QA :
 - [x] EasyOCR et RapidOCR sont comparés sur 13 zones de Por Favor, la couche texte pour
   référence (taux d'erreur par caractère), avec temps, mémoire et taille installée ; le
   choix est écrit dans la note de cadrage (§ 12)
-- [ ] Tesseract est mesuré sur les mêmes zones face à RapidOCR, et le résultat est écrit
-  dans la note de cadrage
+- [x] Tesseract est mesuré sur les mêmes zones face à RapidOCR, et le résultat est écrit
+  dans la note de cadrage (§ 12)
 
 ## Contexte
 

@@ -2,8 +2,8 @@
 
 > Ouverte le 2026-12-16 avec Hugo, à la clôture d'ORG-1.
 > **Statut : lot 1 (Texte) livré le 2026-12-16, lots 2 (Index de personnes)
-> à 5 bis (Moteurs) le 2026-12-17** (§ 10) ; lot 5 ter (Évaluation de
-> Tesseract) à venir, avancé d'une sonde EasyOCR / RapidOCR (§ 12).
+> à 5 ter (Évaluation de Tesseract) le 2026-12-17** (§ 10, § 12) : **TRA-1
+> livré le 2026-12-17**.
 > Fixe le modèle avant tout code,
 > comme le demande la fiche `pilotage/TRA-1.md`. Part des orientations de
 > [`texte-index-annotation.md`](texte-index-annotation.md) (2026-12-10) et
@@ -22,7 +22,7 @@
 | Pages en double | Un PDF et des images des mêmes pages s'apparient (par le numéro du nom des images, sinon dans l'ordre) ; texte, zones et index vont sur l'image (§ 3) |
 | Rôle d'un fichier | `Fichier.role` : `page`, `document` ou `annexe` (§ 3) |
 | Index importé | Depuis un index tabulaire et depuis un ours, avec aperçu, lot annulable, sans doublon à la relance (§ 6) |
-| Moteurs | **EasyOCR** au départ (éprouvé dans BéDéditeur), **Tesseract** à évaluer. *Revu le 2026-12-17 : **RapidOCR** (modèle multilingue PP-OCRv6 small, inclus dans le paquet) retenu après une sonde face à EasyOCR sur Por Favor (§ 12) ; Tesseract reste à évaluer (lot 5 ter)* |
+| Moteurs | **EasyOCR** au départ (éprouvé dans BéDéditeur), **Tesseract** à évaluer. *Revu le 2026-12-17 : **RapidOCR** (modèle multilingue PP-OCRv6 small, inclus dans le paquet) retenu après une sonde face à EasyOCR sur Por Favor (§ 12) ; Tesseract mesuré au lot 5 ter : entre les deux sur l'imprimé, le plus faible sur les lettrages ; RapidOCR reste seul (§ 12)* |
 | Autorités | **Lien manuel** (IdRef, BnF, VIAF, Wikidata) dès l'index ; la recherche assistée (API IdRef) plus tard, en lot à part |
 | Extracteur de la couche texte | **pypdfium2**, déjà une dépendance (§ 4) ; pdfplumber écarté après essai (décidé à l'ouverture du lot 1) |
 | Binaire Nakala d'un PDF | **Temporaire** au lot 1 : téléchargé, lu, effacé ; **gardé dans le cache de l'instance** depuis le lot 3 bis (`binaires/`), pour l'extraction comme pour le rendu des pages : un PDF ne se télécharge qu'une fois |
@@ -636,9 +636,9 @@ Annotorious, qui formait avec lui le lot 2 du premier ordre.
    transcription, 503 sans l'extra, un seul calcul à la fois, déchargement
    après inactivité, page verrouillée écartée, jamais une zone retouchée
    (§ 8). Sans migration.
-5 ter. **Évaluation de Tesseract** : face à RapidOCR (EasyOCR est déjà
-   mesuré et écarté, § 12), sur les mêmes zones de Por Favor, la couche texte
-   pour référence (taux d'erreur par caractère).
+5 ter. **Évaluation de Tesseract** — *faite le 2026-12-17* : Tesseract 5.5
+   mesuré face à RapidOCR et EasyOCR sur les 13 zones de Por Favor et les 35
+   bulles de BéDéditeur ; RapidOCR reste le seul moteur (§ 12). Sans code.
 
 ## 11. Laissé ouvert
 
@@ -1102,4 +1102,38 @@ BéDéditeur (`['fr']`, un paragraphe par bulle), RapidOCR avec ceux de ColleC.
   références. Pour BéDéditeur, outil séparé, la mesure n'engage rien : torch
   y reste pour la détection des bulles, et son traitement attend un
   paragraphe par bulle, pas des lignes.
+
+### Tesseract face aux deux autres (lot 5 ter, 2026-12-17)
+
+Tesseract 5.5.5 (Apache-2.0), installé à part dans le dossier de travail
+(conda-forge), modèles `tessdata_best` (Apache-2.0) espagnol pour Por Favor
+et français pour les bulles, `--psm 6` (un bloc de texte), un processus par
+zone ; mêmes zones, mêmes références, mêmes calculs que plus haut.
+
+| | RapidOCR | Tesseract | EasyOCR |
+|---|---|---|---|
+| Por Favor, 13 zones à 300 dpi | 0,9 % | 4,2 % | 10,7 % |
+| Por Favor, mêmes zones à 150 dpi | 1,2 % | 3,4 % | 15,8 % |
+| Por Favor, les deux bulles | 4,9 et 6,2 % | 11,1 et 18,2 % | 42 et 42 % |
+| BD, capitales (*Eau-terre*) | 3,4 % | 8,9 % | 6,5 % |
+| BD, script (*Lièvre*, *Esther*) | 7 à 10 % | 21 à 34 % | 14 à 15 % |
+| BD, cursive et récitatifs | 4,4 % | 23,5 % | 33,6 % |
+| BD, 35 bulles | 6,0 % | 19,3 % | 16,8 % |
+| Temps, Por Favor / BD | 46 s / 10 s | 20 s / 9 s | 177 s / 43 s |
+| Mémoire en pointe | 270 à 340 Mo | 50 Mo | 1 à 1,6 Go |
+
+- **Sur l'imprimé**, Tesseract lit bien le texte lui-même ; une bonne part de
+  ses erreurs vient du **bord du cadre** : les bribes d'une colonne voisine
+  ou d'une image deviennent des lettres en début de ligne (« U », « 4 »,
+  « EUA »), là où le détecteur de RapidOCR les ignore. Un cadre serré l'aide.
+- **Sur les lettrages**, ses fautes touchent les lettres (« nomosexuels »,
+  « Pemmes ») : il est le plus faible des trois sur le script manuscrit.
+- Il est **le plus léger** (50 Mo de mémoire, un exécutable sans Python), et
+  demande de choisir la langue (son dictionnaire en dépend) ; il s'installe
+  à part, comme un programme du système.
+- Conclusion : **RapidOCR reste le seul moteur** ; Tesseract n'apporte rien
+  que RapidOCR ne fasse mieux, sauf sa légèreté, qui ne compte pas ici.
+  L'interface `Moteur` permettrait de l'ajouter si un besoin le justifiait
+  (un poste très contraint en mémoire). Un tapuscrit à la machine à écrire
+  n'est toujours pas mesuré.
 

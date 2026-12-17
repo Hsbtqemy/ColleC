@@ -50,9 +50,12 @@ router = APIRouter()
 
 
 def acces_binaires(config: ConfigLocale) -> AccesBinaires:
-    """Accès aux binaires depuis la config locale : racines, puis Nakala.
-    Point de remplacement pour les tests."""
-    return AccesBinaires(racines=dict(config.racines), nakala=config.nakala)
+    """Accès aux binaires depuis la config locale : racines, puis Nakala ; un
+    PDF téléchargé se garde dans le cache de l'instance (lot 3 bis). Point de
+    remplacement pour les tests."""
+    from archives_tool.api.routes.pages_pdf import acces_pages
+
+    return acces_pages(config)
 
 
 @router.get("/item/{cote}/texte", response_class=HTMLResponse)

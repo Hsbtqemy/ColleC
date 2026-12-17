@@ -24,6 +24,14 @@
    ou l'IIIF en pleine taille) ; `zones_echelle.js` ramène les zones à ces
    pixels pour les stocker (cadrage TRA-1 § 3).
 
+   - page_pdf (optionnel) : une page de PDF rendue en image (TRA-1, lot 3
+     bis). La source est alors la pyramide de la page
+     (`/item/<cote>/fichiers/<id>/pages/<n>.json`), qui donne aussi ses
+     pixels de référence (300 dpi) et le nombre de pages.
+   - nav_pdf (optionnel, avec page_pdf) : `{action, params}` de la page qui
+     affiche la visionneuse ; pose la barre « ‹ page / N › » et le lien vers
+     le document entier (PDF.js, `vue=pdf`).
+
    La visionneuse est instanciée par `static/js/visionneuse_osd.js` :
    elle lit `data-source` (JSON sérialisé sur le wrapper) et invoque
    `OpenSeadragon({ tileSources: ... })` avec le bon format pour iiif
@@ -31,12 +39,19 @@
    (deuxième source de SourceImage) ou affiche un message.
 #}
 
-{% macro visionneuse_osd(fichier, cote, fonds_cote, annotations_lecture_seule=False, zone_emplacement=False) -%}
+{% macro visionneuse_osd(fichier, cote, fonds_cote, annotations_lecture_seule=False, zone_emplacement=False, page_pdf=None, nav_pdf=None) -%}
+{%- if page_pdf %}
+  {%- set _primary = {"type": "pdf-page", "url": "/item/" ~ (cote | urlencode) ~ "/fichiers/" ~ fichier.id ~ "/pages/" ~ page_pdf ~ ".json?fonds=" ~ (fonds_cote | urlencode)} %}
+  {%- set _fallback = None %}
+{%- elif fichier %}
+  {%- set _primary = fichier.source_image.primary %}
+  {%- set _fallback = fichier.source_image.fallback %}
+{%- endif %}
 {%- if not fichier %}
   <div class="visionneuse-vide">
     <p class="visionneuse-message">Aucun fichier rattaché à cet item.</p>
   </div>
-{%- elif not fichier.source_image.primary %}
+{%- elif not _primary %}
   {# Aucune source utilisable (chemin local + Nakala absents) — fallback
      vers le binaire direct, qui peut servir un PNG/JPG natif.
      `url_telechargement_externe` prend la priorité pour les Fichier
@@ -59,19 +74,40 @@
   </div>
 {%- else %}
   {% set src_brut = fichier.url_telechargement_externe or ('/item/' ~ cote ~ '/fichiers/' ~ fichier.id ~ '?fonds=' ~ fonds_cote) %}
+  {%- if page_pdf and nav_pdf %}
+  {%- set _q = nav_pdf.action ~ '?' ~ (nav_pdf.params | urlencode) %}
+  <div class="visionneuse-pdf visionneuse-pages-pdf" data-pages-pdf="{{ fichier.id }}">
+  <nav class="visionneuse-pdf-controls" aria-label="Pages du PDF">
+    {% if page_pdf > 1 %}<a href="{{ _q }}&amp;page={{ page_pdf - 1 }}" class="page-pdf-lien" title="Page précédente" data-page-precedente>‹</a>
+    {% else %}<span class="page-pdf-lien" aria-disabled="true">‹</span>{% endif %}
+    <form method="get" action="{{ nav_pdf.action }}" class="page-pdf-aller">
+      {% for cle, valeur in nav_pdf.params.items() %}<input type="hidden" name="{{ cle }}" value="{{ valeur }}">{% endfor %}
+      <input type="number" name="page" min="1" value="{{ page_pdf }}" aria-label="Page" data-page-pdf-saisie>
+    </form>
+    <span class="visionneuse-pdf-total" data-page-pdf-total>/ …</span>
+    <a href="{{ _q }}&amp;page={{ page_pdf + 1 }}" class="page-pdf-lien" title="Page suivante" data-page-suivante>›</a>
+    <span class="visionneuse-pdf-espace"></span>
+    <a href="{{ _q }}&amp;page={{ page_pdf }}&amp;vue=pdf" class="visionneuse-pdf-telecharger" title="Le PDF entier, page après page (sa couche texte se sélectionne)">Document entier</a>
+  </nav>
+  {%- endif %}
   <div id="visionneuse-{{ fichier.id }}"
        class="visionneuse-osd"
        data-fichier-id="{{ fichier.id }}"
        {% if annotations_lecture_seule %}data-annotations-lecture-seule="1"{% endif %}
        {% if zone_emplacement %}data-zone-emplacement="1"{% endif %}
+       {% if page_pdf %}data-page="{{ page_pdf }}"{% endif %}
        data-source='{{ {
-         "primary": fichier.source_image.primary,
-         "fallback": fichier.source_image.fallback,
+         "primary": _primary,
+         "fallback": _fallback,
          "telecharger": src_brut,
          "nom": fichier.nom_fichier,
          "fichier_id": fichier.id,
-         "largeur_px": fichier.largeur_px,
-         "hauteur_px": fichier.hauteur_px
+         "page": page_pdf or 1,
+         "largeur_px": None if page_pdf else fichier.largeur_px,
+         "hauteur_px": None if page_pdf else fichier.hauteur_px
        } | tojson }}'></div>
+  {%- if page_pdf and nav_pdf %}
+  </div>
+  {%- endif %}
 {%- endif %}
 {%- endmacro %}

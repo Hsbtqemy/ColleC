@@ -6,6 +6,10 @@
 // Format passé à OpenSeadragon :
 // - type 'iiif'  : tileSources = url (string).
 // - type 'image'        : tileSources = { type: 'image', url }.
+// - type 'pdf-page'     : une page de PDF rendue par le serveur (TRA-1,
+//   lot 3 bis). `url` donne sa pyramide (`legacy-image-pyramid` : la moitié,
+//   puis la pleine résolution au zoom), ses pixels de référence (300 dpi)
+//   et le nombre de pages, qui complète la barre de navigation.
 //
 // Instanciée au chargement, puis après chaque échange HTMX (la liseuse
 // remplace #zone-visionneuse) ; `data-osd-ready` évite une double instance.
@@ -27,7 +31,34 @@
     return source.url;
   }
 
-  function afficherFallback(viz, telecharger, nom) {
+  /** Barre « ‹ page / N › » d'un PDF rendu : le total et la fin. */
+  function completerNavigation(viz, infos) {
+    const barre = viz.closest("[data-pages-pdf]");
+    if (!barre) return;
+    const total = barre.querySelector("[data-page-pdf-total]");
+    if (total) total.textContent = "/ " + infos.nb_pages;
+    const saisie = barre.querySelector("[data-page-pdf-saisie]");
+    if (saisie) saisie.max = infos.nb_pages;
+    const suivante = barre.querySelector("[data-page-suivante]");
+    if (suivante && infos.page >= infos.nb_pages) {
+      const inerte = document.createElement("span");
+      inerte.className = suivante.className;
+      inerte.setAttribute("aria-disabled", "true");
+      inerte.textContent = suivante.textContent;
+      suivante.replaceWith(inerte);
+    }
+  }
+
+  /** La pyramide d'une page de PDF ; le message du serveur en cas d'échec
+   *  (PDF indisponible, page absente). */
+  async function chargerPagePdf(url) {
+    const r = await fetch(url, { headers: { Accept: "application/json" } });
+    const corps = await r.json().catch(function () { return {}; });
+    if (!r.ok) throw new Error(corps.detail || ("HTTP " + r.status));
+    return corps;
+  }
+
+  function afficherFallback(viz, telecharger, nom, message) {
     // Construction DOM safe : `nom` est le nom_fichier (free text issu
     // d'imports tableur, peut contenir n'importe quel caractere HTML).
     // `telecharger` est une URL construite mais on la passe quand meme
@@ -49,6 +80,12 @@
     p.appendChild(strong);
     p.appendChild(document.createTextNode("."));
     wrap.appendChild(p);
+    if (message) {
+      const detail = document.createElement("p");
+      detail.className = "visionneuse-message text-xs";
+      detail.textContent = message;
+      wrap.appendChild(detail);
+    }
 
     const a = document.createElement("a");
     a.href = telecharger;
@@ -68,11 +105,29 @@
     } catch (e) {
       return;
     }
+    if (data.primary && data.primary.type === "pdf-page") {
+      chargerPagePdf(data.primary.url).then(
+        function (infos) {
+          data.largeur_px = infos.largeur_px;
+          data.hauteur_px = infos.hauteur_px;
+          completerNavigation(viz, infos);
+          ouvrir(viz, data, { type: infos.type, levels: infos.levels });
+        },
+        function (erreur) {
+          afficherFallback(viz, data.telecharger, data.nom, erreur.message);
+        }
+      );
+      return;
+    }
     const primary = tuilesPour(data.primary);
     if (!primary) {
       afficherFallback(viz, data.telecharger, data.nom);
       return;
     }
+    ouvrir(viz, data, primary);
+  }
+
+  function ouvrir(viz, data, primary) {
     const osd = OpenSeadragon({
       element: viz,
       tileSources: primary,
@@ -95,6 +150,8 @@
         detail: {
           osd: osd,
           fichier_id: data.fichier_id || null,
+          // Page du fichier (une page de PDF, lot 3 bis ; 1 pour une image).
+          page: data.page || 1,
           // Pixels de référence du fichier (zones, TRA-1 § 3).
           largeur_px: data.largeur_px || null,
           hauteur_px: data.hauteur_px || null,

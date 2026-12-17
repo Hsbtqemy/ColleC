@@ -45,6 +45,7 @@ from archives_tool.api.services.index_zones import (
     ZoneInvalide,
     annotations_identifying,
     emplacements_du_fichier,
+    lier_zone,
     normaliser_selecteur,
     retirer_zone,
     tracer_zone,
@@ -217,13 +218,40 @@ def test_tracer_retracer_puis_retirer_la_zone_d_un_emplacement(base: Path) -> No
         assert s.scalar(select(AnnotationRegion)) is None  # sans corps propre, partie
 
 
-def test_une_zone_ne_se_trace_que_sur_une_image(base: Path) -> None:
+def test_une_zone_se_trace_sur_une_page_de_pdf_avec_sa_page(base: Path) -> None:
+    """Lot 3 bis : la page de PDF rendue en image reçoit sa zone, qui garde
+    la page ; la cible W3C la dit par `#page=n`."""
     with _session(base) as s:
         piece = _emplacement(s, "Article").piece
         pdf = _fichier(s, "PF-1.pdf")
         sur_pdf = ajouter_emplacement(s, piece, pdf.id, page=3)
+        zone = tracer_zone(s, sur_pdf, RECT, "fragment")
+        s.commit()
+        assert (zone.fichier_id, zone.page) == (pdf.id, 3)
+        w3c = serialiser_w3c(zone, base_url="http://x")
+        assert w3c["target"]["source"] == f"http://x/api/fichiers/{pdf.id}#page=3"
+        assert [e["id"] for e in emplacements_du_fichier(s, pdf.id, 3)] == [sur_pdf.id]
+        assert emplacements_du_fichier(s, pdf.id, 2) == []
+
+
+def test_une_zone_ne_se_trace_pas_hors_d_une_image_ou_d_une_page(base: Path) -> None:
+    with _session(base) as s:
+        piece = _emplacement(s, "Article").piece
+        image2 = _fichier(s, "PF-1_02.jpg")
+        page_fantome = ajouter_emplacement(s, piece, image2.id, page=2)
         with pytest.raises(ZoneInvalide):
-            tracer_zone(s, sur_pdf, RECT, "fragment")
+            tracer_zone(s, page_fantome, RECT, "fragment")
+
+
+def test_une_zone_ne_se_lie_pas_a_une_autre_page_du_pdf(base: Path) -> None:
+    with _session(base) as s:
+        piece = _emplacement(s, "Article").piece
+        pdf = _fichier(s, "PF-1.pdf")
+        page3 = ajouter_emplacement(s, piece, pdf.id, page=3)
+        page4 = ajouter_emplacement(s, piece, pdf.id, page=4)
+        zone = tracer_zone(s, page3, RECT, "fragment")
+        with pytest.raises(ZoneInvalide):
+            lier_zone(s, zone, page4)
 
 
 def test_les_personnes_d_une_zone_se_calculent_a_la_lecture(base: Path) -> None:
@@ -466,13 +494,22 @@ def test_web_une_zone_illisible_revient_avec_son_message(base: Path) -> None:
     assert "Zone illisible" in r.text
 
 
-def test_web_pas_de_zone_sur_une_page_de_pdf(base: Path) -> None:
+def test_web_la_zone_d_une_page_de_pdf_se_trace_sur_la_page_rendue(base: Path) -> None:
+    """Lot 3 bis : la page « Tracer la zone » d'un emplacement sur la page 2
+    d'un PDF montre cette page rendue (pyramide de la page 2)."""
     with _session(base) as s:
         piece = _emplacement(s, "Article").piece
         e = ajouter_emplacement(s, piece, _fichier(s, "PF-1.pdf").id, page=2)
+        page_fantome = ajouter_emplacement(
+            s, piece, _fichier(s, "PF-1_02.jpg").id, page=2
+        )
         s.commit()
         url = f"/item/PF-1/index/pieces/{piece.id}/emplacements/{e.id}/zone"
-    assert TestClient(app).get(f"{url}?fonds=PF").status_code == 400
+        fantome = url.replace(str(e.id), str(page_fantome.id))
+    r = TestClient(app).get(f"{url}?fonds=PF")
+    assert r.status_code == 200
+    assert "/pages/2.json?fonds=PF" in r.text and "page 2 du PDF" in r.text
+    assert TestClient(app).get(f"{fantome}?fonds=PF").status_code == 400
     assert (
         TestClient(app).get(f"{url.replace(str(e.id), '999')}?fonds=PF").status_code
         == 404

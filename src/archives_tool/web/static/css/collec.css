@@ -1986,6 +1986,42 @@ aside.panneau-fichiers[data-pinned="true"] .panneau-fichiers-label-vertical {
   border-radius: var(--arrondi);
 }
 
+/* Pages d'un PDF rendues en image (TRA-1, lot 3 bis) : la barre de
+   navigation de PDF.js au-dessus d'OpenSeadragon, qui prend le reste. */
+.visionneuse-pages-pdf .visionneuse-osd {
+  flex: 1;
+  min-height: 0;
+  height: auto;
+  border-radius: 0;
+}
+
+.visionneuse-pdf-controls .page-pdf-lien {
+  padding: var(--espace-2) var(--espace-8);
+  color: var(--gris-200);
+  text-decoration: none;
+  border: 1px solid var(--gris-500);
+  border-radius: var(--arrondi);
+}
+
+.visionneuse-pdf-controls .page-pdf-lien[aria-disabled="true"] {
+  opacity: 0.4;
+}
+
+.page-pdf-aller {
+  display: inline-flex;
+}
+
+.lien-page-par-page {
+  position: absolute;
+  right: var(--espace-12);
+  bottom: var(--espace-12);
+  z-index: 5;
+  margin: 0;
+  padding: var(--espace-4) var(--espace-12);
+  background: var(--blanc);
+  border-radius: var(--arrondi);
+}
+
 .visionneuse-pdf-scroll {
   flex: 1;
   padding: var(--espace-16);
@@ -4142,6 +4178,17 @@ summary.surtitre {
 /* Sans bouton « Annoter » au-dessus (lecture seule). */
 .panneau-annotations-haut {
   top: var(--espace-8);
+}
+
+/* Page de PDF rendue (TRA-1, lot 3 bis) : la barre des pages occupe le
+   haut du viewer ; bouton « Annoter » et liste descendent d'autant. */
+.zone-visionneuse:has(.visionneuse-pages-pdf) .annoter-barre,
+.zone-visionneuse:has(.visionneuse-pages-pdf) .panneau-annotations-haut {
+  top: 52px;
+}
+
+.zone-visionneuse:has(.visionneuse-pages-pdf) .panneau-annotations:not(.panneau-annotations-haut) {
+  top: 92px;
 }
 
 .panneau-annotations-tete {

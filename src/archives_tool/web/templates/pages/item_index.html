@@ -68,15 +68,16 @@
               <label class="text-xs" for="pe-{{ pi.piece.id }}">Une image de plus</label>
               <select id="pe-{{ pi.piece.id }}" name="fichier_id" required class="champ-compact">
                 <option value="">— image —</option>
-                {% for f in pages %}<option value="{{ f.id }}">{{ loop.index }}. {{ f.nom_fichier }}</option>{% endfor %}
+                {% for f in pages %}<option value="{{ f.id }}">{{ loop.index }}. {{ f.nom_fichier }}{% if f.nom_fichier.lower().endswith('.pdf') %} (préciser la page){% endif %}</option>{% endfor %}
               </select>
+              {% if pages_pdf %}<input type="number" name="page" min="1" placeholder="Page du PDF" aria-label="Page du PDF" class="champ-compact champ-etroit">{% endif %}
               <input type="text" name="page_imprimee" placeholder="Page imprimée" aria-label="Page imprimée" class="champ-compact champ-etroit">
               <button type="submit" class="bouton bouton-compact">Ajouter</button>
             </form>
             {% if pi.emplacements %}
             <ul class="liste-simple text-xs">
               {% for e in pi.emplacements %}
-              <li data-emplacement="{{ e.id }}">{{ e.fichier.nom_fichier }}{% if e.page_imprimee %} · p. {{ e.page_imprimee }}{% endif %}
+              <li data-emplacement="{{ e.id }}">{{ e.fichier.nom_fichier }}{% if e.fichier.nom_fichier.lower().endswith('.pdf') %} — p. {{ e.page }}{% endif %}{% if e.page_imprimee %} · p. {{ e.page_imprimee }}{% endif %}
                 {% if e.id in zones_possibles %}<a href="{{ action_item }}/pieces/{{ pi.piece.id }}/emplacements/{{ e.id }}/zone{{ q_fonds }}" class="lien-discret" data-tracer-zone>{% if e.annotation_id %}Retracer la zone{% else %}Tracer la zone{% endif %}</a>{% endif %}
                 <form method="post" action="{{ action_item }}/pieces/{{ pi.piece.id }}/emplacements/{{ e.id }}/supprimer{{ q_fonds }}" class="formulaire-en-ligne">
                   <button type="submit" class="bouton bouton-compact bouton-danger" aria-label="Retirer l'image {{ e.fichier.nom_fichier }}">Retirer</button>
@@ -88,7 +89,7 @@
           {% endif %}
         </td>
         <td class="text-sm">
-          {% if pi.emplacements %}<a href="{{ pi.lien }}">{{ pi.emplacements[0].fichier.nom_fichier }}</a>{% if pi.emplacements[0].page_imprimee %} · p. {{ pi.emplacements[0].page_imprimee }}{% endif %}{% if pi.emplacements | length > 1 %} (+{{ pi.emplacements | length - 1 }}){% endif %}{% set n_zones = pi.emplacements | selectattr('annotation_id') | list | length %}{% if n_zones %} <span class="text-xs text-gray-500" data-zones="{{ n_zones }}">· {% if n_zones > 1 %}{{ n_zones }} zones{% else %}zone{% endif %}</span>{% endif %}
+          {% if pi.emplacements %}<a href="{{ pi.lien }}">{{ pi.emplacements[0].fichier.nom_fichier }}{% if pi.emplacements[0].fichier.nom_fichier.lower().endswith('.pdf') %} — p. {{ pi.emplacements[0].page }}{% endif %}</a>{% if pi.emplacements[0].page_imprimee %} · p. {{ pi.emplacements[0].page_imprimee }}{% endif %}{% if pi.emplacements | length > 1 %} (+{{ pi.emplacements | length - 1 }}){% endif %}{% set n_zones = pi.emplacements | selectattr('annotation_id') | list | length %}{% if n_zones %} <span class="text-xs text-gray-500" data-zones="{{ n_zones }}">· {% if n_zones > 1 %}{{ n_zones }} zones{% else %}zone{% endif %}</span>{% endif %}
           {% else %}<span class="text-gray-500">item entier</span>{% endif %}
         </td>
         <td>
@@ -157,9 +158,16 @@
       <label for="s-fichier" class="champ-libelle">Image</label>
       <select id="s-fichier" name="fichier_id" class="champ-texte champ-auto">
         <option value="">— item entier —</option>
-        {% for f in pages %}<option value="{{ f.id }}">{{ loop.index }}. {{ f.nom_fichier }}</option>{% endfor %}
+        {% for f in pages %}<option value="{{ f.id }}">{{ loop.index }}. {{ f.nom_fichier }}{% if f.nom_fichier.lower().endswith('.pdf') %} (préciser la page){% endif %}</option>{% endfor %}
       </select>
     </div>
+    {% if pages_pdf %}
+    <div class="champ-groupe">
+      <label for="s-page-pdf" class="champ-libelle">Page du PDF</label>
+      <input id="s-page-pdf" type="number" name="page" min="1" class="champ-texte champ-etroit" aria-describedby="aide-page-pdf">
+      <p class="champ-aide" id="aide-page-pdf">Pour un PDF : la page où est la pièce (1 par défaut).</p>
+    </div>
+    {% endif %}
     <div class="champ-groupe">
       <label for="s-page" class="champ-libelle">Page imprimée</label>
       <input id="s-page" type="text" name="page_imprimee" class="champ-texte champ-etroit">

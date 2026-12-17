@@ -9,6 +9,7 @@ import typer
 from archives_tool.api.services.collections import CollectionIntrouvable
 from archives_tool.api.services.fonds import FondsIntrouvable
 from archives_tool.api.services.items import ItemIntrouvable
+from archives_tool.api.services.pages_pdf import dossier_cache
 from archives_tool.api.services.texte_extraction import (
     AccesBinaires,
     PlanTexteItem,
@@ -36,10 +37,15 @@ texte = typer.Typer(
 app.add_typer(texte, name="texte")
 
 
-def acces_binaires(config: ConfigLocale) -> AccesBinaires:
-    """Racines locales puis Nakala (sans clé pour une donnée publique).
-    Point de remplacement pour les tests."""
-    return AccesBinaires(racines=dict(config.racines), nakala=config.nakala)
+def acces_binaires(config: ConfigLocale, db_path: Path) -> AccesBinaires:
+    """Racines locales puis Nakala (sans clé pour une donnée publique) ; un
+    PDF téléchargé se garde dans le cache de l'instance (lot 3 bis). Point de
+    remplacement pour les tests."""
+    return AccesBinaires(
+        racines=dict(config.racines),
+        nakala=config.nakala,
+        cache=dossier_cache(config, db_path),
+    )
 
 
 @texte.command("extraire")
@@ -77,7 +83,7 @@ def cmd_texte_extraire(
     réécrite. Rien n'est envoyé vers Nakala.
     """
     config = _charger_config_ou_sortie(config_path)
-    acces = acces_binaires(config)
+    acces = acces_binaires(config, db_path)
     totaux: dict[Ecriture, int] = {}
     nb_erreurs = 0
     with _ouvrir_session_existante(db_path) as session:

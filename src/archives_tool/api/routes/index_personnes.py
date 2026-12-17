@@ -112,7 +112,7 @@ from archives_tool.api.services.index_pieces import (
 from archives_tool.api.services.index_zones import (
     ZoneInvalide,
     collection_identifying,
-    est_image,
+    est_zonable,
     retirer_zone,
     tracer_zone,
 )
@@ -510,6 +510,7 @@ def index_item(
     item, fonds_obj = resoudre_item_ou_404(db, cote, fonds)
     tous = ProfilIndex(forme="ours", annexe="*")
     pieces = index_de_item(db, item)
+    pages = fichiers_pour_liseuse(item.fichiers)
     return templates.TemplateResponse(
         request,
         "pages/item_index.html",
@@ -521,11 +522,13 @@ def index_item(
             pieces=pieces,
             # Emplacements sur une image : une zone peut s'y tracer (lot 3).
             zones_possibles={
-                e.id for pi in pieces for e in pi.emplacements if est_image(e)
+                e.id for pi in pieces for e in pi.emplacements if est_zonable(e)
             },
             createurs=createurs_proposes(db, item),
             annexes=annexes_de(item, tous),
-            pages=fichiers_pour_liseuse(item.fichiers),
+            pages=pages,
+            # Un PDF dans la séquence : ses pages se choisissent (lot 3 bis).
+            pages_pdf=any(f.nom_fichier.lower().endswith(".pdf") for f in pages),
             roles=sorted(libelles(db, VOCAB_ROLES).values()),
             types=sorted(libelles(db, VOCAB_TYPES).values()),
             certitudes=LIBELLES_CERTITUDE,
@@ -544,24 +547,28 @@ def ajouter_participation_item(
     type_piece: str = Form(TYPE_ITEM_ENTIER),
     certitude: str = Form(Certitude.ATTRIBUEE.value),
     fichier_id: str = Form(""),
+    page: str = Form(""),
     page_imprimee: str = Form(""),
     titre: str = Form(""),
     partie_de: str = Form(""),
     db: Session = Depends(get_db),
+    config: ConfigLocale = Depends(get_config),
     utilisateur: str = Depends(get_utilisateur_courant),
 ) -> RedirectResponse:
     item, _ = resoudre_item_ou_404(db, cote, fonds)
-    saisie = SaisieParticipation(
-        nom=nom,
-        role=role,
-        type_piece=type_piece or TYPE_ITEM_ENTIER,
-        certitude=_certitude(certitude),
-        fichier_id=_entier(fichier_id),
-        page_imprimee=page_imprimee,
-        titre=titre,
-        partie_de_id=_entier(partie_de),
-    )
+    fid = _entier(fichier_id)
     try:
+        saisie = SaisieParticipation(
+            nom=nom,
+            role=role,
+            type_piece=type_piece or TYPE_ITEM_ENTIER,
+            certitude=_certitude(certitude),
+            fichier_id=fid,
+            page=_page_du_fichier(db, fid, page, config),
+            page_imprimee=page_imprimee,
+            titre=titre,
+            partie_de_id=_entier(partie_de),
+        )
         ajouter_participation(db, item, saisie, utilisateur=utilisateur)
     except ParticipationInvalide as e:
         db.rollback()
@@ -572,6 +579,34 @@ def ajouter_participation_item(
 
 def _entier(valeur: str) -> int | None:
     return int(valeur) if valeur.strip().isdigit() else None
+
+
+def _page_du_fichier(
+    db: Session, fichier_id: int | None, page: str, config: ConfigLocale
+) -> int:
+    """La page d'un emplacement : 1 pour une image ; pour un PDF, la page
+    saisie (TRA-1, lot 3 bis), vérifiée contre le nombre de pages du PDF
+    quand son binaire est accessible (il se télécharge alors dans le cache)."""
+    from archives_tool.api.routes.pages_pdf import acces_pages
+    from archives_tool.api.services.pages_pdf import (
+        PageHorsDocument,
+        est_pdf,
+        infos_page,
+    )
+
+    fichier = db.get(Fichier, fichier_id) if fichier_id is not None else None
+    if fichier is None or not est_pdf(fichier.nom_fichier):
+        return 1
+    numero = _entier(page) or 1
+    try:
+        infos_page(fichier, numero, acces_pages(config))
+    except PageHorsDocument as exc:
+        raise ParticipationInvalide(
+            f"Pas de page {numero} dans {fichier.nom_fichier} : {exc}."
+        ) from exc
+    except Exception:  # noqa: BLE001 — binaire inaccessible : on ne peut vérifier
+        pass
+    return numero
 
 
 def _certitude(valeur: str) -> Certitude:
@@ -649,17 +684,21 @@ def ajouter_emplacement_piece(
     piece_id: int,
     fonds: str = Query(...),
     fichier_id: str = Form(...),
+    page: str = Form(""),
     page_imprimee: str = Form(""),
     db: Session = Depends(get_db),
+    config: ConfigLocale = Depends(get_config),
 ) -> RedirectResponse:
-    """Une image de plus pour une pièce (un article sur plusieurs pages)."""
+    """Une image (ou une page de PDF) de plus pour une pièce (un article sur
+    plusieurs pages)."""
     item, _ = resoudre_item_ou_404(db, cote, fonds)
     piece = _piece_ou_404(db, item, piece_id)
     fid = _entier(fichier_id)
     if fid is None:
         return _vers_index_item(cote, fonds, erreur="Choisir une image.")
     try:
-        ajouter_emplacement(db, piece, fid, page_imprimee=page_imprimee)
+        numero = _page_du_fichier(db, fid, page, config)
+        ajouter_emplacement(db, piece, fid, page=numero, page_imprimee=page_imprimee)
     except ParticipationInvalide as e:
         db.rollback()
         return _vers_index_item(cote, fonds, erreur=str(e))
@@ -709,17 +748,18 @@ def page_zone_emplacement(
     nom_base: str = Depends(get_nom_base),
     utilisateur: str = Depends(get_utilisateur_courant),
 ) -> HTMLResponse:
-    """Tracer (ou retracer) la zone d'une pièce sur une de ses images."""
+    """Tracer (ou retracer) la zone d'une pièce sur une de ses images, ou
+    sur une page de PDF rendue en image (lot 3 bis)."""
     from archives_tool.api.services.annotations import serialiser_w3c
     from archives_tool.api.services.pages.item import _resume_fichier
 
     item, fonds_obj = resoudre_item_ou_404(db, cote, fonds)
     piece = _piece_ou_404(db, item, piece_id)
     emplacement = _emplacement_ou_404(piece, emplacement_id)
-    if not est_image(emplacement):
+    if not est_zonable(emplacement):
         raise HTTPException(
             400,
-            detail="Une zone se trace sur une image (les pages de PDF : plus tard).",
+            detail="Une zone se trace sur une image ou une page de PDF.",
         )
     zone = emplacement.annotation
     return templates.TemplateResponse(

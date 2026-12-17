@@ -517,3 +517,62 @@ def test_la_piece_parente_monte_et_descend_sans_rien_perdre(tmp_path: Path) -> N
     with engine.connect() as conn:
         assert conn.exec_driver_sql("SELECT count(*) FROM participation").scalar() == 1
     engine.dispose()
+
+
+def test_la_page_des_annotations_monte_et_descend_sans_rien_perdre(
+    tmp_path: Path,
+) -> None:
+    """TRA-1, lot 3 bis : `annotation_region.page` ajoutée (1 pour les zones
+    existantes) puis retirée, sans recopier la table ni délier l'index."""
+    db_path = tmp_path / "page.db"
+    cfg = _config_alembic(db_path)
+    command.upgrade(cfg, "tra1_partie_de")
+    engine = create_engine(f"sqlite:///{db_path.as_posix()}")
+    with engine.begin() as conn:
+        conn.exec_driver_sql(
+            "INSERT INTO fonds (id, cote, titre, version) VALUES (1, 'F', 'F', 1)"
+        )
+        conn.exec_driver_sql(
+            "INSERT INTO item (id, fonds_id, cote, etat_catalogage, version)"
+            " VALUES (1, 1, 'F-1', 'brouillon', 1)"
+        )
+        conn.exec_driver_sql(
+            "INSERT INTO fichier (id, item_id, nom_fichier, iiif_url_nakala, ordre,"
+            " type_page, role, etat, derive_genere, ajoute_le, version)"
+            " VALUES (1, 1, 'a.jpg', 'https://x/info.json', 1, 'page', 'page',"
+            " 'actif', 0,"
+            " '2026-12-17 00:00:00', 1)"
+        )
+        conn.exec_driver_sql(
+            "INSERT INTO annotation_region (id, fichier_id, selecteur, selecteur_type,"
+            " corps, motivation, cree_le, version)"
+            " VALUES (1, 1, 'xywh=pixel:1,2,3,4', 'fragment', '[]', 'identifying',"
+            " '2026-12-17 00:00:00', 1)"
+        )
+        conn.exec_driver_sql(
+            "INSERT INTO piece (id, item_id, type) VALUES (1, 1, 'dessin')"
+        )
+        conn.exec_driver_sql(
+            "INSERT INTO emplacement (piece_id, fichier_id, page, annotation_id)"
+            " VALUES (1, 1, 1, 1)"
+        )
+    engine.dispose()
+
+    command.upgrade(cfg, "tra1_page_annotation")
+    engine = create_engine(f"sqlite:///{db_path.as_posix()}")
+    with engine.connect() as conn:
+        page = conn.exec_driver_sql("SELECT page FROM annotation_region").scalar()
+        lien = conn.exec_driver_sql("SELECT annotation_id FROM emplacement").scalar()
+    engine.dispose()
+    assert (page, lien) == (1, 1)
+
+    command.downgrade(cfg, "tra1_partie_de")
+    engine = create_engine(f"sqlite:///{db_path.as_posix()}")
+    assert "page" not in {
+        c["name"] for c in inspect(engine).get_columns("annotation_region")
+    }
+    with engine.connect() as conn:
+        assert (
+            conn.exec_driver_sql("SELECT annotation_id FROM emplacement").scalar() == 1
+        )
+    engine.dispose()

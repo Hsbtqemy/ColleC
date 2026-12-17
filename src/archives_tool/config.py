@@ -176,6 +176,9 @@ class ConfigLocale(BaseModel):
     nakala: NakalaConfig | None = None
     # Accès ShareDocs WebDAV (Chantier 1) — None si non configuré.
     sharedocs: ShareDocsConfig | None = None
+    # Dossier de cache de l'instance (TRA-1, lot 3 bis : PDF téléchargés de
+    # Nakala, pages rendues) ; None = `<base>.cache` à côté de la base.
+    cache: Path | None = None
 
     @field_validator("nakala", "sharedocs", mode="before")
     @classmethod

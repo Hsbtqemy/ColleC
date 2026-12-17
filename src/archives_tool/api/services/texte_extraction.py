@@ -11,8 +11,9 @@ Deux sources dans ce lot, dans cet ordre (note de cadrage § 4) :
    Jamais celle d'un PDF (une description pour N pages).
 
 Le binaire d'un PDF se lit sur disque s'il est local, sinon il se télécharge
-de Nakala dans un **fichier temporaire**, effacé après lecture (décidé le
-2026-12-16 ; le cache persistant viendra avec le rendu des pages, lot 3).
+de Nakala : dans le **cache de l'instance** quand l'accès en a un (lot 3 bis,
+`binaires/` du dossier de cache, gardé pour rendre les pages sans le
+retélécharger), dans un fichier temporaire effacé après lecture sinon.
 
 `planifier_texte_item` calcule tout sans écrire (l'aperçu) ;
 `appliquer_plan` écrit selon la règle de remplissage de `texte_pages`.
@@ -20,10 +21,14 @@ de Nakala dans un **fichier temporaire**, effacé après lecture (décidé le
 
 from __future__ import annotations
 
+import hashlib
 import importlib.metadata
+import os
 import re
 import tempfile
+import threading
 import unicodedata
+import uuid
 from collections.abc import Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass, field
@@ -50,6 +55,9 @@ DPI_REFERENCE = 300
 #: Plafond d'un binaire téléchargé : au-delà, on s'arrête (disque, mémoire).
 TAILLE_MAX_TELECHARGEMENT = 1024 * 1024 * 1024
 TIMEOUT_TELECHARGEMENT = 120.0
+#: pdfium n'est pas sûr entre fils d'exécution : une opération à la fois.
+VERROU_PDFIUM = threading.RLock()
+_RE_SHA1 = re.compile(r"^[0-9a-f]{40}$")
 
 
 def moteur_pdf() -> str:
@@ -67,11 +75,14 @@ class AccesBinaires:
     """Où chercher les binaires : les racines locales, puis Nakala.
 
     La clé Nakala n'est envoyée qu'à l'hôte de la config (une donnée
-    publique se télécharge sans clé). `transport` : pour les tests."""
+    publique se télécharge sans clé). `cache` : le dossier de cache de
+    l'instance (lot 3 bis), où un binaire téléchargé est gardé ; sans lui,
+    un téléchargement est temporaire. `transport` : pour les tests."""
 
     racines: dict[str, Path] = field(default_factory=dict)
     nakala: NakalaConfig | None = None
     transport: httpx.BaseTransport | None = None
+    cache: Path | None = None
 
 
 @dataclass(frozen=True)
@@ -139,22 +150,82 @@ class PlanTexteItem:
 @contextmanager
 def ouvrir_binaire(fichier: Fichier, acces: AccesBinaires) -> Iterator[Path]:
     """Chemin lisible du binaire de `fichier` le temps du bloc : le fichier
-    local s'il existe, sinon une copie temporaire téléchargée de Nakala,
-    effacée à la sortie."""
-    local = _chemin_local(fichier, acces.racines)
+    local s'il existe, sinon la copie téléchargée de Nakala, gardée dans le
+    cache s'il y en a un, temporaire (effacée à la sortie) sinon."""
+    local = chemin_local(fichier, acces.racines)
     if local is not None:
         yield local
         return
     url = vers_data(fichier.iiif_url_nakala or "")
     if url is None:
         raise BinaireIndisponible("ni fichier local ni source Nakala")
+    if acces.cache is not None:
+        yield binaire_en_cache(fichier, url, acces)
+        return
     with tempfile.TemporaryDirectory(prefix="collec-texte-") as dossier:
         cible = Path(dossier) / "binaire"
         _telecharger(url, cible, acces)
         yield cible
 
 
-def _chemin_local(fichier: Fichier, racines: dict[str, Path]) -> Path | None:
+def cle_nakala(fichier: Fichier, url: str) -> str:
+    """Identité du binaire Nakala : son SHA-1 (Nakala le met dans l'URL des
+    données), sinon une empreinte de l'URL."""
+    if fichier.sha1_nakala and _RE_SHA1.match(fichier.sha1_nakala.lower()):
+        return fichier.sha1_nakala.lower()
+    dernier = urlsplit(url).path.rstrip("/").rsplit("/", 1)[-1].lower()
+    if _RE_SHA1.match(dernier):
+        return dernier
+    return "u" + hashlib.sha256(url.encode("utf-8")).hexdigest()[:16]
+
+
+_verrous: dict[str, threading.Lock] = {}
+_verrou_des_verrous = threading.Lock()
+
+
+def verrou(cle: str) -> threading.Lock:
+    """Un verrou par binaire ou par page : deux requêtes simultanées ne
+    téléchargent ni ne rendent deux fois la même chose."""
+    with _verrou_des_verrous:
+        return _verrous.setdefault(cle, threading.Lock())
+
+
+def ecrire_atomique(cible: Path, ecrire) -> None:  # noqa: ANN001 — Callable[[Path], None]
+    """Écrit `cible` via un fichier voisin renommé à la fin : un lecteur ne
+    voit jamais un fichier à moitié écrit, une erreur ne laisse rien."""
+    cible.parent.mkdir(parents=True, exist_ok=True)
+    temporaire = cible.with_name(f".{cible.name}.{uuid.uuid4().hex}.part")
+    try:
+        ecrire(temporaire)
+        try:
+            os.replace(temporaire, cible)
+        except PermissionError:
+            # Windows : une cible ouverte par un lecteur ne se remplace pas.
+            # Elle a été écrite entre-temps par une requête concurrente, avec
+            # le même contenu : on la garde.
+            if not cible.is_file():
+                raise
+    finally:
+        temporaire.unlink(missing_ok=True)
+
+
+def binaire_en_cache(fichier: Fichier, url: str, acces: AccesBinaires) -> Path:
+    """Le binaire Nakala de `fichier` dans `binaires/` du cache, téléchargé
+    la première fois seulement."""
+    assert acces.cache is not None
+    extension = PurePosixPath(fichier.nom_fichier).suffix.lower()
+    if not re.fullmatch(r"\.[a-z0-9]{1,8}", extension):
+        extension = ""
+    cible = (
+        acces.cache / "binaires" / f"{fichier.id}-{cle_nakala(fichier, url)}{extension}"
+    )
+    with verrou(str(cible)):
+        if not cible.is_file():
+            ecrire_atomique(cible, lambda chemin: _telecharger(url, chemin, acces))
+    return cible
+
+
+def chemin_local(fichier: Fichier, racines: dict[str, Path]) -> Path | None:
     if not (fichier.racine and fichier.chemin_relatif):
         return None
     try:
@@ -212,6 +283,11 @@ def _meme_hote(url: str, base_url: str) -> bool:
 def extraire_couche_pdf(chemin: Path) -> list[PageExtraite]:
     """Texte de chaque page d'un PDF, normalisé, avec sa taille en points.
     Une page sans couche texte donne `texte=None`."""
+    with VERROU_PDFIUM:
+        return _extraire_couche_pdf(chemin)
+
+
+def _extraire_couche_pdf(chemin: Path) -> list[PageExtraite]:
     import pypdfium2 as pdfium  # import paresseux : bibliothèque native.
 
     pdf = pdfium.PdfDocument(chemin)

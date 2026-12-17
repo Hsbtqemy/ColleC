@@ -16,7 +16,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 
-from sqlalchemy import JSON, ForeignKey, Index, String, Text
+from sqlalchemy import JSON, ForeignKey, Index, Integer, String, Text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from .base import Base, TracabiliteMixin
@@ -72,6 +72,13 @@ class AnnotationRegion(Base, TracabiliteMixin):
     fichier: Mapped["Fichier"] = relationship(
         "Fichier",
         back_populates="annotations",
+    )
+
+    #: Page du fichier que vise la zone (TRA-1, lot 3 bis) : 1 pour une image,
+    #: la page d'un PDF sinon. Le sélecteur est en pixels de référence de
+    #: cette page (300 dpi pour un PDF, cadrage § 3).
+    page: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=1, server_default="1"
     )
 
     selecteur: Mapped[str] = mapped_column(Text, nullable=False)

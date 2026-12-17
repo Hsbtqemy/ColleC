@@ -29,6 +29,7 @@ from archives_tool.models import (
     Item,
     ItemCollection,
     PageFichier,
+    RoleFichier,
     TypeCollection,
     fichiers_pour_liseuse,
 )
@@ -78,6 +79,9 @@ class FichierResume:
     description_externe: str | None = None
     #: Rôle dans l'item (`RoleFichier`).
     role: str = "page"
+    #: Un PDF qui tient lieu des pages de l'item (aucune image de page) : la
+    #: visionneuse le montre page par page, rendu en image (TRA-1, lot 3 bis).
+    pages_rendues: bool = False
 
     @property
     def dimensions(self) -> str | None:
@@ -202,7 +206,17 @@ class ItemDetail:
     page_courante: int = 1
 
 
-def _resume_fichier(f: Fichier) -> FichierResume:
+def pdf_en_pages(f: Fichier, fichiers_item: list[Fichier]) -> bool:
+    """Un PDF avec une source (disque ou Nakala), dans un item sans image de
+    page : ses pages s'affichent rendues en image (TRA-1, lot 3 bis)."""
+    if not f.nom_fichier.lower().endswith(".pdf"):
+        return False
+    if not (f.chemin_relatif or f.iiif_url_nakala):
+        return False
+    return not any(x.role == RoleFichier.PAGE.value for x in fichiers_item)
+
+
+def _resume_fichier(f: Fichier, *, pages_rendues: bool = False) -> FichierResume:
     return FichierResume(
         id=f.id,
         nom_fichier=f.nom_fichier,
@@ -217,6 +231,7 @@ def _resume_fichier(f: Fichier) -> FichierResume:
         url_telechargement_externe=_url_telechargement_externe(f),
         description_externe=f.description_externe,
         role=f.role,
+        pages_rendues=pages_rendues,
     )
 
 
@@ -553,11 +568,13 @@ def composer_page_item(
         raise ItemIntrouvable(f"cote={cote!r} dans le fonds {fonds.id}")
 
     sequence = fichiers_pour_liseuse(item.fichiers) if pour_liseuse else item.fichiers
-    fichiers = tuple(_resume_fichier(f) for f in sequence)
+
+    def resume(f: Fichier) -> FichierResume:
+        return _resume_fichier(f, pages_rendues=pdf_en_pages(f, item.fichiers))
+
+    fichiers = tuple(resume(f) for f in sequence)
     ids_sequence = {f.id for f in fichiers}
-    autres = tuple(
-        _resume_fichier(f) for f in item.fichiers if f.id not in ids_sequence
-    )
+    autres = tuple(resume(f) for f in item.fichiers if f.id not in ids_sequence)
     nb_fichiers = len(fichiers)
     pos = max(1, min(fichier_courant_pos, nb_fichiers)) if nb_fichiers else 1
     fichier_courant = fichiers[pos - 1] if nb_fichiers else None

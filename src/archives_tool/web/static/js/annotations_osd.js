@@ -21,6 +21,9 @@
 //     sur l'emplacement) ; le serveur renvoie alors les personnes de la pièce
 //     en corps `identifying`, calculés depuis l'index.
 //   GET    /api/fichiers/{id}/emplacements → les pièces de l'image
+//
+// Lot 3 bis : une page de PDF rendue en image porte ses zones, et ses pièces,
+// sous `?page=n` (la page vient de l'événement `visionneuse:pret`).
 
 (function () {
   // Preuve qu'une écriture vient de l'application (garde anti-CSRF,
@@ -34,6 +37,12 @@
     versReference: function (a) { return a; },
   };
   const RE_EMPLACEMENT = /\/api\/emplacements\/(\d+)$/;
+
+  // Page affichée de chaque fichier (1 pour une image ; lot 3 bis).
+  const _pageParFichier = new Map();
+  function suffixePage(fichierId) {
+    return "?page=" + (_pageParFichier.get(String(fichierId)) || 1);
+  }
 
   function idSource(b) {
     if (!b || !b.source) return "";
@@ -122,7 +131,7 @@
   async function chargerEmplacements(fichierId) {
     if (fichierId == null) return [];
     try {
-      const r = await fetch(`/api/fichiers/${encodeURIComponent(fichierId)}/emplacements`);
+      const r = await fetch(`/api/fichiers/${encodeURIComponent(fichierId)}/emplacements` + suffixePage(fichierId));
       if (!r.ok) return [];
       const data = await r.json();
       return data.emplacements || [];
@@ -203,7 +212,7 @@
   /** Charge les annotations existantes du fichier dans Annotorious. */
   async function chargerAnnotations(anno, fichierId, f) {
     try {
-      const r = await fetch(`/api/fichiers/${fichierId}/annotations`);
+      const r = await fetch(`/api/fichiers/${fichierId}/annotations` + suffixePage(fichierId));
       if (!r.ok) {
         console.warn("[annotations] GET échoué :", r.status);
         return;
@@ -325,7 +334,7 @@
 
   /** POST une annotation nouvelle et reçoit l'`id` neuf en retour. */
   async function creerAnnotation(annotation, fichierId, f) {
-    const r = await fetch(`/api/fichiers/${fichierId}/annotations`, {
+    const r = await fetch(`/api/fichiers/${fichierId}/annotations` + suffixePage(fichierId), {
       method: "POST",
       headers: { "Content-Type": "application/json", [EN_TETE_REQUETE]: "1" },
       body: JSON.stringify(Z.versReference(annotation, f)),
@@ -491,8 +500,9 @@
     if (_annosParViseur.has(viz)) return; // déjà greffé (re-open)
     // La page « Tracer la zone » a son propre script (zone_emplacement.js).
     if (viz.dataset.zoneEmplacement === "1") return;
-    const { osd, fichier_id, largeur_px } = e.detail || {};
+    const { osd, fichier_id, largeur_px, page } = e.detail || {};
     if (!osd) return;
+    _pageParFichier.set(String(fichier_id), page || 1);
     const f = Z.facteur(osd, largeur_px);
     // Mode liseuse (lecture seule) signalé via attribut data sur le
     // wrapper. Cf. macro `visionneuse_osd(... annotations_lecture_seule=True)`.

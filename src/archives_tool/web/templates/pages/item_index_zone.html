@@ -20,7 +20,7 @@
 <h1 class="titre-etape mb-1">Zone de la pièce</h1>
 <p class="text-sm text-gray-500 mb-2" id="zone-designation">
   <strong>{{ type_piece }}{% if piece.titre %} : {{ piece.titre }}{% endif %}</strong>
-  — {{ fichier.nom_fichier }}{% if emplacement.page_imprimee %} · p. {{ emplacement.page_imprimee }}{% endif %}
+  — {{ fichier.nom_fichier }}{% if fichier.extension == 'pdf' %}, page {{ emplacement.page }} du PDF{% endif %}{% if emplacement.page_imprimee %} · p. {{ emplacement.page_imprimee }}{% endif %}
   {% if participations %}— {% for p in participations %}{{ p.personne.forme_retenue }} ({{ roles.get(p.role, p.role) }}){% if not loop.last %}, {% endif %}{% endfor %}{% endif %}
 </p>
 {% if erreur %}<div role="alert" class="message message-erreur mb-4" id="erreur-zone">{{ erreur }}</div>{% endif %}
@@ -38,7 +38,8 @@
 
 <div class="zone-trace" id="zone-trace"
      {% if zone %}data-zone='{{ zone | tojson }}'{% endif %}>
-  {{ visionneuse_osd(fichier, item.cote, fonds.cote, annotations_lecture_seule=est_lecture_seule(), zone_emplacement=True) }}
+  {{ visionneuse_osd(fichier, item.cote, fonds.cote, annotations_lecture_seule=est_lecture_seule(), zone_emplacement=True,
+                   page_pdf=emplacement.page if fichier.extension == 'pdf' else None) }}
 </div>
 
 {% if not est_lecture_seule() %}

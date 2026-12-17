@@ -86,6 +86,9 @@ class FormulaireAnnotation(BaseModel):
     corps: list[dict[str, Any]] = Field(default_factory=list)
     motivation: str = Field(default="tagging")
     version: int | None = None
+    #: Page visée (TRA-1, lot 3 bis) : 1 pour une image, la page d'un PDF.
+    #: Fixée à la création.
+    page: int = Field(default=1, ge=1)
 
     @field_validator("selecteur_type")
     @classmethod
@@ -145,6 +148,18 @@ def selecteur_w3c(annotation: AnnotationRegion) -> dict[str, Any]:
     }
 
 
+def source_w3c(annotation: AnnotationRegion, *, base_url: str = "") -> str:
+    """La ressource visée : le fichier, avec `#page=n` pour une page de PDF
+    (TRA-1, lot 3 bis), le fragment des médias paginés."""
+    source = f"{base_url}/api/fichiers/{annotation.fichier_id}"
+    page = annotation.page or 1
+    pdf = (
+        annotation.fichier is not None
+        and annotation.fichier.nom_fichier.lower().endswith(".pdf")
+    )
+    return f"{source}#page={page}" if pdf or page > 1 else source
+
+
 def serialiser_w3c(
     annotation: AnnotationRegion, *, base_url: str = ""
 ) -> dict[str, Any]:
@@ -174,7 +189,7 @@ def serialiser_w3c(
         "type": "Annotation",
         "motivation": motivation,
         "target": {
-            "source": f"{base_url}/api/fichiers/{annotation.fichier_id}",
+            "source": source_w3c(annotation, base_url=base_url),
             "selector": selecteur_w3c(annotation),
         },
         "body": list(annotation.corps) + calcules,
@@ -222,20 +237,19 @@ def lire_annotation(db: Session, annotation_id: int) -> AnnotationRegion:
 
 
 def lister_annotations_fichier(
-    db: Session, fichier_id: int
+    db: Session, fichier_id: int, page: int | None = None
 ) -> tuple[AnnotationRegion, ...]:
     """Liste les annotations d'un fichier, ordonnées par création.
 
     Pas de pagination — on attend qq dizaines d'annotations par fichier
     typiquement (une page de revue avec 5-20 dessins). Si volume
     pathologique (manuscrit annoté ligne par ligne), pagination
-    pourra être ajoutée.
+    pourra être ajoutée. `page` : celles d'une page seulement (TRA-1).
     """
-    rows = db.scalars(
-        select(AnnotationRegion)
-        .where(AnnotationRegion.fichier_id == fichier_id)
-        .order_by(AnnotationRegion.cree_le)
-    ).all()
+    requete = select(AnnotationRegion).where(AnnotationRegion.fichier_id == fichier_id)
+    if page is not None:
+        requete = requete.where(AnnotationRegion.page == page)
+    rows = db.scalars(requete.order_by(AnnotationRegion.cree_le)).all()
     return tuple(rows)
 
 
@@ -258,9 +272,12 @@ def creer_annotation(
     fichier = db.get(Fichier, fichier_id)
     if fichier is None:
         raise AnnotationIntrouvable(f"fichier id={fichier_id}")
+    if formulaire.page != 1 and not fichier.nom_fichier.lower().endswith(".pdf"):
+        raise AnnotationInvalide({"page": "Une image n'a qu'une page."})
 
     annotation = AnnotationRegion(
         fichier_id=fichier_id,
+        page=formulaire.page,
         selecteur=formulaire.selecteur.strip(),
         selecteur_type=formulaire.selecteur_type,
         corps=list(formulaire.corps),

@@ -85,8 +85,12 @@
        visionneuse_osd qui ne savait pas rendre les PDFs visuellement
        (tentait IIIF + open-failed). Maintenant le PDF s'affiche
        vraiment via PDF.js sur cette page aussi. #}
-    {{ visionneuse_consultation(f_courant, item.cote, fonds_cote) }}
+    {{ visionneuse_consultation(f_courant, item.cote, fonds_cote,
+                                page_courante=detail.page_courante, nav_pdf=nav_pdf) }}
     {% set _EXTENSIONS_IMAGE = ['jpg', 'jpeg', 'png', 'tif', 'tiff', 'gif', 'webp', 'bmp', 'jp2', 'svg'] %}
+    {#- Viewer OpenSeadragon : une image, ou une page de PDF rendue (lot 3 bis). #}
+    {% set _osd = f_courant and (f_courant.extension in _EXTENSIONS_IMAGE
+                                 or (f_courant.pages_rendues and nav_pdf and not nav_pdf.document_entier)) %}
     {# TRA-1 — Texte de la page courante (`page_fichier`), surface de SAISIE
        (catalogage) ; la liseuse l'affiche en lecture seule. Couche ColleC :
        saisissable aussi sur un item en lecture seule sur Nakala. La
@@ -150,7 +154,7 @@
        coin haut-DROITE car OSD met ses contrôles natifs (zoom, home,
        full page, rotation) en haut-gauche. Masqué en lecture seule.
        (`_EXTENSIONS_IMAGE` est défini plus haut, près du panneau S7.) #}
-    {% if f_courant and f_courant.extension in _EXTENSIONS_IMAGE %}
+    {% if _osd %}
     {# Bouton Annoter en haut-droite, sous les contrôles OSD natifs
        (qui sont en haut-gauche). Masqué en lecture seule mais on
        laisse le panneau d'annotations visible (consultation). #}

@@ -52,7 +52,7 @@ from archives_tool.models import (
 )
 
 #: Extensions qu'affiche la visionneuse d'images (OpenSeadragon). Une page de
-#: PDF sans image attend le lot 3 bis.
+#: PDF s'y affiche aussi, rendue en image (lot 3 bis).
 EXTENSIONS_IMAGE: frozenset[str] = frozenset(
     {"jpg", "jpeg", "png", "tif", "tiff", "gif", "webp", "bmp", "jp2"}
 )
@@ -116,9 +116,13 @@ def normaliser_selecteur(selecteur: str, selecteur_type: str) -> str:
     raise ZoneInvalide("Forme de zone inconnue (rectangle ou polygone).")
 
 
-def est_image(emplacement: Emplacement) -> bool:
-    nom = emplacement.fichier.nom_fichier
-    return nom.rsplit(".", 1)[-1].lower() in EXTENSIONS_IMAGE and emplacement.page == 1
+def est_zonable(emplacement: Emplacement) -> bool:
+    """Une zone peut s'y tracer : une image (page 1), ou une page de PDF,
+    que la visionneuse montre rendue en image (TRA-1, lot 3 bis)."""
+    extension = emplacement.fichier.nom_fichier.rsplit(".", 1)[-1].lower()
+    if extension == "pdf":
+        return emplacement.page >= 1
+    return extension in EXTENSIONS_IMAGE and emplacement.page == 1
 
 
 # ---------------------------------------------------------------------------
@@ -145,16 +149,16 @@ def tracer_zone(
     *,
     utilisateur: str | None = None,
 ) -> AnnotationRegion:
-    """Trace (ou retrace) la zone d'un emplacement sur son image."""
-    if not est_image(emplacement):
-        raise ZoneInvalide(
-            "Une zone se trace sur une image (les pages de PDF : plus tard)."
-        )
+    """Trace (ou retrace) la zone d'un emplacement sur son image ou sa page
+    de PDF."""
+    if not est_zonable(emplacement):
+        raise ZoneInvalide("Une zone se trace sur une image ou une page de PDF.")
     valeur = normaliser_selecteur(selecteur, selecteur_type)
     zone = emplacement.annotation
     if zone is None:
         zone = AnnotationRegion(
             fichier_id=emplacement.fichier_id,
+            page=emplacement.page,
             selecteur=valeur,
             selecteur_type=selecteur_type,
             corps=[],
@@ -187,7 +191,11 @@ def retirer_zone(db: Session, emplacement: Emplacement) -> None:
 
 def lier_zone(db: Session, zone: AnnotationRegion, emplacement: Emplacement) -> None:
     """La zone revient à cet emplacement (et à lui seul)."""
-    if emplacement.fichier_id != zone.fichier_id or not est_image(emplacement):
+    if (
+        emplacement.fichier_id != zone.fichier_id
+        or emplacement.page != (zone.page or 1)
+        or not est_zonable(emplacement)
+    ):
         raise ZoneInvalide("Cette pièce n'est pas sur cette image.")
     for autre in db.scalars(
         select(Emplacement).where(
@@ -359,12 +367,15 @@ def appliquer_corps(
 # ---------------------------------------------------------------------------
 
 
-def emplacements_du_fichier(db: Session, fichier_id: int) -> list[dict[str, Any]]:
-    """Les emplacements de l'index sur cette image, pour rattacher une zone."""
+def emplacements_du_fichier(
+    db: Session, fichier_id: int, page: int = 1
+) -> list[dict[str, Any]]:
+    """Les emplacements de l'index sur cette image (ou cette page de PDF),
+    pour rattacher une zone."""
     types = libelles(db, VOCAB_TYPES)
     emplacements = db.scalars(
         select(Emplacement)
-        .where(Emplacement.fichier_id == fichier_id, Emplacement.page == 1)
+        .where(Emplacement.fichier_id == fichier_id, Emplacement.page == page)
         .options(
             selectinload(Emplacement.piece)
             .selectinload(Piece.participations)
@@ -389,10 +400,10 @@ def emplacements_du_fichier(db: Session, fichier_id: int) -> list[dict[str, Any]
 
 
 def _cible(zone: AnnotationRegion, base_url: str) -> dict[str, Any]:
-    from archives_tool.api.services.annotations import selecteur_w3c
+    from archives_tool.api.services.annotations import selecteur_w3c, source_w3c
 
     return {
-        "source": f"{base_url}/api/fichiers/{zone.fichier_id}",
+        "source": source_w3c(zone, base_url=base_url),
         "selector": selecteur_w3c(zone),
     }
 

@@ -30,16 +30,28 @@
 
 {%- set _EXTENSIONS_OSD = ['jpg', 'jpeg', 'png', 'tif', 'tiff', 'gif', 'webp', 'bmp', 'jp2', 'svg'] -%}
 
-{% macro visionneuse_consultation(fichier, cote, fonds_cote, annotations_lecture_seule=False, transcription_lecture=False, textes=(), page_courante=1) -%}
+{#- nav_pdf (TRA-1, lot 3 bis) : `{action, params, document_entier}` de la page
+    appelante. Un PDF que la liseuse montre comme suite de pages
+    (`fichier.pages_rendues`) s'affiche alors page par page, rendu en image
+    dans OpenSeadragon ; `document_entier` (`vue=pdf`) revient à PDF.js. #}
+{% macro visionneuse_consultation(fichier, cote, fonds_cote, annotations_lecture_seule=False, transcription_lecture=False, textes=(), page_courante=1, nav_pdf=None) -%}
+{%- set _en_pages = fichier and fichier.extension == 'pdf' and fichier.pages_rendues and nav_pdf %}
 {%- if not fichier %}
   <div class="visionneuse-vide">
     <p class="visionneuse-message">Aucun fichier rattaché à cet item.</p>
   </div>
+{%- elif _en_pages and not nav_pdf.document_entier %}
+  {{ visionneuse_osd(fichier, cote, fonds_cote,
+                     annotations_lecture_seule=annotations_lecture_seule,
+                     page_pdf=page_courante, nav_pdf=nav_pdf) }}
 {%- elif fichier.extension == 'pdf' %}
   {# URL : Nakala data si externe, sinon route locale. Le PDF.js minimal
      a besoin d'une URL atteignable avec CORS (Nakala expose CORS). #}
   {%- set pdf_url = fichier.url_telechargement_externe or
        ('/item/' ~ cote ~ '/fichiers/' ~ fichier.id ~ '?fonds=' ~ fonds_cote) %}
+  {%- if _en_pages %}
+  <p class="lien-page-par-page"><a href="{{ nav_pdf.action }}?{{ nav_pdf.params | urlencode }}&amp;page={{ page_courante }}" data-page-par-page>← Page par page</a></p>
+  {%- endif %}
   {{ visionneuse_pdf(pdf_url, fichier.nom_fichier, fichier.id, page_initiale=page_courante) }}
 {%- elif fichier.extension in _EXTENSIONS_OSD %}
   {{ visionneuse_osd(fichier, cote, fonds_cote,
@@ -74,7 +86,7 @@
 {%- set _avec_texte = textes | selectattr('texte') | list %}
 {%- if transcription_lecture and fichier and _avec_texte %}
 <details data-texte-pages="{{ fichier.id }}"
-         {% if fichier.extension in _EXTENSIONS_OSD %}open{% endif %}
+         {% if fichier.extension in _EXTENSIONS_OSD or (_en_pages and not nav_pdf.document_entier) %}open{% endif %}
          class="transcription-flottante">
   <summary>
     Texte de la page

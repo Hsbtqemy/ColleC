@@ -34,3 +34,6 @@ node_modules/
 
 # MkDocs build output
 site/
+
+# Cache de l'instance (TRA-1, lot 3 bis) : PDF de Nakala, pages rendues
+data/*.cache/

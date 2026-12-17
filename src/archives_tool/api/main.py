@@ -72,6 +72,7 @@ from archives_tool.api.routes import (
     items,
     journal_web,
     nakala_web,
+    pages_pdf,
     preferences,
     sharedocs_web,
     texte,
@@ -151,6 +152,7 @@ app.include_router(fonds.router)
 app.include_router(collections.router)
 app.include_router(items.router)
 app.include_router(texte.router)
+app.include_router(pages_pdf.router)
 app.include_router(index_personnes.router)
 app.include_router(index_texte.router)
 app.include_router(champs.router)

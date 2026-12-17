@@ -143,6 +143,7 @@ def page_item_visionneuse(
     fichier_courant: int = Query(1, ge=1),
     page: int = Query(1, ge=1, description="Page d'un PDF (texte à saisir)"),
     q: str = Query(""),
+    vue: str = Query("", description="`pdf` : le PDF entier (PDF.js)"),
     db: Session = Depends(get_db),
     nom_base: str = Depends(get_nom_base),
     utilisateur: str = Depends(get_utilisateur_courant),
@@ -171,8 +172,26 @@ def page_item_visionneuse(
             consultation_url=f"/lire/{fonds_obj.cote}/{cote}",
             fiche_url=f"/item/{cote}?fonds={fonds_obj.cote}",
             q_surligne=q,
+            nav_pdf=_nav_pdf(
+                f"/item/{detail.item.cote}/visionneuse",
+                {"fonds": fonds_obj.cote, "fichier_courant": detail.position_courante},
+                vue,
+            ),
         ),
     )
+
+
+def _nav_pdf(
+    action: str, params: dict[str, object], vue: str = ""
+) -> dict[str, object]:
+    """Navigation entre les pages d'un PDF rendu en image (TRA-1, lot 3
+    bis) : la page appelante, ses paramètres hors `page`, et le choix du
+    document entier (`vue=pdf`, PDF.js)."""
+    return {
+        "action": action,
+        "params": {k: v for k, v in params.items() if v not in (None, "")},
+        "document_entier": vue == "pdf",
+    }
 
 
 @router.get("/lire/{fonds_cote}/{cote}", response_class=HTMLResponse)
@@ -190,6 +209,7 @@ def page_lire_item(
     ),
     role: str | None = Query(None),
     type: str | None = Query(None),
+    vue: str = Query("", description="`pdf` : le PDF entier (PDF.js)"),
     db: Session = Depends(get_db),
     nom_base: str = Depends(get_nom_base),
     utilisateur: str = Depends(get_utilisateur_courant),
@@ -254,6 +274,17 @@ def page_lire_item(
             mode_consultation_actif=True,
             index_image=index_de_image(db, detail.item, courant, detail.page_courante),
             nav_personne=nav,
+            nav_pdf=_nav_pdf(
+                f"/lire/{fonds_obj.cote}/{detail.item.cote}",
+                {
+                    "fichier": pos or None,
+                    "autre": courant if pos == 0 else None,
+                    "personne": personne,
+                    "role": role,
+                    "type": type,
+                },
+                vue,
+            ),
         ),
     )
 
@@ -328,6 +359,13 @@ def page_lire_item_visionneuse_partial(
             fichier_precedent_id=fichier_precedent_id,
             fichier_suivant_id=fichier_suivant_id,
             index_image=index_de_image(db, item, fichier_id),
+            nav_pdf=_nav_pdf(
+                f"/lire/{fonds_obj.cote}/{item.cote}",
+                {
+                    "fichier": position or None,
+                    "autre": fichier_id if position == 0 else None,
+                },
+            ),
         ),
     )
 

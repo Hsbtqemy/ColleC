@@ -17,9 +17,10 @@ sortie GET est toujours en JSON-LD W3C complet (réversibilité).
 
 from __future__ import annotations
 
+import re
 from typing import Any
 
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.responses import JSONResponse
 from sqlalchemy.orm import Session
 
@@ -69,6 +70,7 @@ def _formulaire_depuis_payload(payload: dict[str, Any]) -> FormulaireAnnotation:
             corps=list(payload.get("body") or []),
             motivation=payload.get("motivation", "tagging"),
             version=payload.get("version"),
+            page=payload.get("page") or _page_de_source(target.get("source")),
         )
     # Forme simple.
     return FormulaireAnnotation(
@@ -77,7 +79,19 @@ def _formulaire_depuis_payload(payload: dict[str, Any]) -> FormulaireAnnotation:
         corps=list(payload.get("corps") or []),
         motivation=payload.get("motivation", "tagging"),
         version=payload.get("version"),
+        page=payload.get("page") or 1,
     )
+
+
+_RE_PAGE_SOURCE = re.compile(r"#page=(\d+)$")
+
+
+def _page_de_source(source: Any) -> int:
+    """`…/api/fichiers/12#page=3` → 3 ; 1 sans fragment de page."""
+    if isinstance(source, dict):
+        source = source.get("id")
+    m = _RE_PAGE_SOURCE.search(source) if isinstance(source, str) else None
+    return int(m.group(1)) if m else 1
 
 
 def _erreurs_response(erreurs: dict[str, str], status: int = 400) -> JSONResponse:
@@ -96,15 +110,17 @@ def _erreurs_response(erreurs: dict[str, str], status: int = 400) -> JSONRespons
 def get_annotations_fichier(
     fichier_id: int,
     request: Request,
+    page: int = Query(1, ge=1, description="Page d'un PDF (TRA-1)"),
     db: Session = Depends(get_db),
 ) -> JSONResponse:
-    """Liste les annotations W3C d'un fichier (AnnotationPage)."""
+    """Liste les annotations W3C d'une page d'un fichier (AnnotationPage) ;
+    une image n'a que la page 1."""
     fichier = db.get(Fichier, fichier_id)
     if fichier is None:
         raise HTTPException(
             status_code=404, detail=f"Fichier {fichier_id} introuvable."
         )
-    annotations = lister_annotations_fichier(db, fichier_id)
+    annotations = lister_annotations_fichier(db, fichier_id, page)
     # base_url : URL du serveur pour URIs absolues. None ou vide
     # = URIs relatives (acceptables côté Annotorious local).
     base_url = str(request.base_url).rstrip("/")
@@ -123,6 +139,7 @@ def get_annotations_fichier(
 async def post_annotation_fichier(
     fichier_id: int,
     request: Request,
+    page: int | None = Query(None, ge=1, description="Page d'un PDF (TRA-1)"),
     db: Session = Depends(get_db),
     utilisateur: str = Depends(get_utilisateur_courant),
 ) -> JSONResponse:
@@ -137,6 +154,8 @@ async def post_annotation_fichier(
 
     try:
         formulaire = _formulaire_depuis_payload(payload)
+        if page is not None:
+            formulaire.page = page
     except Exception as e:
         return _erreurs_response({"payload": str(e)}, status=400)
 
@@ -247,6 +266,7 @@ def get_annotation(
 @router.get("/fichiers/{fichier_id}/emplacements")
 def get_emplacements_fichier(
     fichier_id: int,
+    page: int = Query(1, ge=1, description="Page d'un PDF (TRA-1)"),
     db: Session = Depends(get_db),
 ) -> JSONResponse:
     """Les emplacements de l'index sur cette image : le widget « Pièce de
@@ -257,7 +277,7 @@ def get_emplacements_fichier(
         raise HTTPException(
             status_code=404, detail=f"Fichier {fichier_id} introuvable."
         )
-    return JSONResponse({"emplacements": emplacements_du_fichier(db, fichier_id)})
+    return JSONResponse({"emplacements": emplacements_du_fichier(db, fichier_id, page)})
 
 
 # ---------------------------------------------------------------------------

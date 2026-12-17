@@ -140,7 +140,11 @@ def cmd_index_importer(
             if sans:
                 typer.echo(f"{len(sans)} item(s) sans annexe pour ce profil.")
         plan = planifier(
-            session, profil, sources, acces_binaires(config), images_du_perimetre=images
+            session,
+            profil,
+            sources,
+            acces_binaires(config, db_path),
+            images_du_perimetre=images,
         )
         _afficher_plan(plan, dry_run)
         if dry_run:

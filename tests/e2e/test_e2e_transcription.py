@@ -23,6 +23,7 @@ from sqlalchemy import select
 
 from _helpers import make_item
 from _pdf_factice import ecrire_pdf
+from archives_tool.api.services import moteur_ocr
 from archives_tool.api.services.fonds import FormulaireFonds, creer_fonds
 from archives_tool.api.services.transcription import (
     Cadre,
@@ -224,3 +225,42 @@ def test_un_conflit_ouvre_le_bandeau(
     expect(champ).to_have_value("écrit ailleurs")
     # Seule erreur de la page : le 409 de l'enregistrement refusé.
     assert all("409" in e for e in erreurs_js[avant:])
+
+
+@pytest.mark.skipif(
+    not moteur_ocr.moteur_disponible(), reason="extra `ocr` non installé"
+)
+def test_reconnaitre_les_zones_vides_puis_une_zone(
+    page: Page, serveur: str, base_e2e: Path, erreurs_js: list[str]
+) -> None:
+    """Lot 5 bis, avec le vrai moteur : « Reconnaître les zones vides » lit
+    les deux lignes de la page du PDF ; une zone retouchée n'est pas relue."""
+    engine = creer_engine(base_e2e)
+    with creer_session_factory(engine)() as s:
+        pdf = s.scalar(select(Fichier).where(Fichier.nom_fichier == "PF-1.pdf"))
+        # Sans accès aux binaires : pas de pré-remplissage, deux zones vides.
+        creer_zone(s, pdf, 1, Cadre(250, 240, 2000, 70))
+        creer_zone(s, pdf, 1, Cadre(250, 318, 2000, 55))
+        fid = pdf.id
+    engine.dispose()
+    page.goto(f"{serveur}/item/PF-1/transcription?fonds=PF&fichier={fid}&page=1")
+    champ = page.locator("[data-texte-zone]")
+    expect(champ).to_be_enabled()
+    expect(champ).to_have_value("")
+
+    page.locator("[data-reconnaitre-page]").click()
+    etat = page.locator("[data-reconnaissance]")
+    expect(etat).to_have_text("2 zones lues", timeout=60_000)
+    expect(champ).to_have_value("LAS COMISIONES OBRERAS")
+    expect(page.locator(".transcription-origine")).to_have_text(["reconnu", "reconnu"])
+    expect(page.locator(".transcription-zone-lien").nth(1)).to_have_text(
+        "Cuando el señor De la Mata"
+    )
+
+    # Retouchée, la zone n'est plus relue : refus sans requête.
+    champ.fill("Las Comisiones Obreras")
+    expect(page.locator("[data-enregistrement]")).to_have_text("Enregistré")
+    page.locator("[data-reconnaitre]").click()
+    expect(page.locator("[data-erreur]")).to_contain_text("retouchée à la main")
+    expect(champ).to_have_value("Las Comisiones Obreras")
+    assert erreurs_js == []

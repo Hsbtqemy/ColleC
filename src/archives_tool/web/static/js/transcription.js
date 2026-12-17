@@ -16,6 +16,10 @@
 //   l'enregistrement jusqu'au choix : prendre la version enregistrée, ou
 //   garder la sienne.
 //
+// - Lot 5 bis : « Reconnaître » lit la zone en cours avec le moteur de
+//   reconnaissance, « Reconnaître les zones vides » toute la page ; la saisie
+//   reste en lecture seule le temps de la lecture (quelques secondes).
+//
 // Chaque écriture renvoie l'état de la page (zones, texte recomposé) : on
 // l'applique tel quel.
 
@@ -48,6 +52,7 @@
     loupePrete: false,
     f: 1,
     reference: null,
+    lecture: null,
   };
 
   // -------------------------------------------------------------------------
@@ -117,11 +122,12 @@
       bouton.textContent = debut ? (debut.length > 70 ? debut.slice(0, 70) + "…" : debut) : "(vide)";
       bouton.addEventListener("click", function () { aller(i); });
       li.appendChild(bouton);
-      if (z.generateur === "pdf") {
+      const origine = origineDe(z.generateur);
+      if (origine) {
         const marque = document.createElement("span");
         marque.className = "transcription-origine";
-        marque.textContent = "couche PDF";
-        marque.title = "Texte tiré de la couche texte du PDF, pas encore retouché";
+        marque.textContent = origine.libelle;
+        marque.title = origine.titre;
         li.appendChild(marque);
       }
       liste.appendChild(li);
@@ -130,6 +136,20 @@
     $("[data-progression]").textContent = n
       ? "Zone " + (etat.courant + 1) + " / " + n
       : "Aucune zone";
+  }
+
+  /** Libellé de l'origine machine d'un texte (`generator`), s'il y en a une. */
+  function origineDe(generateur) {
+    if (generateur === "pdf") {
+      return { libelle: "couche PDF", titre: "Texte tiré de la couche texte du PDF, pas encore retouché" };
+    }
+    if (generateur && generateur.indexOf("ocr:") === 0) {
+      return {
+        libelle: "reconnu",
+        titre: "Texte lu par le moteur de reconnaissance (" + generateur.slice(4) + "), pas encore retouché",
+      };
+    }
+    return null;
   }
 
   function afficherTextePage() {
@@ -152,17 +172,22 @@
     champ.value = z ? z.texte || "" : "";
     champ.scrollTop = 0;
     champ.disabled = !z || LECTURE;
+    champ.readOnly = enLecture(z);
     ["[data-retracer]", "[data-monter]", "[data-descendre]", "[data-supprimer]", "[data-precedente]", "[data-suivante]"]
       .forEach(function (s) {
         const b = $(s);
         if (b) b.disabled = !z;
       });
+    etatBoutonsLecture();
     marquer("");
     afficherListe();
     cadrerLoupe();
     if (z && !LECTURE) {
-      champ.focus();
+      // Curseur au début AVANT le focus : sinon le navigateur fait défiler
+      // jusqu'au curseur, en fin de texte, et un texte long s'ouvre par sa fin.
       champ.setSelectionRange(0, 0);
+      champ.focus({ preventScroll: true });
+      champ.scrollTop = 0;
     }
   }
 
@@ -468,6 +493,111 @@
   }
 
   // -------------------------------------------------------------------------
+  // Reconnaissance (lot 5 bis)
+  // -------------------------------------------------------------------------
+
+  const MESSAGE_RETOUCHEE =
+    "Cette zone a été retouchée à la main : la reconnaissance ne remplace " +
+    "pas un texte saisi. Videz-la pour la relancer.";
+
+  /** La zone `z` est-elle en train d'être lue ? (La page entière : toutes.) */
+  function enLecture(z) {
+    const l = etat.lecture;
+    return !!(l && z && (l.page || l.zone === z.id));
+  }
+
+  /** Boutons de lecture : inactifs pendant une lecture, sans zone, ou sur
+   *  une page verrouillée (aucune passe ne l'écrit ; dit à côté). */
+  function etatBoutonsLecture() {
+    const zone = $("[data-reconnaitre]");
+    const page = $("[data-reconnaitre-page]");
+    const verrou = !!(etat.page && etat.page.verrouillee);
+    if (zone) zone.disabled = !!etat.lecture || verrou || !zoneCourante();
+    if (page) page.disabled = !!etat.lecture || verrou || !etat.zones.length;
+    const el = $("[data-reconnaissance]");
+    if (el && verrou && !etat.lecture) el.textContent = "Page verrouillée : pas de reconnaissance";
+  }
+
+  function commencerLecture(lecture, message) {
+    etat.lecture = lecture;
+    champ.readOnly = enLecture(zoneCourante());
+    ecran.classList.add("transcription-lecture");
+    $("[data-reconnaissance]").textContent = message;
+    etatBoutonsLecture();
+  }
+
+  function finirLecture(message) {
+    etat.lecture = null;
+    champ.readOnly = false;
+    ecran.classList.remove("transcription-lecture");
+    $("[data-reconnaissance]").textContent = message || "";
+    etatBoutonsLecture();
+  }
+
+  function corpsReference(corps) {
+    if (etat.reference) {
+      corps.largeur = etat.reference.largeur;
+      corps.hauteur = etat.reference.hauteur;
+    }
+    return corps;
+  }
+
+  /** Après une lecture : l'état du serveur, la zone en cours inchangée ; sa
+   *  saisie se rafraîchit si son texte a changé. */
+  function appliquerLecture(donnees) {
+    const ici = zoneCourante();
+    const avant = ici ? ici.texte || "" : null;
+    appliquer(donnees, ici ? ici.id : null);
+    const apres = zoneCourante();
+    if (apres && ici && apres.id === ici.id && (apres.texte || "") !== avant) afficherZone();
+  }
+
+  async function reconnaitreZone() {
+    if (etat.lecture || etat.conflit || !zoneCourante()) return;
+    await vider();
+    const z = zoneCourante();
+    if (etat.conflit || !z) return;
+    // Une zone retouchée n'est pas relue (le serveur la refuse aussi, 409).
+    if (z.texte && !z.generateur) {
+      erreur(MESSAGE_RETOUCHEE);
+      return;
+    }
+    commencerLecture({ zone: z.id }, "Lecture de la zone…");
+    const r = await appeler("POST", urlZone(z.id) + "/reconnaitre", corpsReference({ version: z.version }));
+    if (!r.ok) {
+      finirLecture("");
+      erreur(r.donnees.detail || "La zone n'a pu être lue.");
+      if (r.donnees.etat) appliquerLecture(r.donnees.etat);
+      return;
+    }
+    erreur("");
+    appliquerLecture(r.donnees);
+    const lue = r.donnees.zones.find(function (x) { return x.id === z.id; });
+    finirLecture(lue && lue.texte ? "Zone lue" : "Aucun texte reconnu dans cette zone");
+  }
+
+  async function reconnaitrePage() {
+    if (etat.lecture || etat.conflit || !etat.zones.length) return;
+    await vider();
+    if (etat.conflit) return;
+    commencerLecture({ page: true }, "Lecture des zones vides…");
+    const r = await appeler("POST", API + "/reconnaitre", corpsReference({}));
+    if (!r.ok) {
+      finirLecture("");
+      erreur(r.donnees.detail || "Les zones n'ont pu être lues.");
+      return;
+    }
+    erreur("");
+    appliquerLecture(r.donnees);
+    const d = r.donnees;
+    finirLecture(
+      !d.vides ? "Aucune zone vide sur cette page"
+        : d.lues === d.vides ? (d.lues > 1 ? d.lues + " zones lues" : "Zone lue")
+          : d.lues + " sur " + d.vides + " zones vides lues"
+    );
+  }
+
+  // -------------------------------------------------------------------------
   // Conflit
   // -------------------------------------------------------------------------
 
@@ -593,6 +723,8 @@
   });
   brancher("[data-monter]", function () { deplacer(-1); });
   brancher("[data-descendre]", function () { deplacer(1); });
+  brancher("[data-reconnaitre]", reconnaitreZone);
+  brancher("[data-reconnaitre-page]", reconnaitrePage);
   brancher("[data-supprimer]", function () {
     const z = zoneCourante();
     if (z) supprimerZone(z.id, true);

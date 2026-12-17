@@ -13,7 +13,15 @@ API JSON (un îlot JavaScript, `transcription.js`, pas des fragments HTMX) :
 - `PUT    /api/transcription/zones/{id}` : son texte (`{texte, version}`) ou
   son cadre (`{x, y, w, h, version}`) ; 409 si elle a changé ailleurs ;
 - `POST   /api/transcription/zones/{id}/deplacer` : `{sens: -1 | 1}` ;
-- `DELETE /api/transcription/zones/{id}?version=` .
+- `DELETE /api/transcription/zones/{id}?version=` ;
+- `POST   /api/transcription/zones/{id}/reconnaitre` : lire la zone avec le
+  moteur de reconnaissance (`{version, largeur?, hauteur?}`, lot 5 bis) ; 409
+  `retouchee` pour une zone retouchée à la main, `verrouillee` pour une page
+  verrouillée ;
+- `POST   /api/fichiers/{id}/pages/{n}/transcription/reconnaitre` : lire les
+  zones vides de la page (`{largeur?, hauteur?}`) ; renvoie `vides`, `lues`.
+
+Sans le moteur (extra `ocr`), les deux dernières répondent 503.
 
 Chaque écriture renvoie l'état de la page (texte recomposé, zones). Les
 coordonnées sont en pixels de référence de la page (cadrage § 3) ;
@@ -27,6 +35,7 @@ from typing import Any
 from urllib.parse import urlencode
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
+from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import HTMLResponse, JSONResponse
 from sqlalchemy.orm import Session
 
@@ -38,9 +47,17 @@ from archives_tool.api.deps import (
 )
 from archives_tool.api.routes._helpers import contexte_base, resoudre_item_ou_404
 from archives_tool.api.routes.pages_pdf import acces_pages
+from archives_tool.api.services import moteur_ocr
 from archives_tool.api.services.conflits import ConflitVersion
 from archives_tool.api.services.pages.item import _resume_fichier, pdf_en_pages
 from archives_tool.api.services.pages_pdf import est_pdf
+from archives_tool.api.services.reconnaissance import (
+    ImageIndisponible,
+    PageVerrouillee,
+    ZoneRetouchee,
+    reconnaitre_zone,
+    reconnaitre_zones_vides,
+)
 from archives_tool.api.services.transcription import (
     MESSAGE_ZONE_CHANGEE,
     Cadre,
@@ -139,6 +156,7 @@ def page_transcription(
             numero=page,
             est_pdf=est_pdf(f.nom_fichier),
             api=_API_PAGE.format(fichier_id=f.id, numero=page),
+            ocr=moteur_ocr.moteur_disponible(),
             retour=retour,
             precedente=lien(avant),
             suivante=lien(apres),
@@ -350,3 +368,88 @@ def supprimer(
     except ConflitVersion as e:
         return _conflit(db, zone_id, e)
     return _etat(db, fichier_id, numero)
+
+
+# ---------------------------------------------------------------------------
+# Reconnaissance (lot 5 bis)
+# ---------------------------------------------------------------------------
+
+
+def _indisponible(detail: str) -> JSONResponse:
+    return JSONResponse({"detail": detail}, status_code=503)
+
+
+@router.post(_API_ZONE + "/reconnaitre")
+async def reconnaitre(
+    zone_id: int,
+    request: Request,
+    db: Session = Depends(get_db),
+    config: ConfigLocale = Depends(get_config),
+    utilisateur: str = Depends(get_utilisateur_courant),
+) -> JSONResponse:
+    donnees = await _payload(request)
+    if not moteur_ocr.moteur_disponible():
+        return _indisponible(moteur_ocr.MESSAGE_INDISPONIBLE)
+    try:
+        # Plusieurs secondes de calcul : hors de la boucle d'événements.
+        zone = await run_in_threadpool(
+            reconnaitre_zone,
+            db,
+            zone_id,
+            version=_version(donnees),
+            reference=_reference(donnees),
+            acces=acces_pages(config),
+            utilisateur=utilisateur,
+        )
+    except ZoneIntrouvable as e:
+        raise HTTPException(404, detail=str(e)) from e
+    except ZoneRetouchee as e:
+        db.rollback()
+        return JSONResponse({"detail": str(e), "retouchee": True}, status_code=409)
+    except PageVerrouillee as e:
+        db.rollback()
+        return JSONResponse({"detail": str(e), "verrouillee": True}, status_code=409)
+    except ConflitVersion as e:
+        return _conflit(db, zone_id, e)
+    except ImageIndisponible as e:
+        db.rollback()
+        return JSONResponse({"detail": str(e)}, status_code=422)
+    except moteur_ocr.MoteurIndisponible as e:
+        db.rollback()
+        return _indisponible(str(e))
+    return _etat(db, zone.fichier_id, zone.page, zone_id=zone.id)
+
+
+@router.post(_API_PAGE + "/reconnaitre")
+async def reconnaitre_page(
+    fichier_id: int,
+    numero: int,
+    request: Request,
+    db: Session = Depends(get_db),
+    config: ConfigLocale = Depends(get_config),
+    utilisateur: str = Depends(get_utilisateur_courant),
+) -> JSONResponse:
+    donnees = await _payload(request)
+    fichier = _fichier_ou_404(db, fichier_id)
+    if not moteur_ocr.moteur_disponible():
+        return _indisponible(moteur_ocr.MESSAGE_INDISPONIBLE)
+    try:
+        bilan = await run_in_threadpool(
+            reconnaitre_zones_vides,
+            db,
+            fichier,
+            numero,
+            reference=_reference(donnees),
+            acces=acces_pages(config),
+            utilisateur=utilisateur,
+        )
+    except PageVerrouillee as e:
+        db.rollback()
+        return JSONResponse({"detail": str(e), "verrouillee": True}, status_code=409)
+    except ImageIndisponible as e:
+        db.rollback()
+        return JSONResponse({"detail": str(e)}, status_code=422)
+    except moteur_ocr.MoteurIndisponible as e:
+        db.rollback()
+        return _indisponible(str(e))
+    return _etat(db, fichier_id, numero, vides=bilan.vides, lues=bilan.lues)

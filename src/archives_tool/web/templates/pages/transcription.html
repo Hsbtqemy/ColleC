@@ -5,8 +5,11 @@
    automatique, `Tab` / `Maj+Tab` d'une zone à l'autre, `Échap` pour revenir à
    la visionneuse, bandeau de conflit.
 
+   Lot 5 bis : « Reconnaître » (la zone en cours) et « Reconnaître les zones
+   vides » (la page), si le moteur de reconnaissance est installé (`ocr`).
+
    Variables : item, fonds, fichier (FichierResume), numero, est_pdf, api,
-   retour, precedente, suivante, nav_pdf. #}
+   ocr, retour, precedente, suivante, nav_pdf. #}
 {% extends "base.html" %}
 {% from 'components/visionneuse_osd.html' import visionneuse_osd %}
 {% block title %}Transcription — {{ item.cote }} · ColleC{% endblock %}
@@ -67,6 +70,15 @@
         <button type="button" class="bouton bouton-compact bouton-danger" data-supprimer>Supprimer la zone</button>
         {% endif %}
       </div>
+      {% if ocr and not est_lecture_seule() %}
+      <div class="transcription-reconnaissance">
+        <button type="button" class="bouton bouton-compact" data-reconnaitre
+                title="Lire le texte de cette zone avec le moteur de reconnaissance (pas une zone retouchée à la main)">Reconnaître</button>
+        <button type="button" class="bouton bouton-compact" data-reconnaitre-page
+                title="Lire toutes les zones encore vides de cette page">Reconnaître les zones vides</button>
+        <span class="etat-reconnaissance" data-reconnaissance aria-live="polite"></span>
+      </div>
+      {% endif %}
       <ol class="transcription-zones" data-liste-zones aria-label="Zones, dans l'ordre de lecture"></ol>
       <details class="transcription-texte-page" data-memoriser="transcription-texte-page">
         <summary>Texte de la page</summary>

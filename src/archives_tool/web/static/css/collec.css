@@ -2216,6 +2216,24 @@ mark.passage-designe {
   flex: 1;
 }
 
+/* Lot 5 bis : « Reconnaître », « Reconnaître les zones vides », et l'état
+   de la lecture (quelques secondes par zone). */
+.transcription-reconnaissance {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--espace-6);
+  align-items: center;
+}
+
+.etat-reconnaissance {
+  font-size: var(--texte-secondaire);
+  color: var(--gris-500);
+}
+
+.transcription-lecture .transcription-champ {
+  opacity: 0.6;
+}
+
 .bandeau-conflit {
   display: flex;
   flex-wrap: wrap;

@@ -168,7 +168,7 @@ def generateur_zone(zone: AnnotationRegion) -> str | None:
     return (corps or {}).get("generator")
 
 
-def _corps(texte: str, generateur: str | None) -> list[dict[str, Any]]:
+def corps_zone(texte: str, generateur: str | None) -> list[dict[str, Any]]:
     corps: dict[str, Any] = {
         "type": "TextualBody",
         "purpose": MOTIVATION_TRANSCRIPTION,
@@ -353,7 +353,7 @@ def creer_zone(
         selecteur=cadre.en_fragment(),
         selecteur_type="fragment",
         motivation=MOTIVATION_TRANSCRIPTION,
-        corps=_corps(texte or "", GENERATEUR_PDF if texte else None),
+        corps=corps_zone(texte or "", GENERATEUR_PDF if texte else None),
         cree_par=utilisateur,
     )
     db.add(zone)
@@ -385,8 +385,8 @@ def modifier_texte_zone(
     texte = texte.replace("\r\n", "\n").replace("\r", "\n")
     verifier_et_incrementer_version(zone, SimpleNamespace(version=version))
     if texte != texte_zone(zone):
-        zone.corps = _corps(texte, None)
-    _modifiee(zone, utilisateur)
+        zone.corps = corps_zone(texte, None)
+    marquer_modifiee(zone, utilisateur)
     db.flush()
     recomposer(db, zone.fichier_id, zone.page, utilisateur)
     with convertir_stale_data(version):
@@ -417,9 +417,9 @@ def modifier_cadre_zone(
     if generateur_zone(zone) == GENERATEUR_PDF or not texte_zone(zone):
         texte = _texte_pdf_sous(db, fichier, zone.page, page, cadre, reference, acces)
         if texte is not None or generateur_zone(zone) == GENERATEUR_PDF:
-            zone.corps = _corps(texte or "", GENERATEUR_PDF if texte else None)
+            zone.corps = corps_zone(texte or "", GENERATEUR_PDF if texte else None)
     _poser_reference(page, reference)
-    _modifiee(zone, utilisateur)
+    marquer_modifiee(zone, utilisateur)
     db.flush()
     recomposer(db, zone.fichier_id, zone.page, utilisateur)
     with convertir_stale_data(version):
@@ -469,7 +469,7 @@ def supprimer_zone(
     return fichier_id, numero
 
 
-def _modifiee(zone: AnnotationRegion, utilisateur: str | None) -> None:
+def marquer_modifiee(zone: AnnotationRegion, utilisateur: str | None) -> None:
     zone.modifie_le = datetime.now()
     zone.modifie_par = utilisateur
 

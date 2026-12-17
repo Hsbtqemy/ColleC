@@ -96,6 +96,17 @@ Annotorious 2.7 sans éditeur n'enregistre pas une forme sans corps et ses poign
 échouent quand le tracé est permis : la zone se crée dès le tracé, et « Retracer »
 remplace le cadre (cadrage § 8). Essayé sur le n° 116 de Por Favor (copie de la base
 d'exploration). Passe de QA : `pilotage/qa/tra-1-transcription.md`.
+Lot 5 bis (Moteurs) livré le 17 décembre, après une sonde qui avance le 5 ter : sur 13
+zones du n° 116 de Por Favor, RapidOCR (modèle multilingue PP-OCRv6 small) fait 0,9 %
+d'erreurs par caractère contre 10,7 % pour EasyOCR, trois fois plus vite, cinq fois
+moins de mémoire, 290 Mo installés contre 1 Go (cadrage § 12). Retenus : RapidOCR, le
+modèle inclus (aucun téléchargement), sans menu de langue (le modèle lit une
+cinquantaine de langues à écriture latine). Extra `ocr` ; « Reconnaître » (la zone) et
+« Reconnaître les zones vides » (la page) dans la page de transcription, synchrones ;
+jamais une zone retouchée, page verrouillée écartée ; 503 sans l'extra, un seul calcul
+à la fois, déchargement après dix minutes sans passe. Essayé sur une bulle manuscrite
+du n° 116, illisible dans la couche du PDF. Passe de QA :
+`pilotage/qa/tra-1-reconnaissance.md`.
 
 ## Reste
 
@@ -278,17 +289,24 @@ d'exploration). Passe de QA : `pilotage/qa/tra-1-transcription.md`.
   `Maj+Tab`, `Échap`) et ouvre un bandeau sur un conflit (test en navigateur)
 
 ### Moteurs
-- [ ] Sans l'extra `[ocr]`, l'application tourne et les routes de reconnaissance
-  répondent 503
-- [ ] Deux inférences ne tournent jamais en même temps (verrou, test)
-- [ ] Les modèles se déchargent après un délai d'inactivité (test)
-- [ ] Une passe de reconnaissance écrit une zone vide ou non retouchée, jamais une zone
-  retouchée (test)
+- [x] Sans l'extra `[ocr]`, l'application tourne, les boutons de reconnaissance
+  n'apparaissent pas et les routes de reconnaissance répondent 503 (test)
+- [x] Deux inférences ne tournent jamais en même temps (verrou `VERROU_INFERENCE`) et
+  le moteur ne se charge qu'une fois (tests)
+- [x] Le moteur se décharge après un délai d'inactivité, jamais pendant une lecture
+  (test)
+- [x] Une passe de reconnaissance écrit une zone vide ou non retouchée, jamais une zone
+  retouchée ; « zones vides » ne touche aucune zone qui a un texte ; une saisie faite
+  pendant la lecture l'emporte ; une page verrouillée est écartée (tests)
+- [x] RapidOCR lit pour de bon une ligne d'une page de PDF, et la page de transcription
+  reconnaît les zones vides puis refuse une zone retouchée (test, test en navigateur)
 
 ### Évaluation de Tesseract
-- [ ] Tesseract et EasyOCR sont comparés sur des pages de Por Favor, la couche texte
-  pour référence (taux d'erreur par caractère), et le choix est écrit dans la note de
-  cadrage
+- [x] EasyOCR et RapidOCR sont comparés sur 13 zones de Por Favor, la couche texte pour
+  référence (taux d'erreur par caractère), avec temps, mémoire et taille installée ; le
+  choix est écrit dans la note de cadrage (§ 12)
+- [ ] Tesseract est mesuré sur les mêmes zones face à RapidOCR, et le résultat est écrit
+  dans la note de cadrage
 
 ## Contexte
 

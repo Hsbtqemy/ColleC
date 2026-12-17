@@ -2,8 +2,8 @@
 
 > Ouverte le 2026-12-16 avec Hugo, à la clôture d'ORG-1.
 > **Statut : lot 1 (Texte) livré le 2026-12-16, lots 2 (Index de personnes)
-> à 5 (Mode transcription) le 2026-12-17** (§ 10) ; lots 5 bis (Moteurs) et
-> 5 ter (Évaluation de Tesseract) à venir.
+> à 5 bis (Moteurs) le 2026-12-17** (§ 10) ; lot 5 ter (Évaluation de
+> Tesseract) à venir, avancé d'une sonde EasyOCR / RapidOCR (§ 12).
 > Fixe le modèle avant tout code,
 > comme le demande la fiche `pilotage/TRA-1.md`. Part des orientations de
 > [`texte-index-annotation.md`](texte-index-annotation.md) (2026-12-10) et
@@ -22,7 +22,7 @@
 | Pages en double | Un PDF et des images des mêmes pages s'apparient (par le numéro du nom des images, sinon dans l'ordre) ; texte, zones et index vont sur l'image (§ 3) |
 | Rôle d'un fichier | `Fichier.role` : `page`, `document` ou `annexe` (§ 3) |
 | Index importé | Depuis un index tabulaire et depuis un ours, avec aperçu, lot annulable, sans doublon à la relance (§ 6) |
-| Moteurs | **EasyOCR** au départ (éprouvé dans BéDéditeur), **Tesseract** à évaluer |
+| Moteurs | **EasyOCR** au départ (éprouvé dans BéDéditeur), **Tesseract** à évaluer. *Revu le 2026-12-17 : **RapidOCR** (modèle multilingue PP-OCRv6 small, inclus dans le paquet) retenu après une sonde face à EasyOCR sur Por Favor (§ 12) ; Tesseract reste à évaluer (lot 5 ter)* |
 | Autorités | **Lien manuel** (IdRef, BnF, VIAF, Wikidata) dès l'index ; la recherche assistée (API IdRef) plus tard, en lot à part |
 | Extracteur de la couche texte | **pypdfium2**, déjà une dépendance (§ 4) ; pdfplumber écarté après essai (décidé à l'ouverture du lot 1) |
 | Binaire Nakala d'un PDF | **Temporaire** au lot 1 : téléchargé, lu, effacé ; **gardé dans le cache de l'instance** depuis le lot 3 bis (`binaires/`), pour l'extraction comme pour le rendu des pages : un PDF ne se télécharge qu'une fois |
@@ -55,6 +55,9 @@
 | « À vérifier » | **Motivation W3C `questioning`**, pas une étiquette : la fiche de l'item agrège les étiquettes (`tagging`) de ses annotations, un doute de lecture n'y a pas sa place (lot 4 bis) |
 | Saisie du texte au catalogage | **Le texte lu d'abord, « Modifier le texte » ouvre la saisie** (comme dans le prototype) : on sélectionne un passage dans le texte lu, pas dans la zone de saisie ; ouverte, la saisie le reste d'une page à l'autre (lot 4 bis) |
 | Lot 5 coupé en trois | **Lot 5, « Mode transcription »** : la page dédiée, les zones de transcription, leur ordre, la loupe, l'enregistrement automatique, les conflits, le pré-remplissage depuis la couche texte d'un PDF ; **lot 5 bis, « Moteurs »** : l'extra `[ocr]`, EasyOCR, 503 sans l'extra, un seul calcul à la fois, déchargement des modèles ; **lot 5 ter, « Évaluation de Tesseract »** : face à EasyOCR, la couche texte de Por Favor pour référence (taux d'erreur par caractère) (2026-12-17) |
+| Reconnaître (lot 5 bis) | Dans la **page de transcription** : « Reconnaître » (la zone en cours) et « Reconnaître les zones vides » (la page), **synchrones** avec un indicateur ; ni tâche de fond ni commande. Jamais une zone retouchée à la main (2026-12-17) |
+| Langue de la reconnaissance | D'abord **choisie à chaque passe** ; puis **sans menu**, une fois mesuré que le modèle multilingue de RapidOCR lit à lui seul une cinquantaine de langues à écriture latine. Le choix d'une écriture (cyrillique, grec, arabe…) viendra avec un fonds qui en a besoin (2026-12-17) |
+| Moteur et modèle | **RapidOCR** (Apache-2.0) sur onnxruntime (MIT), modèle **small inclus** (aucun téléchargement, hors ligne), plutôt que le *tiny* (quatre fois plus rapide, un peu moins juste, téléchargé) ou EasyOCR ; décidé sur mesure (§ 12) (2026-12-17) |
 | Zones de transcription et texte de la page | **Recomposé, automatiquement** : dès qu'une page a des zones de transcription, son texte est fait de leurs textes, dans l'ordre, séparés par une ligne vide (source `zones`) ; la saisie d'un bloc se ferme, on corrige zone par zone, et les commentaires se réancrent à chaque recomposition. Sur une page déjà écrite, la première zone demande confirmation avant de remplacer le texte ; sur une page dont le texte vient d'un PDF, chaque zone se pré-remplit du texte de la couche qu'elle couvre. La dernière zone supprimée, le texte reste, saisi à la main (§ 8) (lot 5, confirmé avant le code) |
 | Ordre des zones | **Calculé puis corrigeable** : une nouvelle zone prend sa place d'après sa position (de haut en bas, puis de gauche à droite), l'ordre se corrige à la main (monter, descendre) ; colonne `annotation_region.ordre` (lot 5) |
 | Où se tracent les zones de transcription | **Dans la page de transcription** : la page entière à gauche (OpenSeadragon, Annotorious 2.7, zones numérotées), la zone en cours agrandie et sa saisie à droite ; on y entre par « Transcrire » dans la visionneuse de catalogage. Les zones de transcription restent hors de la visionneuse et de l'API des annotations (lot 5) |
@@ -196,7 +199,9 @@ un PDF avec PDF.js, lu directement sur Nakala.
 Le texte extrait se **normalise** : NFC, et les césures en fin de ligne
 recollées (l'extracteur rend une césure conditionnelle par un caractère de
 remplacement : « no por￾que », § 12).
-4. **`ocr:<moteur>`** : un moteur de l'extra `[ocr]` (lot 4).
+4. **`ocr:<moteur>`** : un moteur de l'extra `[ocr]` ; au lot 5 bis,
+   `ocr:rapidocr`, dans le `generator` du texte d'une zone de transcription
+   (§ 8).
 5. **`manuel`** : la saisie.
 
 **Règle de remplissage** (reprise de BéDéditeur, durcie) : une passe
@@ -439,7 +444,9 @@ forcé avant de changer de zone), concurrence optimiste avec bandeau de conflit
 (Apache-2.0, via pytesseract, Apache-2.0) à évaluer sur les imprimés denses.
 docTR et PaddleOCR (Apache-2.0) notés, non retenus. Écartés pour leur licence :
 ultralytics (AGPL-3.0), Surya (GPL-3.0). Licences à revérifier à
-l'intégration, version par version.
+l'intégration, version par version. *Mesuré avant le lot 5 bis : RapidOCR,
+qui sert les modèles de PaddleOCR par onnxruntime, l'emporte sur EasyOCR sur
+tous les critères (§ 12) ; c'est lui qui est livré.*
 
 Règles reprises de BéDéditeur :
 
@@ -454,6 +461,39 @@ Règles reprises de BéDéditeur :
   BéDéditeur a planté deux fois par manque de mémoire avant d'y arriver
   (`pipeline/modeles.py`) ;
 - une page verrouillée est écartée d'une passe, et c'est signalé.
+
+**Livré au lot 5 bis (2026-12-17).** `services/moteur_ocr.py`,
+`services/reconnaissance.py`, deux routes de `routes/transcription.py`, deux
+boutons de la page de transcription :
+
+- **Extra `ocr`** : `rapidocr` (Apache-2.0) et `onnxruntime` (MIT), environ
+  270 Mo installés (opencv-python-headless, Apache-2.0, qui embarque FFmpeg
+  sous LGPL en bibliothèque dynamique, sans effet sur la licence du projet ;
+  onnxruntime ; numpy). Le modèle PP-OCRv6 *small* multilingue (Apache-2.0,
+  30 Mo) est dans le paquet : rien ne se télécharge, la reconnaissance marche
+  hors ligne et derrière un hébergement sans accès sortant.
+- **Moteur** derrière une interface (`Moteur` : un nom, `lire(image)`), chargé
+  à la première passe sous `VERROU_INFERENCE`, déchargé après dix minutes sans
+  passe (`TTL_MOTEUR`), puis `gc.collect()` et `malloc_trim(0)` sous glibc.
+  Réglages tirés de la sonde : sans classifieur d'orientation, détection
+  plafonnée à 1536 pixels de côté. Le texte garde une ligne par ligne de
+  l'image, césures comprises, comme la couche d'un PDF.
+- **« Reconnaître »** lit la zone en cours : vide, ou d'un texte machine
+  (couche PDF, passe précédente) ; une zone retouchée est refusée (409
+  `retouchee`, et le client le dit sans requête) : la vider pour la relancer.
+  **« Reconnaître les zones vides »** ne lit que les zones sans texte. Le
+  texte lu porte `generator` `ocr:rapidocr` (marqué « reconnu » dans la liste)
+  jusqu'à une retouche ; la page se recompose.
+- **Image** : celle du binaire de la page (fichier local, sinon copie de
+  Nakala gardée dans le cache) ; une page de PDF se rend à 300 dpi, cadre par
+  cadre (`crop` de pypdfium2) ; une image se découpe à l'échelle de son espace
+  de référence.
+- **Concurrence** : la lecture se fait hors transaction ; une zone écrite
+  pendant ce temps l'emporte (409 de version pour une zone, zone laissée pour
+  la page). Une page verrouillée est écartée des deux passes (409
+  `verrouillee`, boutons inactifs). Synchrone : la saisie reste en lecture
+  seule le temps de la lecture (moins d'une seconde à quelques secondes par
+  zone sur un poste ordinaire).
 
 ## 9. Annotorious 3
 
@@ -590,10 +630,15 @@ Annotorious, qui formait avec lui le lot 2 du premier ordre.
    du texte de la page, le pré-remplissage depuis la couche texte d'un PDF,
    la loupe, l'enregistrement automatique et le bandeau de conflit (§ 8).
    Migration `tra1_ordre_zone` ; sans dépendance.
-5 bis. **Moteurs** : l'extra `[ocr]`, EasyOCR, 503 sans l'extra, un seul
-   calcul à la fois, déchargement des modèles (§ 8).
-5 ter. **Évaluation de Tesseract** : face à EasyOCR, sur des pages de Por
-   Favor, la couche texte pour référence (taux d'erreur par caractère).
+5 bis. **Moteurs** — *livré le 2026-12-17*, après une sonde EasyOCR /
+   RapidOCR sur Por Favor (§ 12) : l'extra `ocr` (RapidOCR, modèle inclus),
+   « Reconnaître » et « Reconnaître les zones vides » dans la page de
+   transcription, 503 sans l'extra, un seul calcul à la fois, déchargement
+   après inactivité, page verrouillée écartée, jamais une zone retouchée
+   (§ 8). Sans migration.
+5 ter. **Évaluation de Tesseract** : face à RapidOCR (EasyOCR est déjà
+   mesuré et écarté, § 12), sur les mêmes zones de Por Favor, la couche texte
+   pour référence (taux d'erreur par caractère).
 
 ## 11. Laissé ouvert
 
@@ -968,3 +1013,93 @@ que vont zones et index. Le mode page par page sert un item fait d'un seul
 PDF ; un test en navigateur l'éprouve (feuilleter, tracer une zone sur la
 page 2 depuis l'index, rattacher une annotation de la visionneuse à la pièce
 de la page).
+
+### Moteurs de reconnaissance sur Por Favor (2026-12-17)
+
+Sonde avant le lot 5 bis, le 5 ter avancé : EasyOCR 1.7.2 (`['es']`) et
+RapidOCR 3.10.1 (onnxruntime 1.32, modèle multilingue PP-OCRv6), installés
+chacun dans un environnement à part, lisent les mêmes **13 zones** de trois
+pages du n° 116 (p. 4, 11 et 24 du PDF, rendues à 300 dpi, la résolution du
+scan embarqué) : titres, éditorial serré, légendes en petit corps et en
+italique, colonnes étroites, entretien sur trois colonnes, une liste de mots
+sur deux colonnes, et deux **bulles en capitales manuscrites**. Référence :
+la couche texte du PDF sous chaque cadre (pypdfium2 `get_text_bounded`), sauf
+pour les bulles, où la couche est illisible (« G£AtJ ESPECIA Gl 0/0… ») et la
+référence a été transcrite à la main. Taux d'erreur par caractère (CER,
+distance d'édition / longueur de la référence, espaces repliés, césures
+recollées) ; poste Windows, 8 cœurs, sans carte graphique.
+
+| | EasyOCR | RapidOCR small | RapidOCR tiny |
+|---|---|---|---|
+| CER, 13 zones | 10,7 % | 0,9 % | 1,3 % |
+| CER, colonnes de texte | 2 à 6 % | 0 à 1,2 % | 0,1 à 1,6 % |
+| CER, bulles manuscrites | 42 % et 42 % | 4,9 % et 6,2 % | 8,0 % et 13,3 % |
+| CER, mêmes zones à 150 dpi | 15,8 % | 1,2 % | — |
+| Temps, 13 zones | 177 s (5 à 27 s par zone) | 46 s (1 à 7 s) | 15 s (0,2 à 0,8 s) |
+| Mémoire résidente / en pointe | 577 Mo / 1,56 Go | 138 Mo / 340 Mo | 116 Mo / 218 Mo |
+| Installé | 1 Go (torch : 576 Mo) + 94 Mo de modèles téléchargés | ~290 Mo, modèle inclus | + 6 Mo téléchargés |
+| Premier chargement | 50 s d'import à froid, 32 s de modèles | 2,5 s d'import | idem |
+
+- La couche du PDF est elle-même un OCR : un CER bas dit l'**accord** avec
+  elle, pas la vérité. Relu à l'œil, RapidOCR rend les colonnes ligne à
+  ligne, césures et accents compris ; ses fautes restantes sont surtout le
+  « A » en triangle des bulles, lu « △ », et le bord rogné des bulles.
+- Les 71 % d'EasyOCR sur la liste viennent de l'**ordre de lecture**, pas de
+  la reconnaissance : il lit colonne par colonne, la référence ligne par
+  ligne. Une zone de transcription couvre d'ordinaire une seule colonne.
+- Réglages : le classifieur d'orientation retournait à tort une ligne de
+  bulle (16 % d'erreurs au lieu de 6) : coupé. La détection plafonnée à
+  1536 pixels de côté ôte 30 % du temps et 200 Mo de pic, sans perte. Le
+  modèle *medium* (74 Mo, téléchargé) est sept fois plus lent sans gain ; le
+  modèle *latin* de PP-OCRv5 vaut le *small* (0,8 %).
+- Langues : le modèle PP-OCRv6 lit une cinquantaine de langues à écriture
+  latine (es, fr, ca, it, pt, de, en…) sans qu'on choisisse ; d'où l'abandon
+  du menu de langue (§ 1).
+- Licences : RapidOCR Apache-2.0 ; onnxruntime MIT ; modèles PaddleOCR
+  Apache-2.0 ; opencv-python-headless Apache-2.0 (FFmpeg LGPL embarqué en
+  DLL). Côté EasyOCR, python-bidi (LGPL-3.0), importé mais servant au seul
+  arabe, et torch.
+- Tesseract n'est pas encore mesuré (lot 5 ter) : il demande un exécutable
+  système, installé à part.
+
+Essayé ensuite dans ColleC sur la p. 4 du n° 116 (image IIIF de Nakala,
+copie de la base d'exploration) : une zone tracée sur la première bulle, où la
+couche ne donnait rien de lisible, se lit en moins d'une seconde moteur
+chargé : « GRAN ESPECTACION EN EL PAIS / ANTE EL DISCURSO TELEVISADO DEL /
+SR. SUAREZ,PARA VER SI △C△BABA… ».
+
+### Les mêmes moteurs sur des bulles de BD (BéDéditeur, 2026-12-17)
+
+Pour savoir si un seul moteur sert à tout (imprimé, lettrage, écriture à la
+main), la même sonde a lu **35 bulles** des planches locales de BéDéditeur
+(base ouverte en lecture seule, bulles découpées à l'échelle de la copie de
+travail), références transcrites à la main ; EasyOCR avec les réglages de
+BéDéditeur (`['fr']`, un paragraphe par bulle), RapidOCR avec ceux de ColleC.
+
+| Lettrage | RapidOCR | EasyOCR |
+|---|---|---|
+| Capitales régulières (*Eau-terre*, 6 bulles) | 3,4 % (1,1 % souple) | 6,5 % (0,7 % souple) |
+| Script manuscrit (*L'Année du lièvre*, 2 bulles) | 10,2 % | 13,6 % |
+| Cursive liée et récitatifs (3 bulles) | 4,4 % | 33,6 % |
+| Script mêlé de capitales (*Esther*, 24 bulles) | 7,1 % | 15,3 % |
+| **Total** | **6,0 %** (4,0 % souple) | **16,8 %** (11,5 % souple) |
+| Temps, 35 bulles | 10 s | 43 s |
+| Mémoire en pointe | 269 Mo | 993 Mo |
+
+- Sur les capitales propres, les deux se valent : EasyOCR lit le I pointé du
+  lettrage en minuscule (« SAis »), RapidOCR en I accentué (« SUÍS ») ;
+  ailleurs, l'écart est net, au plus fort sur la cursive (« J'étais en
+  équilibre / sur sa cuisse » contre « etaùs @n équi2D1 AUL JQ cuisse »).
+- Faiblesses de RapidOCR : sur des lignes penchées, il peut mêler l'ordre des
+  morceaux d'une bulle ; il perd parfois un accent (« passe » pour
+  « passé »).
+- Avec le même modèle et les mêmes réglages, RapidOCR tient donc sur
+  l'imprimé (0,9 %, Por Favor), les capitales de BD (3 %), le script
+  manuscrit (7 à 10 %) et la cursive (4 %) : un seul moteur pour tout. Un
+  tapuscrit (machine à écrire) n'est pas encore mesuré : aucun des deux
+  corpus n'en a.
+- Limites : 35 bulles, quatre lettrages, une seule personne pour les
+  références. Pour BéDéditeur, outil séparé, la mesure n'engage rien : torch
+  y reste pour la détection des bulles, et son traitement attend un
+  paragraphe par bulle, pas des lignes.
+

@@ -253,8 +253,42 @@ mienne ».
 
 Les zones de transcription ne paraissent pas parmi les annotations de la
 visionneuse. Elles sortent en annotations W3C de motivation `supplementing`
-(celle des transcriptions dans IIIF), leur texte en corps de même rôle. La
-reconnaissance automatique d'une zone (EasyOCR) vient au lot suivant.
+(celle des transcriptions dans IIIF), leur texte en corps de même rôle.
+
+### Reconnaître le texte d'une zone
+
+Si la reconnaissance de texte est installée (voir plus bas), deux boutons
+s'ajoutent sous la saisie :
+
+- **« Reconnaître »** lit la zone en cours avec le moteur et y écrit ce qu'il
+  a lu, marqué « reconnu » dans la liste tant qu'il n'est pas retouché. Une
+  zone vide, ou dont le texte vient d'une machine (la couche PDF, une lecture
+  précédente), se relit ; une zone **retouchée à la main** ne se relit
+  jamais : la vider d'abord pour la relancer. Utile là où la couche du PDF
+  est illisible, comme les bulles en capitales manuscrites d'un dessin.
+- **« Reconnaître les zones vides »** lit toutes les zones encore vides de la
+  page et dit combien ont reçu un texte. Une zone qui a déjà un texte, quel
+  qu'il soit, n'est pas touchée.
+
+La lecture prend moins d'une seconde à quelques secondes par zone ; la
+saisie attend, en lecture seule. La toute première lecture charge le moteur
+(quelques secondes de plus) ; il quitte la mémoire après dix minutes sans
+lecture. Une page **verrouillée** (dans le texte de la page de la
+visionneuse) n'est pas lue : ses zones se saisissent à la main.
+
+Le moteur, RapidOCR, lit une cinquantaine de langues à écriture latine
+(espagnol, français, catalan, italien, portugais, allemand, anglais…) sans
+qu'on ait à choisir. Le texte garde une ligne par ligne de l'image, césures
+comprises : à corriger, comme tout texte lu par une machine.
+
+**Installer la reconnaissance** : elle est optionnelle et pèse environ
+270 Mo ; le modèle est fourni avec elle, rien ne se télécharge ensuite.
+
+```bash
+uv sync --extra ocr        # ou : pip install "archives-tool[ocr]"
+```
+
+puis relancer le serveur. Sans elle, les boutons n'apparaissent pas.
 
 ## Limites V0.9.3
 

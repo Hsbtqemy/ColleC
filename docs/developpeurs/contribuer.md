@@ -20,6 +20,10 @@ cd ColleC
 uv sync --all-extras
 ```
 
+`--all-extras` installe aussi la reconnaissance de texte (extra `ocr` :
+RapidOCR et onnxruntime, environ 270 Mo), que des tests et un test en
+navigateur emploient pour de bon ; sans elle, ils sont sautés.
+
 Pour lancer les tests, le linter, et prévisualiser la doc en
 local : voir [Tests](tests.md).
 

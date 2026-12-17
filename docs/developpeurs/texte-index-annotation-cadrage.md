@@ -17,7 +17,7 @@
 | Unité | La **page d'un fichier** : `(fichier, page)`, page 1 pour une image. Une page de PDF se rend en image pour être vue et annotée comme une image |
 | Pseudonymes | Une **variante** de la personne par défaut ; un pseudonyme collectif, ou qui a sa propre carrière, devient une **personne à part, liée** à chacune des vraies |
 | Annotorious | **Passage à la version 3**, ouvert par une page de test sous la CSP de ColleC ; si elle échoue, on garde la 2.7 |
-| Ordre des lots | Texte, puis index de personnes, puis Annotorious 3 et zones, puis commentaires sur un passage, puis mode transcription et moteurs (revu après l'exploration de Por Favor, § 10) |
+| Ordre des lots | Texte, puis index de personnes (avec ses lots 2 bis et 2 ter), puis Annotorious 3 et zones, puis commentaires sur un passage, puis mode transcription et moteurs (revu après l'exploration de Por Favor, § 10) |
 | Pages en double | Un PDF et des images des mêmes pages s'apparient (par le numéro du nom des images, sinon dans l'ordre) ; texte, zones et index vont sur l'image (§ 3) |
 | Rôle d'un fichier | `Fichier.role` : `page`, `document` ou `annexe` (§ 3) |
 | Index importé | Depuis un index tabulaire et depuis un ours, avec aperçu, lot annulable, sans doublon à la relance (§ 6) |
@@ -438,6 +438,15 @@ Annotorious, qui formait avec lui le lot 2 du premier ordre.
    fait partie d'une autre (`piece.partie_de_id`, migration `tra1_partie_de`)
    et l'index de l'item les montre en arbre. Sans zone : un emplacement
    désigne encore une image entière.
+2 ter. **Suggestions depuis le texte** (ajouté le 2026-12-17, après la sonde
+   du § 12) : les lignes de crédit de la couche texte (« Textos: … »,
+   « Dibujos: … », « Fotos: … ») proposent des participations sur l'image de
+   leur page. Les motifs vont dans un profil propre à chaque revue ; un
+   aperçu, par item ou par fonds, montre ce qui serait écrit, ce qui est déjà
+   dans l'index et les noms inconnus, qu'on rattache à une personne ou qu'on
+   crée, jamais d'office ; l'écriture forme un lot annulable, certitude
+   « attribuée », avec la page d'origine. Une signature « por X » n'est
+   proposée que si le nom est déjà connu. Sans zone, comme le lot 2 bis.
 3. **Annotorious 3 et zones** : la page de test, la migration, les zones sur
    les emplacements, les pages de PDF sans image rendues et annotables.
 4. **Commentaires sur un passage** : ancrage par citation et réancrage.
@@ -478,6 +487,12 @@ Annotorious, qui formait avec lui le lot 2 du premier ordre.
 
   Tranché au lot 2 bis sur de vraies pages de Por Favor indexées à la main,
   avant les zones (voie 2).
+- **Tolérances du rapprochement** (2026-12-17) : la sonde du § 12 rapproche
+  45 crédits de plus en ignorant les espaces (« O S K I ») et l'ordre des
+  mots (« Jaime Perich » pour « Perich, Jaime »), sans faux rapprochement
+  relevé. Les suggestions du texte en ont besoin ; les imports, en
+  rapprochement exact, aussi ? À trancher à l'ouverture du lot 2 ter, en
+  gardant chaque rapprochement toléré marqué comme tel dans l'aperçu.
 - **Recherche IdRef assistée** : un lot à part, après une sonde de l'API.
 - **Surlignage** des mots trouvés dans l'image : après le lot 1, si l'usage le
   demande (il faudrait garder les boîtes des mots).
@@ -686,3 +701,47 @@ Ce que l'essai a appris :
 - **le mur tient la charge** : 320 cartes pour Cesc (0,6 s), 13 dessinateurs
   sous le filtre « Dessin » ; sous les 39 cartes de Perich, ses 173 ours font
   une longue liste, sans vignette.
+
+### La couche texte comme source de l'index (2026-12-17)
+
+Une sonde en lecture seule : le texte de tout le fonds extrait sur une copie
+de la base d'exploration (`texte extraire`, sans clé, 6415 pages en 5 min 47),
+puis les lignes de crédit cherchées et rapprochées de l'index importé (table
+des personnes, dessins, ours). Rien n'a été écrit dans l'index.
+
+**Les crédits « Rôle : nom ».** 353 sur 6399 pages de texte : dessin 174
+(« Dibujos », « Ilustración »), texte 91 (« Textos », « Letra »),
+photographie 73, scénario 7 (« Guión »), entretien 5, texte et dessin 3.
+
+- **144 se rapprochent d'une personne** : 99 par la clé exacte de ColleC, 20
+  de plus sans espaces ni ponctuation (lettres espacées de l'OCR : « O S K
+  I »), 25 de plus en ignorant l'ordre des mots (« Jaime Perich »). Aucun faux
+  rapprochement relevé ; deux douteux : « Corb » vers « Richard, Corben » (par
+  une variante de la table) et « BOSCH » seul vers Eduardo Bosch, quand un
+  Carlos Bosch signe aussi.
+- **138 manquent à l'index**, dont **127 dessins** : Perich 25, Oski 15,
+  Forges 14, Vallés 11, Martinmorales 9, Tex 9… ; 119 dans des numéros déjà
+  indexés, sur des images que le `.xls` ne liste pas, 8 dans des numéros sans
+  dessin indexé. L'index des dessins ne couvre donc qu'une partie des dessins
+  (les 453 en gagneraient 28 %), surtout ceux qui illustrent un article. Les 6
+  crédits déjà dans l'index sont de Cesc.
+- **209 ne se rapprochent pas** : 149 noms absents de la table (« Manolo V el
+  Empecinado » environ 48 fois, Jordi Socías environ 22 sous neuf graphies,
+  Carles Rubio, Carlos Bosch, W. García Gausachs, J. M. Serra, Colita…) ;
+  aucun photographe n'y est, d'où 0 photo rapprochée sur 73 ; 18 « EL
+  PERICH » (l'article) ; 11 découpages manqués (motif aux lettres espacées
+  « D IB U JO S », deux crédits collés) ; 31 morceaux de phrase.
+
+**Les signatures « por X ».** 2530 lignes, surtout du bruit (344 « Por
+Favor », des débuts de phrase) ; 106 se rapprochent d'une personne
+(Álvarez Solís 67, Marsé 10…), aucune déjà dans l'index, puisque les textes
+n'y sont pas. Des signatures-personnages apparaissent : « el Profesor
+Perikides » (18), « el Barón d'Orcy » (5).
+
+**Ce qu'on en tire** (lot 2 ter, § 10) : la couche texte complète ce que les
+annexes ignorent, les dessins d'article et les textes ; rapprochée sur les
+formes connues, elle reste fiable, mais un nom de famille seul expose aux
+homonymes, donc tout passe par un aperçu ; une dizaine de personnes ajoutées
+à la table couvrirait l'essentiel des inconnus, d'où la création ou le
+rattachement d'un nom depuis l'aperçu. Les signatures dessinées dans l'image
+lui échappent : ce n'est pas du texte (lot 5, ou la saisie).

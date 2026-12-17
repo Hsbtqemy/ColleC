@@ -45,8 +45,10 @@ pièce précédente ou suivante d'une personne dans la liseuse, suppression d'un
 personne avec ses participations en lot annulable, pièce complétée sur la page
 « Index » d'un item, pièce parente (`piece.partie_de_id`, migration `tra1_partie_de` :
 voie tranchée après quatre pages composées de Por Favor saisies à la main, cadrage
-§§ 11 et 12). Passe de QA : `pilotage/qa/tra-1-parcourir.md`. Prochain lot : Annotorious
-3 et zones.
+§§ 11 et 12). Passe de QA : `pilotage/qa/tra-1-parcourir.md`. Sonde du 17 décembre sur la
+couche texte de tout Por Favor (cadrage § 12) : 353 lignes de crédit, 144 rapprochées
+de l'index, 127 dessins qui manquent au `.xls` ; d'où un lot 2 ter, « Suggestions depuis
+le texte », avant Annotorious 3 et zones.
 
 ## Reste
 
@@ -142,6 +144,25 @@ voie tranchée après quatre pages composées de Por Favor saisies à la main, c
 - [x] Quatre pages composées de Por Favor, saisies à la main sur une copie de la base
   d'exploration, tranchent où se place une participation ; l'essai est noté dans la
   note de cadrage (§§ 11 et 12)
+
+### Suggestions depuis le texte
+- [ ] Un profil de motifs (rôle par motif : « Textos » texte, « Dibujos » et
+  « Ilustración » dessin, « Fotos » photographie, « Guión » scénario…) lit les lignes de
+  crédit de la couche texte ; plusieurs crédits sur une ligne et plusieurs noms par
+  crédit (« y », virgule, « / ») se séparent (test sur des lignes réelles de Por Favor)
+- [ ] L'aperçu, par item ou par fonds, montre pour chaque page la participation proposée
+  sur son image, celles déjà dans l'index, les noms inconnus et les lignes non comprises ;
+  rien n'est écrit avant validation (test)
+- [ ] Un nom inconnu se rattache à une personne de l'index ou se crée depuis l'aperçu ;
+  jamais d'office (test)
+- [ ] Un rapprochement toléré (espaces, ordre des mots) est marqué comme tel dans l'aperçu,
+  et la décision de l'étendre ou non aux imports est écrite dans la note de cadrage (§ 11)
+- [ ] L'écriture forme un lot annulable ; les participations sont « attribuées » et gardent
+  leur page d'origine ; relancer ne crée pas de doublon (test)
+- [ ] Une signature « por X » n'est proposée que si le nom est déjà connu (test)
+- [ ] Sur Por Favor (copie de la base d'exploration), les dessins de Perich, Oski, Forges
+  et Vallés que le `.xls` ne liste pas sont proposés ; le bilan est noté dans la note de
+  cadrage (§ 12)
 
 ### Annotorious 3
 - [ ] Une page de test servie avec la CSP de ColleC trace, modifie et supprime une zone

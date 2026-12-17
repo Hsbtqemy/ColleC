@@ -533,12 +533,96 @@ def test_xlsx_feuille_absente(tmp_path: Path) -> None:
         lire_tableur(charger_profil(yml), yml)
 
 
-def test_xls_refuse_avec_consigne(tmp_path: Path) -> None:
-    """openpyxl ne lit pas le .xls : le message dit quoi faire."""
+FIXTURES_TABLEURS = Path(__file__).parent / "fixtures" / "tableurs"
+
+
+@pytest.mark.parametrize("ext", [".xls", ".ods"])
+def test_xls_et_ods_se_lisent_comme_le_xlsx(tmp_path: Path, ext: str) -> None:
+    """Classeurs produits par LibreOffice depuis le même CSV (TRA-1) : mêmes
+    en-têtes, nombres sans `.0`, cellule vide nulle, accents en NFC."""
+    import shutil
+
+    shutil.copy(FIXTURES_TABLEURS / f"index_dessins{ext}", tmp_path / f"t{ext}")
+    assert lire_entetes_tableur(tmp_path / f"t{ext}") == [
+        "Código",
+        "Página",
+        "Gráficos",
+    ]
+    yml = tmp_path / "p.yaml"
+    yml.write_text(
+        "version_profil: 2\n"
+        'fonds:\n  cote: "X"\n  titre: "T"\n'
+        f'tableur:\n  chemin: "t{ext}"\n'
+        'mapping:\n  cote: "Código"\n',
+        encoding="utf-8",
+    )
+    lignes = lire_tableur(charger_profil(yml), yml)
+    assert [(lg["Código"], lg["Página"], lg["Gráficos"]) for lg in lignes] == [
+        ("num-2_06", "6", "Perich"),
+        ("num-2_07", "7", "Máximo"),
+        ("num-2_09", "9", None),
+        ("num-2_12", "12", "Cesc | Forges"),
+    ]
+
+
+def _ods(chemin: Path, lignes_xml: str) -> Path:
+    """Un .ods minimal écrit à la main (zip + content.xml)."""
+    import zipfile
+
+    contenu = (
+        '<?xml version="1.0" encoding="UTF-8"?>'
+        "<office:document-content "
+        'xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0" '
+        'xmlns:table="urn:oasis:names:tc:opendocument:xmlns:table:1.0" '
+        'xmlns:text="urn:oasis:names:tc:opendocument:xmlns:text:1.0">'
+        '<office:body><office:spreadsheet><table:table table:name="F1">'
+        f"{lignes_xml}"
+        "</table:table></office:spreadsheet></office:body></office:document-content>"
+    )
+    with zipfile.ZipFile(chemin, "w") as z:
+        z.writestr("mimetype", "application/vnd.oasis.opendocument.spreadsheet")
+        z.writestr("content.xml", contenu)
+    return chemin
+
+
+def test_ods_repetitions_espaces_et_valeurs_typees(tmp_path: Path) -> None:
+    """Cellules et lignes répétées dépliées sans exploser (les vides de fin
+    de feuille, 16 384 colonnes et un million de lignes, ne le sont pas) ;
+    `text:s` rend ses espaces ; un nombre se lit par sa valeur, pas son
+    affichage (« 13,00 »)."""
+    c = "<table:table-cell><text:p>{}</text:p></table:table-cell>"
+    vide = '<table:table-cell table:number-columns-repeated="16384"/>'
+    xml = (
+        f"<table:table-row>{c.format('Cote')}{c.format('Nom')}{c.format('N')}{vide}</table:table-row>"
+        '<table:table-row table:number-rows-repeated="2">'
+        f"{c.format('A')}"
+        '<table:table-cell><text:p>Juan<text:s text:c="2"/>Marsé</text:p></table:table-cell>'
+        '<table:table-cell office:value-type="float" office:value="13">'
+        "<text:p>13,00</text:p></table:table-cell>"
+        f"{vide}</table:table-row>"
+        f'<table:table-row table:number-rows-repeated="1048570">{vide}</table:table-row>'
+    )
+    _ods(tmp_path / "t.ods", xml)
+    from archives_tool.importers.lecteur_tableur import _lire_grille
+
+    grille = _lire_grille(
+        tmp_path / "t.ods",
+        ".ods",
+        feuille=None,
+        encodages=("utf-8",),
+        separateur=";",
+        nb_lignes=None,
+    )
+    assert grille == [
+        ["Cote", "Nom", "N"],
+        ["A", "Juan  Marsé", "13"],
+        ["A", "Juan  Marsé", "13"],
+    ]
+
+
+def test_xls_illisible_dit_pourquoi(tmp_path: Path) -> None:
     (tmp_path / "t.xls").write_bytes(b"\xd0\xcf\x11\xe0")
-    with pytest.raises(
-        LectureTableurErreur, match=r"enregistrer le classeur en \.xlsx"
-    ):
+    with pytest.raises(LectureTableurErreur, match=r"Classeur xls illisible"):
         lire_entetes_tableur(tmp_path / "t.xls")
 
 

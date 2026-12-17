@@ -1,0 +1,138 @@
+{# Index d'un item (TRA-1) : ses pièces et leurs participations, la saisie à
+   la main (sans zone), les créateurs déclarés sur Nakala (proposés, jamais
+   écrits d'office) et ses annexes à importer.
+
+   Variables : item, fonds, pieces (PieceIndex), createurs (CreateurPropose),
+   annexes (Fichier), pages (images de la liseuse), roles, types (libellés
+   existants), certitudes, type_item_entier, erreur. #}
+{% extends "base.html" %}
+{% block title %}Index — {{ item.cote }} · ColleC{% endblock %}
+
+{% block content %}
+<div class="mb-4">
+  <a href="/item/{{ item.cote | urlencode }}?fonds={{ fonds.cote | urlencode }}" class="text-sm lien-retour">← Notice</a>
+</div>
+<h1 class="titre-etape mb-1">Index de personnes</h1>
+<p class="text-sm text-gray-500 mb-4">
+  Item <strong>{{ item.cote }}</strong> — {{ item.titre or '(sans titre)' }}.
+  <a href="/personnes?fonds={{ fonds.cote | urlencode }}" class="lien-discret">Index du fonds</a>
+</p>
+{% if erreur %}<div role="alert" class="message message-erreur mb-4" id="erreur-index">{{ erreur }}</div>{% endif %}
+
+<datalist id="roles-index">{% for r in roles %}<option value="{{ r }}">{% endfor %}</datalist>
+<datalist id="types-index">{% for t in types %}<option value="{{ t }}">{% endfor %}</datalist>
+
+<section class="section-page" aria-labelledby="titre-pieces-item" id="pieces-item">
+  <h2 id="titre-pieces-item" class="titre-section">Pièces ({{ pieces | length }})</h2>
+  {% if pieces %}
+  <table class="tableau-liste tableau-liste-borde">
+    <thead><tr><th scope="col">Pièce</th><th scope="col">Où</th><th scope="col">Personnes</th></tr></thead>
+    <tbody>
+      {% for pi in pieces %}
+      <tr data-piece="{{ pi.piece.id }}">
+        <td>{{ pi.type }}{% if pi.piece.titre %} : {{ pi.piece.titre }}{% endif %}</td>
+        <td class="text-sm">
+          {% if pi.emplacements %}<a href="{{ pi.lien }}">{{ pi.emplacements[0].fichier.nom_fichier }}</a>{% if pi.emplacements[0].page_imprimee %} · p. {{ pi.emplacements[0].page_imprimee }}{% endif %}{% if pi.emplacements | length > 1 %} (+{{ pi.emplacements | length - 1 }}){% endif %}
+          {% else %}<span class="text-gray-500">item entier</span>{% endif %}
+        </td>
+        <td>
+          <ul class="liste-simple">
+            {% for lp in pi.participations %}
+            <li><a href="/personnes/{{ lp.personne.id }}">{{ lp.personne.forme_retenue }}</a>
+              <span class="text-xs text-gray-500">{{ lp.role }}, {{ lp.certitude }}{% if lp.forme_lue %} — lu « {{ lp.forme_lue }} »{% endif %}</span>
+              {% if not est_lecture_seule() %}
+              <form method="post" action="/item/{{ item.cote | urlencode }}/index/participations/{{ lp.participation.id }}/supprimer?fonds={{ fonds.cote | urlencode }}" class="formulaire-en-ligne">
+                <button type="submit" class="bouton bouton-compact bouton-danger" aria-label="Retirer {{ lp.personne.forme_retenue }}">Retirer</button>
+              </form>{% endif %}
+            </li>
+            {% endfor %}
+          </ul>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}<p class="text-sm text-gray-500 italic">Aucune pièce indexée dans cet item.</p>{% endif %}
+</section>
+
+{% if createurs %}
+<section class="section-page" aria-labelledby="titre-createurs" id="createurs-nakala">
+  <h2 id="titre-createurs" class="titre-section">Créateurs déclarés sur Nakala</h2>
+  <p class="text-sm text-gray-500 mb-2">Proposés, jamais écrits d'office : choisir le rôle et ajouter.</p>
+  <ul class="liste-simple">
+    {% for c in createurs %}
+    <li data-createur="{{ c.nom }}">
+      {{ c.nom }}
+      {% if c.personne %}<span class="text-xs text-gray-500">→ <a href="/personnes/{{ c.personne.id }}">{{ c.personne.forme_retenue }}</a></span>
+      {% elif c.ambigus %}<span class="text-xs" data-ton="avert">ambigu ({{ c.ambigus | map(attribute='forme_retenue') | join(', ') }})</span>
+      {% else %}<span class="text-xs text-gray-500">nouvelle personne</span>{% endif %}
+      {% if c.deja %}<span class="text-xs text-gray-500">· déjà dans l'index de l'item</span>
+      {% elif not est_lecture_seule() and not c.ambigus %}
+      <form method="post" action="/item/{{ item.cote | urlencode }}/index/participations?fonds={{ fonds.cote | urlencode }}" class="formulaire-en-ligne">
+        <input type="hidden" name="nom" value="{{ c.nom }}">
+        <input type="hidden" name="type_piece" value="{{ type_item_entier }}">
+        <input type="text" name="role" value="Création" list="roles-index" required aria-label="Rôle de {{ c.nom }}" class="champ-compact champ-etroit">
+        <button type="submit" class="bouton bouton-compact">Ajouter</button>
+      </form>
+      {% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+</section>
+{% endif %}
+
+{% if not est_lecture_seule() %}
+<section class="section-page formulaire" aria-labelledby="titre-saisie" id="saisie-participation">
+  <h2 id="titre-saisie" class="titre-section">Ajouter une participation</h2>
+  <form method="post" action="/item/{{ item.cote | urlencode }}/index/participations?fonds={{ fonds.cote | urlencode }}">
+    <div class="champ-groupe">
+      <label for="s-nom" class="champ-libelle">Personne (une forme connue, ou un nouveau nom)</label>
+      <input id="s-nom" type="text" name="nom" required class="champ-texte">
+    </div>
+    <div class="champ-groupe">
+      <label for="s-role" class="champ-libelle">Rôle</label>
+      <input id="s-role" type="text" name="role" required list="roles-index" class="champ-texte">
+    </div>
+    <div class="champ-groupe">
+      <label for="s-type" class="champ-libelle">Type de pièce</label>
+      <input id="s-type" type="text" name="type_piece" value="{{ type_item_entier }}" list="types-index" class="champ-texte">
+    </div>
+    <div class="champ-groupe">
+      <label for="s-fichier" class="champ-libelle">Image</label>
+      <select id="s-fichier" name="fichier_id" class="champ-texte champ-auto">
+        <option value="">— item entier —</option>
+        {% for f in pages %}<option value="{{ f.id }}">{{ loop.index }}. {{ f.nom_fichier }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="champ-groupe">
+      <label for="s-page" class="champ-libelle">Page imprimée</label>
+      <input id="s-page" type="text" name="page_imprimee" class="champ-texte champ-etroit">
+    </div>
+    <div class="champ-groupe">
+      <label for="s-titre" class="champ-libelle">Titre de la pièce</label>
+      <input id="s-titre" type="text" name="titre" class="champ-texte">
+    </div>
+    <div class="champ-groupe">
+      <label for="s-certitude" class="champ-libelle">Certitude</label>
+      <select id="s-certitude" name="certitude" class="champ-texte champ-auto">
+        {% for code, libelle in certitudes.items() %}<option value="{{ code }}"{% if code == 'attribuee' %} selected{% endif %}>{{ libelle }}</option>{% endfor %}
+      </select>
+    </div>
+    <button type="submit" class="bouton bouton-principal">Ajouter</button>
+  </form>
+</section>
+{% endif %}
+
+<section class="section-page" aria-labelledby="titre-annexes" id="annexes-index">
+  <h2 id="titre-annexes" class="titre-section">Importer depuis une annexe</h2>
+  {% if annexes %}
+  <ul class="liste-simple">
+    {% for f in annexes %}
+    <li><code>{{ f.nom_fichier }}</code>
+      <a href="/item/{{ item.cote | urlencode }}/index/import?fonds={{ fonds.cote | urlencode }}&amp;annexe={{ f.id }}" class="bouton bouton-compact">Importer…</a></li>
+    {% endfor %}
+  </ul>
+  <p class="text-xs text-gray-500 mt-1">Un aperçu montre ce qui serait écrit avant toute écriture ; l'import forme un lot annulable.</p>
+  {% else %}<p class="text-sm text-gray-500 italic">Aucune annexe (tableur ou JSON) dans cet item.</p>{% endif %}
+</section>
+{% endblock %}

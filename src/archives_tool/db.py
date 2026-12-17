@@ -35,11 +35,12 @@ class BaseAMettreAJour(SchemaIncompatible):
     """La base date d'après REF-4 mais une migration suivante n'y est pas
     appliquée."""
 
-    def __init__(self, colonne: str) -> None:
-        """`colonne` : « table.colonne »."""
+    def __init__(self, colonne: str, *, table: bool = False) -> None:
+        """`colonne` : « table.colonne », ou le nom d'une table si `table`."""
+        manque = f"table {colonne}" if table else f"colonne {colonne}"
         super().__init__(
-            f"Le schéma de cette base n'est pas à jour (colonne "
-            f"{colonne} absente) : la mettre à jour avec `uv run "
+            f"Le schéma de cette base n'est pas à jour ({manque} "
+            "absente) : la mettre à jour avec `uv run "
             "alembic -x db=<chemin de la base> upgrade head`. Une base de "
             "démonstration se recrée avec `archives-tool demo init --force`."
         )
@@ -54,6 +55,10 @@ _COLONNES_POSTERIEURES: tuple[tuple[str, str], ...] = (
     ("session_import", "cible_data"),
     ("fichier", "role"),
 )
+
+#: Tables créées par les migrations postérieures (sans colonne ajoutée à
+#: une table existante) : leur absence signale aussi une base à mettre à jour.
+_TABLES_POSTERIEURES: tuple[str, ...] = ("personne",)
 
 
 def verifier_schema(
@@ -82,6 +87,9 @@ def verifier_schema(
         )
         if presentes and colonne not in presentes:
             raise BaseAMettreAJour(f"{table}.{colonne}")
+    for table in _TABLES_POSTERIEURES:
+        if not _colonnes(dbapi_connection, table):
+            raise BaseAMettreAJour(table, table=True)
 
 
 def _colonnes(dbapi_connection, table: str) -> set[str]:  # noqa: ANN001

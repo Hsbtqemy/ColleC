@@ -54,6 +54,65 @@ class SourceTexte(enum.StrEnum):
     MANUEL = "manuel"
 
 
+class GenrePersonne(enum.StrEnum):
+    """Une personne, ou un collectif (pseudonyme partagé, cadrage § 6)."""
+
+    PERSONNE = "personne"
+    COLLECTIF = "collectif"
+
+
+class GenreVariante(enum.StrEnum):
+    """Nature d'une variante du nom d'une personne (TRA-1, cadrage § 6)."""
+
+    GRAPHIE = "graphie"
+    SIGNATURE = "signature"
+    MONOGRAMME = "monogramme"
+    PSEUDONYME = "pseudonyme"
+    NOM_CIVIL = "nom_civil"
+
+
+LIBELLES_GENRE_VARIANTE: dict[str, str] = {
+    "graphie": "graphie",
+    "signature": "signature",
+    "monogramme": "monogramme",
+    "pseudonyme": "pseudonyme",
+    "nom_civil": "nom civil",
+}
+
+
+class TypeLienPersonne(enum.StrEnum):
+    """`pseudonyme_de` : la personne (un collectif) est le pseudonyme de la
+    personne liée, l'un de ses membres."""
+
+    PSEUDONYME_DE = "pseudonyme_de"
+
+
+class Certitude(enum.StrEnum):
+    """Ce qui fonde une participation : une signature lue, une attribution
+    (un index, une source), un doute."""
+
+    SIGNEE = "signee"
+    ATTRIBUEE = "attribuee"
+    DOUTEUSE = "douteuse"
+
+
+LIBELLES_CERTITUDE: dict[str, str] = {
+    "signee": "signée",
+    "attribuee": "attribuée",
+    "douteuse": "douteuse",
+}
+
+
+class FormeLot(enum.StrEnum):
+    """Ce qu'un lot de l'index a fait : un import (index tabulaire, ours,
+    tableau de personnes) ou une fusion de personnes."""
+
+    TABLEAU = "tableau"
+    OURS = "ours"
+    PERSONNES = "personnes"
+    FUSION = "fusion"
+
+
 class TypeOperationFichier(enum.StrEnum):
     RENAME = "rename"
     MOVE = "move"

@@ -171,3 +171,30 @@ def test_une_base_sans_la_cible_d_import_dit_de_la_mettre_a_jour(
     with pytest.raises(BaseAMettreAJour, match=r"session_import\.cible_data"):
         engine.connect()
     engine.dispose()
+
+
+def test_une_base_sans_l_index_de_personnes_dit_de_la_mettre_a_jour(
+    tmp_path: Path,
+) -> None:
+    """TRA-1 : base à jour jusqu'au texte des pages, sans la table `personne`."""
+    from archives_tool.db import BaseAMettreAJour
+
+    chemin = tmp_path / "index.db"
+    conn = sqlite3.connect(chemin)
+    conn.execute(
+        "CREATE TABLE collection (id INTEGER PRIMARY KEY, parent_id INTEGER, "
+        "titre_nakala TEXT, nakala_modifiable BOOLEAN)"
+    )
+    conn.execute(
+        "CREATE TABLE item (id INTEGER PRIMARY KEY, nakala_modifiable BOOLEAN)"
+    )
+    conn.execute(
+        "CREATE TABLE session_import (id INTEGER PRIMARY KEY, cible_data TEXT)"
+    )
+    conn.execute("CREATE TABLE fichier (id INTEGER PRIMARY KEY, role TEXT)")
+    conn.commit()
+    conn.close()
+    engine = creer_engine(chemin)
+    with pytest.raises(BaseAMettreAJour, match=r"table personne absente"):
+        engine.connect()
+    engine.dispose()

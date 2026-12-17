@@ -1,0 +1,173 @@
+{# Import d'une annexe dans l'index (TRA-1) : profil saisi (colonnes
+   proposées d'après leurs noms), aperçu ligne par ligne, puis écriture en lot.
+
+   Variables : item, fonds, annexe, valeurs (champs du profil), entetes,
+   intitules (rôles lus dans un ours), erreur_lecture, erreur_profil,
+   plan (PlanIndex ou None), Verdict, libelles_verdict, certitudes,
+   bilan (BilanImport après écriture, ou None). #}
+{% extends "base.html" %}
+{% block title %}Importer {{ annexe.nom_fichier }} — {{ item.cote }} · ColleC{% endblock %}
+
+{% macro colonne(nom, libelle, requis=False) %}
+<div class="champ-groupe">
+  <label for="c-{{ nom }}" class="champ-libelle">{{ libelle }}</label>
+  <select id="c-{{ nom }}" name="{{ nom }}" class="champ-texte champ-auto"{% if requis %} required{% endif %}>
+    <option value="">—</option>
+    {% for e in entetes %}<option value="{{ e }}"{% if valeurs.get(nom) == e %} selected{% endif %}>{{ e }}</option>{% endfor %}
+  </select>
+</div>
+{% endmacro %}
+{% macro texte(nom, libelle, classe='') %}
+<div class="champ-groupe">
+  <label for="t-{{ nom }}" class="champ-libelle">{{ libelle }}</label>
+  <input id="t-{{ nom }}" type="text" name="{{ nom }}" value="{{ valeurs.get(nom) or '' }}" class="champ-texte {{ classe }}">
+</div>
+{% endmacro %}
+
+{% block content %}
+{% set forme = valeurs.forme %}
+<div class="mb-4">
+  <a href="/item/{{ item.cote | urlencode }}/index?fonds={{ fonds.cote | urlencode }}" class="text-sm lien-retour">← Index de l'item</a>
+</div>
+<h1 class="titre-etape mb-1">Importer <code>{{ annexe.nom_fichier }}</code></h1>
+<p class="text-sm text-gray-500 mb-4">
+  Item <strong>{{ item.cote }}</strong>. Rapprochement exact des noms (accents et casse ignorés) ;
+  un rôle absent de la table est montré, pas inventé.
+  {% if not bilan %}Rien n'est écrit tant que vous n'avez pas confirmé.{% endif %}
+</p>
+
+{% if bilan %}
+<div role="status" class="message message-succes mb-4" id="bilan-index">
+  {% if bilan.lot %}
+  Écrit : {{ bilan.pieces }} pièce(s), {{ bilan.participations }} participation(s),
+  {{ bilan.personnes }} personne(s), {{ bilan.variantes }} variante(s).
+  <form method="post" action="/index/lots/{{ bilan.lot.id }}/annuler" class="formulaire-en-ligne" data-envoi-unique>
+    <button type="submit" class="bouton bouton-compact">Annuler ce lot</button>
+  </form>
+  <a href="/item/{{ item.cote | urlencode }}/index?fonds={{ fonds.cote | urlencode }}" class="lien-discret">Voir l'index de l'item</a>
+  {% else %}Rien à écrire.{% endif %}
+</div>
+{% endif %}
+
+{% if erreur_lecture %}<div role="alert" class="message message-erreur mb-4" id="erreur-lecture">Lecture impossible : {{ erreur_lecture }}</div>{% endif %}
+{% if erreur_profil %}<div role="alert" class="message message-erreur mb-4" id="erreur-profil">Profil incomplet : {{ erreur_profil }}</div>{% endif %}
+
+<form method="get" action="/item/{{ item.cote | urlencode }}/index/import" class="formulaire section-page" id="profil-index">
+  <input type="hidden" name="fonds" value="{{ fonds.cote }}">
+  <input type="hidden" name="annexe" value="{{ annexe.id }}">
+  <div class="champ-groupe">
+    <label for="p-forme" class="champ-libelle">Forme</label>
+    <select id="p-forme" name="forme" class="champ-texte champ-auto">
+      <option value="tableau"{% if forme == 'tableau' %} selected{% endif %}>index tabulaire (une ligne par image)</option>
+      <option value="ours"{% if forme == 'ours' %} selected{% endif %}>ours (JSON « rôle : nom »)</option>
+      <option value="personnes"{% if forme == 'personnes' %} selected{% endif %}>tableau de personnes</option>
+    </select>
+  </div>
+  {% if forme == 'tableau' %}
+    {{ colonne('colonne_image', "Colonne de l'image (nom sans extension, ou rang)", True) }}
+    <div class="champ-groupe">
+      <label for="p-corr" class="champ-libelle">L'image se désigne par</label>
+      <select id="p-corr" name="correspondance_image" class="champ-texte champ-auto">
+        <option value="nom"{% if valeurs.get('correspondance_image', 'nom') == 'nom' %} selected{% endif %}>son nom</option>
+        <option value="ordre"{% if valeurs.get('correspondance_image') == 'ordre' %} selected{% endif %}>son rang dans l'item (1, 2, 3…)</option>
+      </select>
+    </div>
+    {{ colonne('colonne_personne', 'Colonne de la personne', True) }}
+    {{ texte('separateur_personnes', 'Séparateur de plusieurs personnes (facultatif, p. ex. |)', 'champ-etroit') }}
+    {{ texte('role', 'Rôle (le même pour toutes les lignes)') }}
+    {{ colonne('colonne_role', 'ou colonne du rôle') }}
+    {{ colonne('colonne_page_imprimee', 'Colonne de la page imprimée') }}
+    {{ colonne('colonne_titre', 'Colonne du titre de la pièce') }}
+    {{ texte('type_piece', 'Type de pièce') }}
+  {% elif forme == 'ours' %}
+    {{ texte('cles', 'Clés JSON des entrées « rôle : nom » (séparées par des virgules)') }}
+    {{ texte('type_piece_ours', 'Type de pièce') }}
+  {% else %}
+    {{ colonne('colonne_forme', 'Colonne de la forme publiée', True) }}
+    {{ texte('separateur_formes', 'Séparateur de plusieurs formes', 'champ-etroit') }}
+    {{ texte('marqueur_pseudonyme', 'Marque d\'un pseudonyme', 'champ-etroit') }}
+    {{ colonne('colonne_nom', 'Colonne du nom') }}
+    {{ colonne('colonne_prenom', 'Colonne du prénom') }}
+    {{ colonne('colonne_naissance', 'Colonne de la naissance') }}
+    {{ colonne('colonne_mort', 'Colonne de la mort') }}
+    {{ colonne('colonne_forme_retenue', 'Colonne de la forme retenue') }}
+    {{ colonne('colonne_liens', 'Colonne des liens') }}
+  {% endif %}
+  {% if forme != 'personnes' %}
+  <div class="champ-groupe">
+    <label for="p-roles" class="champ-libelle">Table des rôles : « intitulé lu = rôle », une par ligne{% if intitules %} (intitulés lus à compléter){% endif %}</label>
+    <textarea id="p-roles" name="roles" rows="{{ [4, (valeurs.get('roles') or '').count('\n') + 2] | max }}" class="champ-texte">{{ valeurs.get('roles') or '' }}</textarea>
+  </div>
+  <div class="champ-groupe">
+    <label for="p-certitude" class="champ-libelle">Certitude</label>
+    <select id="p-certitude" name="certitude" class="champ-texte champ-auto">
+      {% for code, libelle in certitudes.items() %}<option value="{{ code }}"{% if valeurs.get('certitude', 'attribuee') == code %} selected{% endif %}>{{ libelle }}</option>{% endfor %}
+    </select>
+  </div>
+  {% endif %}
+  <button type="submit" class="bouton bouton-compact">{% if plan %}Recalculer l'aperçu{% else %}Voir l'aperçu{% endif %}</button>
+</form>
+
+{% if plan %}
+{% set lignes = plan.personnes if forme == 'personnes' else plan.lignes %}
+<div class="flex gap-3 mb-4 flex-wrap" id="comptes-index">
+  {% for v in Verdict %}
+  <div class="compteur"><div class="compteur-valeur"{% if v == Verdict.NON_COMPRISE and plan.nombre(v) %} data-ton="avert"{% endif %}>{{ plan.nombre(v) }}</div><div class="text-xs text-gray-500">{{ libelles_verdict[v] }}</div></div>
+  {% endfor %}
+  {% if forme != 'personnes' %}
+  <div class="compteur"><div class="compteur-valeur">{{ plan.rapprochees }}</div><div class="text-xs text-gray-500">nom(s) rapproché(s)</div></div>
+  {% endif %}
+  <div class="compteur"><div class="compteur-valeur">{{ plan.nouvelles | length }}</div><div class="text-xs text-gray-500">personne(s) nouvelle(s)</div></div>
+</div>
+{% for e in plan.erreurs %}<p class="message message-erreur mb-2">{{ e }}</p>{% endfor %}
+{% if plan.roles_inconnus %}
+<div class="message message-avert mb-3" id="roles-inconnus">
+  Rôles absents de la table, lignes non importées :
+  {% for intitule, n in plan.roles_inconnus.most_common() %}« {{ intitule }} » × {{ n }}{% if not loop.last %}, {% endif %}{% endfor %}.
+</div>
+{% endif %}
+{% if plan.suggestions %}
+<details class="details-liste mb-3" id="suggestions-import">
+  <summary>{{ plan.suggestions | length }} personne(s) nouvelle(s) qui ressemblent à une personne de l'index</summary>
+  <ul>
+    {% for cle, trouvees in plan.suggestions.items() %}
+    <li>« {{ plan.nouvelles[cle] }} » : peut-être {% for s in trouvees %}<a href="/personnes/{{ s.personne.id }}">{{ s.personne.forme_retenue }}</a>{% if not loop.last %}, {% endif %}{% endfor %} — à fusionner après l'import si c'est la même.</li>
+    {% endfor %}
+  </ul>
+</details>
+{% endif %}
+
+<table class="tableau-liste tableau-liste-borde mb-5" id="lignes-index">
+  <thead>
+    {% if forme == 'personnes' %}
+    <tr><th scope="col">Ligne</th><th scope="col">Forme retenue</th><th scope="col">Variantes</th><th scope="col">Verdict</th></tr>
+    {% else %}
+    <tr><th scope="col">Ligne</th><th scope="col">Image</th><th scope="col">Nom(s)</th><th scope="col">Rôle</th><th scope="col">Verdict</th></tr>
+    {% endif %}
+  </thead>
+  <tbody>
+    {% for lg in lignes %}
+    <tr data-verdict="{{ lg.verdict.value }}">
+      <td class="text-sm">{{ lg.numero }}</td>
+      {% if forme == 'personnes' %}
+      <td>{{ lg.forme_retenue }}{% if lg.existante %} <span class="text-xs text-gray-500">→ <a href="/personnes/{{ lg.existante.id }}">existante</a></span>{% endif %}</td>
+      <td class="text-sm">{% for f, g in (lg.variantes_nouvelles if lg.existante else lg.variantes) %}{{ f }} <span class="text-gray-500">({{ g }})</span>{% if not loop.last %}, {% endif %}{% endfor %}</td>
+      {% else %}
+      <td class="text-sm">{% if lg.image %}<code>{{ lg.image.nom_fichier }}</code>{% elif forme == 'ours' %}<span class="text-gray-500">item entier</span>{% endif %}{% if lg.page_imprimee %} · p. {{ lg.page_imprimee }}{% endif %}</td>
+      <td>{% for n in lg.noms %}{% if n.personne %}<a href="/personnes/{{ n.personne.id }}">{{ n.forme }}</a>{% else %}{{ n.forme }} <span class="text-xs text-gray-500">({{ 'ambigu' if n.ambigus else 'nouvelle' }})</span>{% endif %}{% if not loop.last %}, {% endif %}{% endfor %}</td>
+      <td class="text-sm">{{ lg.role or lg.intitule or '' }}</td>
+      {% endif %}
+      <td class="text-sm">{{ libelles_verdict[lg.verdict] }}{% if lg.raison %} — {{ lg.raison }}{% endif %}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+
+{% if not est_lecture_seule() and not bilan %}
+<form method="post" action="/item/{{ item.cote | urlencode }}/index/import?fonds={{ fonds.cote | urlencode }}&amp;annexe={{ annexe.id }}" data-envoi-unique id="ecrire-index">
+  {% for nom, valeur in valeurs.items() if valeur %}<input type="hidden" name="{{ nom }}" value="{{ valeur }}">{% endfor %}
+  <button type="submit" class="bouton bouton-principal"{% if not plan.a_ecrire %} disabled{% endif %}>Écrire</button>
+</form>
+{% endif %}
+{% endif %}
+{% endblock %}

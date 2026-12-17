@@ -1,0 +1,58 @@
+{# Index de personnes (TRA-1) : toute la base, un fonds ou une collection
+   (sous-collections comprises), calculé en remontant des items.
+
+   Variables : entrees (EntreeIndex), fonds, collection (ou None), q,
+   filtres (paramètres du périmètre, encodés). #}
+{% extends "base.html" %}
+{% block title %}Personnes · ColleC{% endblock %}
+
+{% block content %}
+<div class="mb-4">
+  <h1 class="titre-page">Personnes</h1>
+  <p class="text-sm text-gray-500 mt-1">
+    {% if collection %}Index de la collection <strong>{{ collection.titre }}</strong> (sous-collections comprises).
+    {% elif fonds %}Index du fonds <strong>{{ fonds.titre }}</strong>.
+    {% else %}Index de toute la base.{% endif %}
+    Le nombre de pièces se calcule depuis les items ; rien ne se saisit à ce niveau.
+  </p>
+</div>
+
+<form method="get" action="/personnes" class="formulaire-en-ligne mb-4" role="search">
+  {% if fonds %}<input type="hidden" name="fonds" value="{{ fonds.cote }}">{% endif %}
+  {% if collection %}<input type="hidden" name="collection" value="{{ collection.cote }}">{% endif %}
+  <input type="search" name="q" value="{{ q }}" aria-label="Chercher une personne"
+         placeholder="Nom ou variante" class="champ-compact">
+  <button type="submit" class="bouton bouton-compact">Chercher</button>
+  {% if fonds or collection %}<a href="/personnes" class="lien-discret">Toute la base</a>{% endif %}
+</form>
+
+<p class="text-sm mb-4" id="exports-index">
+  Exporter l'index :
+  <a href="/personnes/export.csv{% if filtres %}?{{ filtres }}{% endif %}" class="lien-discret">CSV</a> ·
+  <a href="/personnes/export.xlsx{% if filtres %}?{{ filtres }}{% endif %}" class="lien-discret">xlsx</a>
+  · <a href="/index/lots" class="lien-discret">Lots d'import et fusions</a>
+</p>
+
+{% if entrees %}
+<table class="tableau-liste tableau-liste-borde section-page" id="index-personnes">
+  <thead>
+    <tr><th scope="col">Personne</th><th scope="col">Dates</th><th scope="col">Pièces</th><th scope="col">Rôles</th></tr>
+  </thead>
+  <tbody>
+    {% for e in entrees %}
+    <tr>
+      <td><a href="/personnes/{{ e.personne.id }}">{{ e.personne.forme_retenue }}</a>
+        {% if e.personne.genre == 'collectif' %}<span class="text-xs text-gray-500">(collectif)</span>{% endif %}</td>
+      <td class="text-sm text-gray-500">{% if e.personne.naissance or e.personne.mort %}{{ e.personne.naissance or '?' }}–{{ e.personne.mort or '' }}{% endif %}</td>
+      <td data-nb-pieces>{{ e.nb_pieces }}</td>
+      <td class="text-sm">{{ e.roles | join(', ') }}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<p class="text-sm text-gray-500 italic">Aucune personne dans ce périmètre{% if q %} pour « {{ q }} »{% endif %}.
+  L'index se remplit depuis la page « Index » d'un item (saisie, import d'une annexe) ou par
+  <code>archives-tool index importer</code>.</p>
+{% endif %}
+{% endblock %}

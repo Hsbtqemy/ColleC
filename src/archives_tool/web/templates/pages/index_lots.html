@@ -1,0 +1,42 @@
+{# Lots de l'index (TRA-1) : imports et fusions, annulables.
+   Variables : lots (LotIndex), annule (id du lot qu'on vient d'annuler). #}
+{% extends "base.html" %}
+{% block title %}Lots de l'index · ColleC{% endblock %}
+
+{% block content %}
+<div class="mb-4">
+  <a href="/personnes" class="text-sm lien-retour">← Personnes</a>
+</div>
+<h1 class="titre-page mb-2">Lots de l'index</h1>
+<p class="text-sm text-gray-500 mb-4">
+  Chaque import d'index et chaque fusion de personnes forme un lot. Annuler un import
+  retire ce qu'il a créé (pièces, participations, variantes, personnes restées sans
+  participation) ; annuler une fusion rend la personne absorbée.
+</p>
+{% if annule %}<div role="status" class="message message-succes mb-4" id="lot-annule">Lot annulé.</div>{% endif %}
+{% if lots %}
+<table class="tableau-liste tableau-liste-borde section-page" id="lots-index">
+  <thead><tr><th scope="col">Date</th><th scope="col">Nature</th><th scope="col">Source</th><th scope="col">Créé</th><th scope="col">État</th></tr></thead>
+  <tbody>
+    {% for lot in lots %}
+    <tr data-lot="{{ lot.id }}">
+      <td class="text-sm">{{ lot.cree_le.strftime('%Y-%m-%d %H:%M') }}</td>
+      <td>{{ lot.forme }}</td>
+      <td class="text-sm">{{ lot.source }}</td>
+      <td class="text-sm text-gray-500">{% for k, n in (lot.bilan or {}).items() if n %}{{ n }} {{ k }}{% if not loop.last %}, {% endif %}{% endfor %}</td>
+      <td>
+        {% if lot.annule %}<span class="text-sm text-gray-500">annulé le {{ lot.annule_le.strftime('%Y-%m-%d') }}</span>
+        {% elif not est_lecture_seule() %}
+        <form method="post" action="/index/lots/{{ lot.id }}/annuler" data-envoi-unique>
+          <button type="submit" class="bouton bouton-compact bouton-danger">Annuler</button>
+        </form>
+        {% else %}actif{% endif %}
+      </td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<p class="text-sm text-gray-500 italic">Aucun lot.</p>
+{% endif %}
+{% endblock %}

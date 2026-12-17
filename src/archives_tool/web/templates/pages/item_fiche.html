@@ -50,6 +50,12 @@
      title="Lire la couche texte des PDF et la description Nakala des images (aperçu avant d'écrire)">
     Texte des pages
   </a>
+  {# TRA-1 : index de personnes de l'item (pièces, saisie, import d'annexe). #}
+  <a href="/item/{{ item.cote | urlencode }}/index?fonds={{ fonds.cote | urlencode }}"
+     class="bouton"
+     title="Personnes de l'item : pièces indexées, saisie, import d'une annexe">
+    Index
+  </a>
   <a href="{{ visionneuse_url }}"
      class="bouton">
     Visionneuse →

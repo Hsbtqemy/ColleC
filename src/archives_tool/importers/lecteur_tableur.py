@@ -1,4 +1,4 @@
-"""Lecture d'un tableur (CSV ou xlsx) selon un profil d'import.
+"""Lecture d'un tableur (CSV, xlsx, xls ou ods) selon un profil d'import.
 
 Retourne une liste de dictionnaires `{nom_colonne: valeur}`. Les
 valeurs sont déjà normalisées :
@@ -12,7 +12,8 @@ du texte pour préserver les dates archivistiques incertaines
 (« s.d. », « vers 1923 ») telles quelles. Le mapping en aval se
 chargera de l'interprétation.
 
-Lecture par le module `csv` et openpyxl (REF-2 : pandas retiré). Le
+Lecture par le module `csv`, openpyxl, xlrd (`.xls`, TRA-1) et la
+bibliothèque standard (`.ods` : zip + XML) ; pandas retiré par REF-2. Le
 lecteur reproduit les conventions de pandas sur lesquelles reposent
 les imports existants (noms `Unnamed: N`, suffixes `.1`, valeurs NA,
 rendu texte des nombres Excel) ; elles sont nommées ici pour pouvoir
@@ -38,13 +39,17 @@ class LectureTableurErreur(Exception):
     """Erreur de lecture du tableur (fichier absent, feuille manquante, ...)."""
 
 
-# Extensions de tableur reconnues par le lecteur. Le `.xls` (Excel
-# 97-2003) n'en fait pas partie : openpyxl ne le lit pas.
-EXTENSIONS_TABLEUR: frozenset[str] = frozenset({".xlsx", ".csv", ".tsv"})
-
-_MESSAGE_XLS = (
-    "Le format .xls (Excel 97-2003) n'est pas lu : enregistrer le classeur en .xlsx."
+# Extensions de tableur reconnues par le lecteur.
+EXTENSIONS_TABLEUR: frozenset[str] = frozenset(
+    {".xlsx", ".xls", ".ods", ".csv", ".tsv"}
 )
+
+#: Taille maximale du `content.xml` d'un `.ods`, décompressé (garde contre
+#: une archive piégée).
+_TAILLE_MAX_CONTENU_ODS = 200 * 1024 * 1024
+#: Largeur maximale d'une ligne d'`.ods` : les cellules vides répétées en
+#: fin de ligne (`number-columns-repeated` = 16 384) ne sont pas dépliées.
+_LARGEUR_MAX_ODS = 1024
 
 # Valeurs brutes lues comme nulles avant toute normalisation, héritées
 # de la liste par défaut de pandas (`keep_default_na`) que le lecteur
@@ -151,8 +156,6 @@ Grille = list[list[str | None]]
 def _verifier_fichier(chemin: Path) -> str:
     """Contrôle extension et présence ; renvoie l'extension en minuscules."""
     ext = chemin.suffix.lower()
-    if ext == ".xls":
-        raise LectureTableurErreur(_MESSAGE_XLS)
     if ext not in EXTENSIONS_TABLEUR:
         raise LectureTableurErreur(f"Extension non supportée : {ext!r}.")
     if not chemin.is_file():
@@ -222,6 +225,177 @@ def _grille_xlsx(chemin: Path, feuille: str | None, nb_lignes: int | None) -> Gr
     return grille
 
 
+def _rogner(grille: Grille) -> Grille:
+    """Retire les cellules vides en fin de ligne et les lignes vides en fin
+    de feuille (comme pour le xlsx)."""
+    for cellules in grille:
+        while cellules and cellules[-1] == "":
+            cellules.pop()
+    while grille and not grille[-1]:
+        grille.pop()
+    return grille
+
+
+def _cellule_xls(cellule: Any, datemode: int) -> str | None:
+    """Rendu texte d'une cellule xlrd, aligné sur `_cellule_excel`."""
+    import xlrd
+
+    if cellule.ctype in (xlrd.XL_CELL_EMPTY, xlrd.XL_CELL_BLANK):
+        return ""
+    if cellule.ctype == xlrd.XL_CELL_ERROR:
+        return None
+    if cellule.ctype == xlrd.XL_CELL_BOOLEAN:
+        return str(bool(cellule.value))
+    if cellule.ctype == xlrd.XL_CELL_DATE:
+        try:
+            return str(xlrd.xldate.xldate_as_datetime(cellule.value, datemode))
+        except (ValueError, OverflowError, xlrd.xldate.XLDateError):
+            return str(cellule.value)
+    valeur = cellule.value
+    if isinstance(valeur, float) and valeur.is_integer():
+        return str(int(valeur))
+    return str(valeur)
+
+
+def _grille_xls(chemin: Path, feuille: str | None, nb_lignes: int | None) -> Grille:
+    """Lit un classeur Excel 97-2003 (xlrd, lecture seule)."""
+    import xlrd
+
+    try:
+        classeur = xlrd.open_workbook(chemin, on_demand=True)
+    except (xlrd.XLRDError, OSError, ValueError, AssertionError) as e:
+        raise LectureTableurErreur(f"Classeur xls illisible : {e}") from e
+    try:
+        noms = classeur.sheet_names()
+        if feuille and feuille not in noms:
+            raise LectureTableurErreur(
+                f"Feuille {feuille!r} absente du classeur (feuilles : {', '.join(noms)})."
+            )
+        onglet = (
+            classeur.sheet_by_name(feuille) if feuille else classeur.sheet_by_index(0)
+        )
+        fin = onglet.nrows if nb_lignes is None else min(onglet.nrows, nb_lignes)
+        grille: Grille = [
+            [_cellule_xls(c, classeur.datemode) for c in onglet.row(i)]
+            for i in range(fin)
+        ]
+    finally:
+        classeur.release_resources()
+    return _rogner(grille)
+
+
+_NS_ODS = {
+    "table": "urn:oasis:names:tc:opendocument:xmlns:table:1.0",
+    "text": "urn:oasis:names:tc:opendocument:xmlns:text:1.0",
+    "office": "urn:oasis:names:tc:opendocument:xmlns:office:1.0",
+}
+
+
+def _attr_ods(
+    element: Any, espace: str, nom: str, defaut: str | None = None
+) -> str | None:
+    return element.get(f"{{{_NS_ODS[espace]}}}{nom}", defaut)
+
+
+def _texte_ods(paragraphe: Any) -> str:
+    """Texte d'un `text:p`, espaces (`text:s`), tabulations et sauts compris."""
+    morceaux = [paragraphe.text or ""]
+    for enfant in paragraphe:
+        balise = enfant.tag.rsplit("}", 1)[-1]
+        if balise == "s":
+            morceaux.append(" " * int(_attr_ods(enfant, "text", "c", "1") or 1))
+        elif balise == "tab":
+            morceaux.append("\t")
+        elif balise == "line-break":
+            morceaux.append("\n")
+        else:
+            morceaux.append(_texte_ods(enfant))
+        morceaux.append(enfant.tail or "")
+    return "".join(morceaux)
+
+
+def _cellule_ods(cellule: Any) -> str:
+    """Valeur d'une cellule ODS : la valeur typée pour un nombre, une date ou
+    un booléen (pas son affichage formaté), sinon le texte."""
+    genre = _attr_ods(cellule, "office", "value-type")
+    if genre in ("float", "percentage", "currency"):
+        brute = _attr_ods(cellule, "office", "value") or ""
+        try:
+            nombre = float(brute)
+        except ValueError:
+            return brute
+        return str(int(nombre)) if nombre.is_integer() else brute
+    if genre == "date":
+        return (_attr_ods(cellule, "office", "date-value") or "").replace("T", " ")
+    if genre == "boolean":
+        return (
+            "True"
+            if _attr_ods(cellule, "office", "boolean-value") == "true"
+            else "False"
+        )
+    paragraphes = cellule.findall("text:p", _NS_ODS)
+    return "\n".join(_texte_ods(p) for p in paragraphes)
+
+
+def _ligne_ods(ligne: Any) -> list[str | None]:
+    cellules: list[str | None] = []
+    for cellule in ligne:
+        if cellule.tag.rsplit("}", 1)[-1] not in ("table-cell", "covered-table-cell"):
+            continue
+        repetition = int(
+            _attr_ods(cellule, "table", "number-columns-repeated", "1") or 1
+        )
+        valeur = _cellule_ods(cellule)
+        place = _LARGEUR_MAX_ODS - len(cellules)
+        if valeur == "" and len(cellules) + repetition >= _LARGEUR_MAX_ODS:
+            break  # vides répétés jusqu'au bout de la feuille
+        cellules.extend([valeur] * min(repetition, place))
+        if len(cellules) >= _LARGEUR_MAX_ODS:
+            break
+    while cellules and cellules[-1] == "":
+        cellules.pop()
+    return cellules
+
+
+def _grille_ods(chemin: Path, feuille: str | None, nb_lignes: int | None) -> Grille:
+    """Lit une feuille OpenDocument (zip + XML, bibliothèque standard)."""
+    from xml.etree import ElementTree
+
+    try:
+        with zipfile.ZipFile(chemin) as archive:
+            info = archive.getinfo("content.xml")
+            if info.file_size > _TAILLE_MAX_CONTENU_ODS:
+                raise LectureTableurErreur("Classeur ods trop volumineux.")
+            racine = ElementTree.fromstring(archive.read(info))
+    except (zipfile.BadZipFile, KeyError, OSError, ElementTree.ParseError) as e:
+        raise LectureTableurErreur(f"Classeur ods illisible : {e}") from e
+    onglets = racine.findall(".//table:table", _NS_ODS)
+    noms = [_attr_ods(o, "table", "name") or "" for o in onglets]
+    if feuille and feuille not in noms:
+        raise LectureTableurErreur(
+            f"Feuille {feuille!r} absente du classeur (feuilles : {', '.join(noms)})."
+        )
+    if not onglets:
+        return []
+    onglet = onglets[noms.index(feuille)] if feuille else onglets[0]
+    grille: Grille = []
+    vides_en_attente = 0
+    for ligne in onglet.iter(f"{{{_NS_ODS['table']}}}table-row"):
+        if nb_lignes is not None and len(grille) >= nb_lignes:
+            break
+        repetition = int(_attr_ods(ligne, "table", "number-rows-repeated", "1") or 1)
+        cellules = _ligne_ods(ligne)
+        if not cellules:
+            vides_en_attente += repetition  # dépliées seulement si une ligne suit
+            continue
+        grille.extend([] for _ in range(vides_en_attente))
+        vides_en_attente = 0
+        grille.extend(list(cellules) for _ in range(min(repetition, 1000)))
+    if nb_lignes is not None:
+        del grille[nb_lignes:]
+    return _rogner(grille)
+
+
 def _decoder(chemin: Path, encodages: tuple[str, ...]) -> str:
     """Décode le fichier avec le premier encodage qui réussit."""
     donnees = chemin.read_bytes()
@@ -271,6 +445,10 @@ def _lire_grille(
 ) -> Grille:
     if ext == ".xlsx":
         return _grille_xlsx(chemin, feuille, nb_lignes)
+    if ext == ".xls":
+        return _grille_xls(chemin, feuille, nb_lignes)
+    if ext == ".ods":
+        return _grille_ods(chemin, feuille, nb_lignes)
     sep = "\t" if ext == ".tsv" else separateur
     return _grille_csv(_decoder(chemin, encodages), sep, nb_lignes)
 

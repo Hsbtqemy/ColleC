@@ -1780,6 +1780,58 @@ aside.panneau-fichiers[data-pinned="true"] .panneau-fichiers-label-vertical {
   width: 4.5em;
 }
 
+/* Index de personnes (TRA-1) : listes sans puces, pièces d'une personne en
+   vignettes. */
+.liste-simple {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.liste-simple > li {
+  padding: var(--espace-2) 0;
+}
+
+.index-item {
+  margin-left: var(--espace-12);
+}
+
+.index-pieces {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--espace-8);
+  list-style: none;
+  margin: var(--espace-6) 0 0;
+  padding: 0;
+}
+
+.index-piece {
+  width: 9rem;
+  font-size: var(--texte-mini);
+}
+
+.index-piece-lien {
+  display: block;
+  color: inherit;
+  text-decoration: none;
+}
+
+.index-piece-lien:hover,
+.index-piece-lien:focus-visible {
+  text-decoration: underline;
+}
+
+.index-vignette {
+  display: block;
+  width: 100%;
+  height: 7rem;
+  object-fit: contain;
+  margin-bottom: var(--espace-2);
+  background: var(--gris-100);
+  border: 1px solid var(--trait);
+  border-radius: var(--arrondi);
+}
+
 /* Visionneuse PDF : barre de contrôles, pages en défilement continu
    (rendues par visionneuse_pdf.js). */
 .visionneuse-pdf {

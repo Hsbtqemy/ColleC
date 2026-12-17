@@ -218,7 +218,7 @@ def attacher_tableur(
     if ext not in EXTENSIONS_TABLEUR:
         raise TableurInvalide(
             f"Format non supporté ({ext or 'sans extension'}). "
-            "Formats acceptés : xlsx, csv, tsv (un .xls s'enregistre en .xlsx)."
+            "Formats acceptés : xlsx, xls, ods, csv, tsv."
         )
     if len(contenu) > TAILLE_MAX_TABLEUR:
         raise TableurInvalide(

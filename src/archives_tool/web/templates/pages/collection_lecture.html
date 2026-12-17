@@ -139,6 +139,11 @@
           </button>
         </form>
       {% endif %}
+      <a href="/personnes?collection={{ col.cote | urlencode }}{% if detail.fonds_parent %}&fonds={{ detail.fonds_parent.cote | urlencode }}{% endif %}"
+         class="inline-flex items-center px-3 py-1 text-sm border border-gray-300 rounded hover:bg-gray-50"
+         title="Index des personnes de cette collection et de ses sous-collections">
+        Personnes
+      </a>
       <a href="/collection/{{ col.cote }}/champs{% if detail.fonds_parent %}?fonds={{ detail.fonds_parent.cote }}{% endif %}"
          class="inline-flex items-center px-3 py-1 text-sm border border-gray-300 rounded hover:bg-gray-50"
          title="Gérer les champs personnalisés de cette collection">

@@ -424,3 +424,35 @@ def test_migration_head_base_head(tmp_path: Path) -> None:
     assert _noms_tables(engine) == tables
     assert _objets_fts(engine) == fts
     engine.dispose()
+
+
+def test_index_de_personnes_monte_et_descend(tmp_path: Path) -> None:
+    """TRA-1, lot Index : les sept tables de l'index créées puis retirées,
+    sans toucher aux tables existantes ni aux index plein texte."""
+    db_path = tmp_path / "index.db"
+    cfg = _config_alembic(db_path)
+    command.upgrade(cfg, "tra1_texte")
+    engine = create_engine(f"sqlite:///{db_path.as_posix()}")
+    tables_avant = set(inspect(engine).get_table_names())
+    fts_avant = _objets_fts(engine)
+    engine.dispose()
+
+    command.upgrade(cfg, "tra1_index")
+    engine = create_engine(f"sqlite:///{db_path.as_posix()}")
+    nouvelles = set(inspect(engine).get_table_names()) - tables_avant
+    engine.dispose()
+    assert nouvelles == {
+        "personne",
+        "variante_personne",
+        "lien_personne",
+        "piece",
+        "emplacement",
+        "participation",
+        "lot_index",
+    }
+
+    command.downgrade(cfg, "tra1_texte")
+    engine = create_engine(f"sqlite:///{db_path.as_posix()}")
+    assert set(inspect(engine).get_table_names()) == tables_avant
+    assert _objets_fts(engine) == fts_avant
+    engine.dispose()

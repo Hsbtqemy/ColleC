@@ -12,10 +12,16 @@ from .collaborateur import CollaborateurCollection
 from .collaborateur_fonds import CollaborateurFonds
 from .collection import Collection
 from .enums import (
+    LIBELLES_CERTITUDE,
+    LIBELLES_GENRE_VARIANTE,
     LIBELLES_PHASE,
     LIBELLES_ROLE,
+    Certitude,
     EtatCatalogage,
     EtatFichier,
+    FormeLot,
+    GenrePersonne,
+    GenreVariante,
     PhaseChantier,
     RoleFichier,
     RoleCollaborateur,
@@ -23,6 +29,7 @@ from .enums import (
     StatutOperation,
     TypeChamp,
     TypeCollection,
+    TypeLienPersonne,
     TypeOperationFichier,
     TypePage,
     TypeRelationExterne,
@@ -36,6 +43,15 @@ from .fichier import (
     normaliser_transcription,
 )
 from .fonds import Fonds
+from .index import (
+    Emplacement,
+    LienPersonne,
+    LotIndex,
+    Participation,
+    Personne,
+    Piece,
+    VariantePersonne,
+)
 from .item import Item
 from .item_collection import ItemCollection
 from .journal import (
@@ -68,6 +84,20 @@ __all__ = [
     "deduire_role",
     "fichiers_pour_liseuse",
     "PageFichier",
+    "Personne",
+    "VariantePersonne",
+    "LienPersonne",
+    "Piece",
+    "Emplacement",
+    "Participation",
+    "LotIndex",
+    "GenrePersonne",
+    "GenreVariante",
+    "TypeLienPersonne",
+    "Certitude",
+    "FormeLot",
+    "LIBELLES_CERTITUDE",
+    "LIBELLES_GENRE_VARIANTE",
     "RoleFichier",
     "SourceTexte",
     "ChampPersonnalise",

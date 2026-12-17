@@ -1,0 +1,202 @@
+{# Page d'une personne (TRA-1, cadrage § 6) : chaque pièce une fois, groupée
+   par fonds puis par item, avec une vignette ; fiche, variantes, liens,
+   doublons probables et fusion.
+
+   Variables : personne, groupes (FondsDePersonne), liens (LiensDePersonne),
+   suggestions (Suggestion), genres_variante, GenrePersonne, lot_fusion
+   (LotIndex de la fusion qu'on vient de faire, ou None), erreur. #}
+{% extends "base.html" %}
+{% block title %}{{ personne.forme_retenue }} · Personnes · ColleC{% endblock %}
+
+{% block content %}
+<div class="mb-4">
+  <a href="/personnes" class="text-sm lien-retour">← Personnes</a>
+</div>
+
+<h1 class="titre-page mb-1" id="forme-retenue">{{ personne.forme_retenue }}</h1>
+<p class="text-sm text-gray-500 mb-4">
+  {% if personne.genre == 'collectif' %}Collectif (pseudonyme partagé).{% endif %}
+  {% if personne.naissance or personne.mort %}{{ personne.naissance or '?' }}–{{ personne.mort or '' }}.{% endif %}
+  {% set nb = groupes | sum(attribute='nb_pieces') %}{{ nb }} pièce(s).
+</p>
+
+{% if erreur %}<div role="alert" class="message message-erreur mb-4" id="erreur-personne">{{ erreur }}</div>{% endif %}
+{% if lot_fusion %}
+<div role="status" class="message message-succes mb-4" id="fusion-faite">
+  {{ lot_fusion.source }}.
+  {% if not lot_fusion.annule and not est_lecture_seule() %}
+  <form method="post" action="/index/lots/{{ lot_fusion.id }}/annuler" class="formulaire-en-ligne" data-envoi-unique>
+    <button type="submit" class="bouton bouton-compact">Annuler la fusion</button>
+  </form>
+  {% endif %}
+</div>
+{% endif %}
+
+{% if suggestions %}
+<section class="section-page" aria-labelledby="titre-suggestions" id="suggestions">
+  <h2 id="titre-suggestions" class="titre-section">Peut-être la même personne</h2>
+  <ul class="liste-simple">
+    {% for s in suggestions %}
+    <li>
+      <a href="/personnes/{{ s.personne.id }}">{{ s.personne.forme_retenue }}</a>
+      <span class="text-xs text-gray-500">— {{ s.raison }}</span>
+      {% if not est_lecture_seule() %}
+      <form method="post" action="/personnes/{{ personne.id }}/fusionner" class="formulaire-en-ligne" data-envoi-unique>
+        <input type="hidden" name="autre_id" value="{{ s.personne.id }}">
+        <button type="submit" class="bouton bouton-compact"
+                title="« {{ s.personne.forme_retenue }} » devient une variante de « {{ personne.forme_retenue }} »">Fusionner ici</button>
+      </form>
+      {% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+</section>
+{% endif %}
+
+<section class="section-page" aria-labelledby="titre-pieces" id="pieces-personne">
+  <h2 id="titre-pieces" class="titre-section">Pièces</h2>
+  {% for g in groupes %}
+  <h3 class="text-sm font-semibold mt-3 mb-1">{{ g.fonds.titre }} <span class="text-gray-500">({{ g.nb_pieces }})</span></h3>
+  {% for ip in g.items %}
+  <div class="index-item mb-2">
+    <p class="text-sm mb-1"><a href="/item/{{ ip.item.cote | urlencode }}?fonds={{ g.fonds.cote | urlencode }}">{{ ip.item.cote }}</a>
+      — {{ ip.item.titre or '(sans titre)' }}</p>
+    <ul class="index-pieces">
+      {% for pi in ip.pieces %}
+      <li class="index-piece" data-piece="{{ pi.piece.id }}">
+        <a href="{{ pi.lien }}" class="index-piece-lien">
+          {% if pi.vignette_url %}<img src="{{ pi.vignette_url }}" alt="" loading="lazy" class="index-vignette">{% endif %}
+          <span>{{ pi.type }}{% if pi.piece.titre %} : {{ pi.piece.titre }}{% endif %}</span>
+        </a>
+        <span class="text-xs text-gray-500">
+          {{ pi.roles | join(', ') }}{% if pi.emplacements %} · {{ pi.emplacements | length }} image(s){% if pi.emplacements[0].page_imprimee %}, p. {{ pi.emplacements[0].page_imprimee }}{% endif %}{% endif %}
+        </span>
+      </li>
+      {% endfor %}
+    </ul>
+  </div>
+  {% endfor %}
+  {% else %}
+  <p class="text-sm text-gray-500 italic">Aucune pièce.</p>
+  {% endfor %}
+</section>
+
+<section class="section-page" aria-labelledby="titre-variantes" id="variantes">
+  <h2 id="titre-variantes" class="titre-section">Variantes</h2>
+  {% if personne.variantes %}
+  <ul class="liste-simple">
+    {% for v in personne.variantes %}
+    <li>{{ v.forme }} <span class="text-xs text-gray-500">({{ genres_variante.get(v.genre, v.genre) }})</span>
+      {% if not est_lecture_seule() %}
+      <form method="post" action="/personnes/{{ personne.id }}/variantes/{{ v.id }}/supprimer" class="formulaire-en-ligne">
+        <button type="submit" class="bouton bouton-compact bouton-danger" aria-label="Retirer la variante {{ v.forme }}">Retirer</button>
+      </form>
+      {% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}<p class="text-sm text-gray-500 italic">Aucune variante.</p>{% endif %}
+  {% if not est_lecture_seule() %}
+  <form method="post" action="/personnes/{{ personne.id }}/variantes" class="formulaire-en-ligne mt-2">
+    <input type="text" name="forme" required aria-label="Nouvelle variante" placeholder="Forme" class="champ-compact">
+    <select name="genre" aria-label="Genre de la variante" class="champ-compact">
+      {% for code, libelle in genres_variante.items() %}<option value="{{ code }}">{{ libelle }}</option>{% endfor %}
+    </select>
+    <button type="submit" class="bouton bouton-compact">Ajouter</button>
+  </form>
+  {% endif %}
+</section>
+
+<section class="section-page" aria-labelledby="titre-liens" id="liens-personnes">
+  <h2 id="titre-liens" class="titre-section">Pseudonymes et membres</h2>
+  {% if liens.membres %}
+  <p class="text-sm mb-1">Pseudonyme de :</p>
+  <ul class="liste-simple">
+    {% for lien, p in liens.membres %}
+    <li><a href="/personnes/{{ p.id }}">{{ p.forme_retenue }}</a>
+      {% if not est_lecture_seule() %}
+      <form method="post" action="/personnes/{{ personne.id }}/liens/{{ lien.id }}/supprimer" class="formulaire-en-ligne">
+        <button type="submit" class="bouton bouton-compact bouton-danger">Délier</button>
+      </form>{% endif %}</li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+  {% if liens.pseudonymes %}
+  <p class="text-sm mb-1">Membre ou porteur de :</p>
+  <ul class="liste-simple">
+    {% for lien, p in liens.pseudonymes %}<li><a href="/personnes/{{ p.id }}">{{ p.forme_retenue }}</a></li>{% endfor %}
+  </ul>
+  {% endif %}
+  {% if not liens.membres and not liens.pseudonymes %}<p class="text-sm text-gray-500 italic">Aucun lien.</p>{% endif %}
+  {% if not est_lecture_seule() %}
+  <form method="post" action="/personnes/{{ personne.id }}/liens" class="formulaire-en-ligne mt-2">
+    <label class="text-sm" for="lien-membre">{{ personne.forme_retenue }} est le pseudonyme de</label>
+    <input id="lien-membre" type="text" name="membre" required placeholder="Nom d'une personne de l'index" class="champ-compact">
+    <button type="submit" class="bouton bouton-compact">Lier</button>
+  </form>
+  {% endif %}
+</section>
+
+{% if not est_lecture_seule() %}
+<section class="section-page formulaire" aria-labelledby="titre-fiche" id="fiche-personne">
+  <h2 id="titre-fiche" class="titre-section">Fiche</h2>
+  <form method="post" action="/personnes/{{ personne.id }}">
+    <input type="hidden" name="version" value="{{ personne.version }}">
+    <div class="champ-groupe">
+      <label for="p-forme" class="champ-libelle">Forme retenue</label>
+      <input id="p-forme" type="text" name="forme_retenue" value="{{ personne.forme_retenue }}" required class="champ-texte">
+    </div>
+    <div class="champ-groupe">
+      <label for="p-genre" class="champ-libelle">Genre</label>
+      <select id="p-genre" name="genre" class="champ-texte champ-auto">
+        <option value="personne"{% if personne.genre == 'personne' %} selected{% endif %}>personne</option>
+        <option value="collectif"{% if personne.genre == 'collectif' %} selected{% endif %}>collectif (pseudonyme partagé)</option>
+      </select>
+    </div>
+    <div class="champ-groupe">
+      <label for="p-naissance" class="champ-libelle">Naissance</label>
+      <input id="p-naissance" type="text" name="naissance" value="{{ personne.naissance or '' }}" class="champ-texte champ-etroit">
+    </div>
+    <div class="champ-groupe">
+      <label for="p-mort" class="champ-libelle">Mort</label>
+      <input id="p-mort" type="text" name="mort" value="{{ personne.mort or '' }}" class="champ-texte champ-etroit">
+    </div>
+    {% for champ, libelle in [('uri_idref', 'IdRef'), ('uri_bnf', 'BnF'), ('uri_viaf', 'VIAF'), ('uri_wikidata', 'Wikidata')] %}
+    <div class="champ-groupe">
+      <label for="p-{{ champ }}" class="champ-libelle">{{ libelle }}</label>
+      <input id="p-{{ champ }}" type="url" name="{{ champ }}" value="{{ personne[champ] or '' }}" class="champ-texte">
+    </div>
+    {% endfor %}
+    <div class="champ-groupe">
+      <label for="p-liens" class="champ-libelle">Autres liens (un par ligne)</label>
+      <textarea id="p-liens" name="liens" rows="3" class="champ-texte">{{ (personne.liens or []) | join('\n') }}</textarea>
+    </div>
+    <div class="champ-groupe">
+      <label for="p-notes" class="champ-libelle">Notes</label>
+      <textarea id="p-notes" name="notes" rows="3" class="champ-texte">{{ personne.notes or '' }}</textarea>
+    </div>
+    <button type="submit" class="bouton bouton-principal">Enregistrer</button>
+  </form>
+</section>
+
+<section class="section-page" aria-labelledby="titre-fusion" id="fusion">
+  <h2 id="titre-fusion" class="titre-section">Fusionner une autre personne ici</h2>
+  <p class="text-sm text-gray-500 mb-2">L'autre personne devient une variante de celle-ci ; ses pièces la suivent. Annulable.</p>
+  <form method="post" action="/personnes/{{ personne.id }}/fusionner" class="formulaire-en-ligne" data-envoi-unique>
+    <input type="text" name="autre" required aria-label="Nom de la personne à fusionner" placeholder="Nom d'une personne de l'index" class="champ-compact">
+    <button type="submit" class="bouton bouton-compact">Fusionner</button>
+  </form>
+</section>
+{% else %}
+<section class="section-page" id="fiche-personne">
+  <h2 class="titre-section">Fiche</h2>
+  <ul class="liste-simple text-sm">
+    {% for champ, libelle in [('uri_idref', 'IdRef'), ('uri_bnf', 'BnF'), ('uri_viaf', 'VIAF'), ('uri_wikidata', 'Wikidata')] if personne[champ] %}
+    <li>{{ libelle }} : <a href="{{ personne[champ] }}" rel="noopener">{{ personne[champ] }}</a></li>
+    {% endfor %}
+    {% for lien in personne.liens or [] %}<li><a href="{{ lien }}" rel="noopener">{{ lien }}</a></li>{% endfor %}
+  </ul>
+  {% if personne.notes %}<p class="text-sm">{{ personne.notes }}</p>{% endif %}
+</section>
+{% endif %}
+{% endblock %}

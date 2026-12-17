@@ -2,8 +2,8 @@
 
 > Ouverte le 2026-12-16 avec Hugo, à la clôture d'ORG-1.
 > **Statut : lot 1 (Texte) livré le 2026-12-16, lots 2 (Index de personnes)
-> à 4 bis (Commentaires sur un passage) le 2026-12-17** (§ 10) ; lot 5 à
-> venir.
+> à 5 (Mode transcription) le 2026-12-17** (§ 10) ; lots 5 bis (Moteurs) et
+> 5 ter (Évaluation de Tesseract) à venir.
 > Fixe le modèle avant tout code,
 > comme le demande la fiche `pilotage/TRA-1.md`. Part des orientations de
 > [`texte-index-annotation.md`](texte-index-annotation.md) (2026-12-10) et
@@ -18,7 +18,7 @@
 | Unité | La **page d'un fichier** : `(fichier, page)`, page 1 pour une image. Une page de PDF se rend en image pour être vue et annotée comme une image |
 | Pseudonymes | Une **variante** de la personne par défaut ; un pseudonyme collectif, ou qui a sa propre carrière, devient une **personne à part, liée** à chacune des vraies |
 | Annotorious | **Passage à la version 3**, ouvert par une page de test sous la CSP de ColleC ; si elle échoue, on garde la 2.7. *Essayée le 2026-12-17 : la 3.10 échoue (pixi.js exige `unsafe-eval`) ; on garde la 2.7.19* (§ 9) |
-| Ordre des lots | Texte, puis index de personnes (avec ses lots 2 bis et 2 ter), puis zones (lot 3) et pages de PDF (lot 3 bis), puis dispositions (lot 4) et commentaires sur un passage (lot 4 bis), puis mode transcription et moteurs (revu après l'exploration de Por Favor, § 10) |
+| Ordre des lots | Texte, puis index de personnes (avec ses lots 2 bis et 2 ter), puis zones (lot 3) et pages de PDF (lot 3 bis), puis dispositions (lot 4) et commentaires sur un passage (lot 4 bis), puis mode transcription (lot 5), moteurs (lot 5 bis) et évaluation de Tesseract (lot 5 ter) (revu après l'exploration de Por Favor, § 10) |
 | Pages en double | Un PDF et des images des mêmes pages s'apparient (par le numéro du nom des images, sinon dans l'ordre) ; texte, zones et index vont sur l'image (§ 3) |
 | Rôle d'un fichier | `Fichier.role` : `page`, `document` ou `annexe` (§ 3) |
 | Index importé | Depuis un index tabulaire et depuis un ours, avec aperçu, lot annulable, sans doublon à la relance (§ 6) |
@@ -54,6 +54,10 @@
 | « À revoir » : constaté, pas stocké | **Pas de colonne `a_revoir`** (§ 7 l'envisageait) : un commentaire est « à revoir » quand sa citation n'est plus à sa place dans le texte actuel. Le réancrage ne réécrit que les passages retrouvés ; le retour du texte rend ainsi le commentaire normal sans rien réécrire, ce qu'une marque stockée empêchait (l'écart qu'a connu BéDéditeur, `releves.py`) (lot 4 bis, à l'écriture du code) |
 | « À vérifier » | **Motivation W3C `questioning`**, pas une étiquette : la fiche de l'item agrège les étiquettes (`tagging`) de ses annotations, un doute de lecture n'y a pas sa place (lot 4 bis) |
 | Saisie du texte au catalogage | **Le texte lu d'abord, « Modifier le texte » ouvre la saisie** (comme dans le prototype) : on sélectionne un passage dans le texte lu, pas dans la zone de saisie ; ouverte, la saisie le reste d'une page à l'autre (lot 4 bis) |
+| Lot 5 coupé en trois | **Lot 5, « Mode transcription »** : la page dédiée, les zones de transcription, leur ordre, la loupe, l'enregistrement automatique, les conflits, le pré-remplissage depuis la couche texte d'un PDF ; **lot 5 bis, « Moteurs »** : l'extra `[ocr]`, EasyOCR, 503 sans l'extra, un seul calcul à la fois, déchargement des modèles ; **lot 5 ter, « Évaluation de Tesseract »** : face à EasyOCR, la couche texte de Por Favor pour référence (taux d'erreur par caractère) (2026-12-17) |
+| Zones de transcription et texte de la page | **Recomposé, automatiquement** : dès qu'une page a des zones de transcription, son texte est fait de leurs textes, dans l'ordre, séparés par une ligne vide (source `zones`) ; la saisie d'un bloc se ferme, on corrige zone par zone, et les commentaires se réancrent à chaque recomposition. Sur une page déjà écrite, la première zone demande confirmation avant de remplacer le texte ; sur une page dont le texte vient d'un PDF, chaque zone se pré-remplit du texte de la couche qu'elle couvre. La dernière zone supprimée, le texte reste, saisi à la main (§ 8) (lot 5, confirmé avant le code) |
+| Ordre des zones | **Calculé puis corrigeable** : une nouvelle zone prend sa place d'après sa position (de haut en bas, puis de gauche à droite), l'ordre se corrige à la main (monter, descendre) ; colonne `annotation_region.ordre` (lot 5) |
+| Où se tracent les zones de transcription | **Dans la page de transcription** : la page entière à gauche (OpenSeadragon, Annotorious 2.7, zones numérotées), la zone en cours agrandie et sa saisie à droite ; on y entre par « Transcrire » dans la visionneuse de catalogage. Les zones de transcription restent hors de la visionneuse et de l'API des annotations (lot 5) |
 
 **Corpus d'essai.** ColleC n'est pas encore en service : il mûrit d'abord
 (précisé par Hugo le 2026-12-16). Por Favor (`10.34847/nkl.716dhx95`, PDF à
@@ -391,10 +395,45 @@ forcé avant de changer de zone), concurrence optimiste avec bandeau de conflit
 - Une zone de texte est une `AnnotationRegion` de motivation `supplementing`
   (celle des transcriptions dans IIIF Presentation 3) qui porte son texte.
   Quand une page a de telles zones, son texte se **recompose** depuis elles,
-  dans l'ordre ; sinon il se saisit d'un bloc. À confirmer au lot 4, avant
-  son code.
+  dans l'ordre ; sinon il se saisit d'un bloc. *Confirmé le 2026-12-17,
+  avant le code du lot 5* (§ 1).
 - Les zones se tracent à la main ; un détecteur reste optionnel et ne fait pas
   partie de TRA-1.
+
+**Livré au lot 5 (2026-12-17).** `services/transcription.py`,
+`routes/transcription.py`, `transcription.js` :
+
+- **Zone** : un rectangle `xywh=pixel:` en pixels de référence de la page
+  (§ 3), son texte en corps `TextualBody` de `purpose` `supplementing` ; un
+  texte écrit par une machine garde son origine dans le `generator` du corps
+  (`pdf`), qu'une retouche efface. Rang dans `annotation_region.ordre`
+  (migration `tra1_ordre_zone`).
+- **Recomposition** : à chaque écriture d'une zone, le texte de la page est
+  réécrit (leurs textes non vides, séparés par une ligne vide), source
+  `zones`, `texte_touche` vrai dès qu'une zone est saisie à la main ;
+  `texte_moteur` garde la provenance d'un texte venu d'un PDF. Source `zones`
+  : les passes rendent « composée de zones, gardée » (`Ecriture.ZONES`), la
+  saisie d'un bloc lève `TexteEnZones` (409). La dernière zone supprimée, la
+  source passe à `manuel`, retouchée.
+- **Pré-remplissage** : la page d'un PDF, ou une image dont `texte_moteur`
+  nomme sa page de PDF (`… · num.pdf p. 3`), donne à une zone neuve le texte
+  de la couche sous son cadre (pypdfium2 `get_text_bounded`, le cadre ramené
+  en points par la largeur de l'image ; la taille d'une image rapatriée,
+  absente de la base, vient de la page de transcription et se garde sur
+  `page_fichier`). Le texte est celui des caractères dans le cadre : une
+  zone qui coupe une colonne coupe ses lignes.
+- **Tracé** : Annotorious 2.7 sans éditeur. Sans corps, il abandonne une
+  forme au lieu de l'enregistrer : la zone se crée dès `createSelection`,
+  comme sur la page « Tracer la zone ». Tracé permis, il ne choisit pas une
+  forme au clic et ses poignées échouent (`dragTo` sur une forme nulle) :
+  un appui relâché sur une forme la choisit (écouté à la capture), et
+  « Retracer » fait du prochain rectangle le nouveau cadre de la zone.
+- **Loupe** : une seconde visionneuse OpenSeadragon sur la même source,
+  cadrée sur la zone (au plus ×3), plutôt qu'un crop servi par le serveur :
+  nette pour une image locale, Nakala (IIIF) ou une page de PDF rendue, sans
+  route de plus.
+- Les zones de transcription restent hors de la visionneuse et de l'API des
+  annotations (lecture, modification et suppression refusées).
 
 **Moteurs (extra `[ocr]`).** EasyOCR (Apache-2.0) au départ ; Tesseract
 (Apache-2.0, via pytesseract, Apache-2.0) à évaluer sur les imprimés denses.
@@ -545,8 +584,16 @@ Annotorious, qui formait avec lui le lot 2 du premier ordre.
    (`TextQuoteSelector` et `TextPositionSelector` sur le texte de la page) ;
    tenus hors d'Annotorious et de l'API JSON de modification des zones. Sans
    migration ni dépendance.
-5. **Mode transcription et moteurs** : la page dédiée, l'extra `[ocr]`,
-   EasyOCR puis l'évaluation de Tesseract.
+5. **Mode transcription** — *livré le 2026-12-17* (coupé en trois le même
+   jour, § 1) : la page dédiée, les zones de transcription
+   (`supplementing`), leur ordre calculé puis corrigeable, la recomposition
+   du texte de la page, le pré-remplissage depuis la couche texte d'un PDF,
+   la loupe, l'enregistrement automatique et le bandeau de conflit (§ 8).
+   Migration `tra1_ordre_zone` ; sans dépendance.
+5 bis. **Moteurs** : l'extra `[ocr]`, EasyOCR, 503 sans l'extra, un seul
+   calcul à la fois, déchargement des modèles (§ 8).
+5 ter. **Évaluation de Tesseract** : face à EasyOCR, sur des pages de Por
+   Favor, la couche texte pour référence (taux d'erreur par caractère).
 
 ## 11. Laissé ouvert
 

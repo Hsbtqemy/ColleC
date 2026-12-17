@@ -215,6 +215,47 @@ page (`/api/fichiers/<id>/pages/<n>/texte`, en texte brut), le passage un
 `linking`, et la marque « à vérifier » la motivation `questioning`. Ils
 n'apparaissent pas parmi les zones de l'image.
 
+## Transcrire par zones
+
+Pour transcrire une page bloc par bloc (une colonne, une bulle, une
+légende), **« Transcrire par zones »**, dans le texte de la page de la
+visionneuse de catalogage, ouvre la **page de transcription** : la page
+entière à gauche, la zone en cours agrandie à droite (la loupe), avec sa
+saisie et la liste des zones dans l'ordre de lecture.
+
+- **Tracer** : glisser sur l'image. Une nouvelle zone se range d'après sa
+  place (de haut en bas, puis de gauche à droite) ; « Monter » et
+  « Descendre » corrigent l'ordre. Cliquer une zone la choisit ;
+  « Retracer », puis un nouveau glissé, lui donne un autre cadre (Échap
+  annule).
+- **Saisir** : le texte s'enregistre seul, une demi-seconde après la
+  frappe, et avant de changer de zone. `Tab` (ou `Ctrl+Entrée`) passe à la
+  zone suivante, `Maj+Tab` à la précédente, `Échap` revient à la
+  visionneuse.
+- **Pré-rempli** : sur une page dont le texte vient de la couche texte d'un
+  PDF (le PDF lui-même, ou une image appariée à une de ses pages), une zone
+  neuve reçoit le texte de la couche qu'elle couvre, marqué « couche PDF »
+  dans la liste tant qu'il n'est pas retouché ; retracée, elle reprend le
+  texte de son nouveau cadre, sauf si on l'a retouché.
+
+**Le texte de la page se compose de ses zones**, dans l'ordre, séparées par
+une ligne vide. Tant qu'elle en a, la visionneuse le dit (« Ce texte se
+compose des zones de transcription de la page ») et ferme la saisie d'un
+bloc ; aucune passe automatique ne l'écrit. La recherche, les suggestions de
+l'index et les commentaires sur un passage suivent : chaque changement d'une
+zone réancre les commentaires. Sur une page déjà écrite, la première zone
+demande confirmation, puisque son texte remplacera celui de la page. La
+dernière zone supprimée, le texte reste, comme saisi à la main.
+
+Si une zone a été modifiée ailleurs entre-temps, un bandeau le dit et
+l'enregistrement attend : « Prendre la version enregistrée » ou « Garder la
+mienne ».
+
+Les zones de transcription ne paraissent pas parmi les annotations de la
+visionneuse. Elles sortent en annotations W3C de motivation `supplementing`
+(celle des transcriptions dans IIIF), leur texte en corps de même rôle. La
+reconnaissance automatique d'une zone (EasyOCR) vient au lot suivant.
+
 ## Limites V0.9.3
 
 - **Pas de bascule auto vers l'item suivant** en fin de séquence

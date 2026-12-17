@@ -83,6 +83,19 @@ bulle « Commenter ce passage » ; réancrage à chaque écriture du texte ; « 
 constaté (la citation n'est plus à sa place), pas stocké, ce qui laisse le retour du
 texte le rendre normal ; marque « à vérifier » en motivation W3C `questioning` ; sortie
 W3C sur le texte de la page. Passe de QA : `pilotage/qa/tra-1-commentaires.md`.
+Lot 5 coupé en trois le 17 décembre : mode transcription (5), moteurs (5 bis),
+évaluation de Tesseract (5 ter). Le lien entre zones et texte est confirmé avant le
+code : le texte d'une page se recompose de ses zones de transcription (cadrage § 1).
+Lot 5 (Mode transcription) livré le 17 décembre : page de transcription (la page
+entière, où l'on trace, et la zone en cours agrandie dans une loupe, avec sa saisie),
+zones `supplementing` rangées d'après leur place puis corrigeables (migration
+`tra1_ordre_zone`), recomposition du texte de la page (source `zones`, saisie d'un bloc
+fermée, passes écartées, commentaires réancrés), pré-remplissage depuis la couche texte
+d'un PDF, enregistrement automatique, `Tab` / `Maj+Tab` / `Échap`, bandeau de conflit.
+Annotorious 2.7 sans éditeur n'enregistre pas une forme sans corps et ses poignées
+échouent quand le tracé est permis : la zone se crée dès le tracé, et « Retracer »
+remplace le cadre (cadrage § 8). Essayé sur le n° 116 de Por Favor (copie de la base
+d'exploration). Passe de QA : `pilotage/qa/tra-1-transcription.md`.
 
 ## Reste
 
@@ -248,14 +261,34 @@ W3C sur le texte de la page. Passe de QA : `pilotage/qa/tra-1-commentaires.md`.
 - [x] Les commentaires s'écrivent dans la visionneuse de catalogage et se lisent dans
   la liseuse, passages surlignés, dans les trois dispositions (test en navigateur)
 
-### Mode transcription et moteurs
-- [ ] Le lien entre zones de transcription et texte de la page est confirmé avant le
+### Mode transcription
+- [x] Le lien entre zones de transcription et texte de la page est confirmé avant le
   code du lot (note de cadrage § 8)
-- [ ] Les zones sont stockées en pixels du master
+- [x] Les zones sont stockées en pixels du master (pixels de référence de la page ; un
+  tracé qui déborde est rogné au bord) (test)
+- [x] Le texte d'une page se recompose de ses zones de transcription, dans l'ordre ;
+  aucune passe ne l'écrit et la saisie d'un bloc est refusée tant qu'elle en a ; la
+  dernière zone supprimée, le texte reste (tests)
+- [x] Une zone neuve se range d'après sa place et l'ordre se corrige à la main ; les
+  commentaires sur un passage suivent la recomposition (tests)
+- [x] Une zone tracée sur une page dont le texte vient d'un PDF reçoit le texte de la
+  couche qu'elle couvre, image appariée comprise ; la première zone d'une page écrite
+  demande confirmation (tests)
+- [x] La page de transcription trace, saisit (enregistrement automatique, `Tab`,
+  `Maj+Tab`, `Échap`) et ouvre un bandeau sur un conflit (test en navigateur)
+
+### Moteurs
 - [ ] Sans l'extra `[ocr]`, l'application tourne et les routes de reconnaissance
   répondent 503
 - [ ] Deux inférences ne tournent jamais en même temps (verrou, test)
 - [ ] Les modèles se déchargent après un délai d'inactivité (test)
+- [ ] Une passe de reconnaissance écrit une zone vide ou non retouchée, jamais une zone
+  retouchée (test)
+
+### Évaluation de Tesseract
+- [ ] Tesseract et EasyOCR sont comparés sur des pages de Por Favor, la couche texte
+  pour référence (taux d'erreur par caractère), et le choix est écrit dans la note de
+  cadrage
 
 ## Contexte
 

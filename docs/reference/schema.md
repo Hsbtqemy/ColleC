@@ -396,7 +396,7 @@ poussée vers Nakala. Note de cadrage :
 | `numero` | INTEGER | NOT NULL, CHECK ≥ 1 | |
 | `largeur_px`, `hauteur_px` | INTEGER | | Espace de référence des coordonnées : pixels de l'image, ou page de PDF à 300 dpi |
 | `texte` | TEXT | | Normalisé : NFC, césures recollées. NULL = pas de texte |
-| `texte_source` | TEXT | | `pdf`, `nakala`, `fichier`, `manuel`, `ocr:<moteur>` |
+| `texte_source` | TEXT | | `pdf`, `nakala`, `fichier`, `manuel`, `ocr:<moteur>`, `zones` (recomposé des zones de transcription, lot 5) |
 | `texte_moteur` | TEXT | | Extracteur et version ; provenance (PDF et page) pour un texte apparié |
 | `texte_touche` | BOOLEAN | NOT NULL | Vrai dès qu'une personne l'a saisi : aucune passe ne l'écrase plus |
 | `verrouillee_le`, `verrouillee_par` | DATETIME, TEXT | | Verrou contre les passes automatiques |
@@ -467,6 +467,11 @@ l'index à la lecture, en corps `identifying` ; elle vise la même page, dans
 `annotation_region.page`, INTEGER NOT NULL DEFAULT 1, lot 3 bis : une page de
 PDF rendue en image se zone en pixels de la page à 300 dpi),
 `page_imprimee` (étiquette lue, VARCHAR(30)).
+
+**`annotation_region.ordre`** (INTEGER, facultatif, lot 5, migration
+`tra1_ordre_zone`) : le rang d'une zone de transcription (motivation
+`supplementing`) dans l'ordre de lecture de sa page, celui de la
+recomposition de son texte ; vide pour les autres annotations.
 
 **`participation`**
 

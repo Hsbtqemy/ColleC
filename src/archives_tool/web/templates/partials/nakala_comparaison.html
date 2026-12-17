@@ -51,6 +51,13 @@
       {{ _ligne("Distants sans local (retirés au push sauf --retirer-orphelins)", rapport.orphelins_distants, "erreur", alerte=true) }}
       {{ _ligne("Références fantômes (re-rapatrier l'item)", rapport.fichiers_fantomes, "erreur", alerte=true) }}
       {{ _ligne("À retirer (corbeille)", rapport.non_actifs_a_retirer, "neutre") }}
+      {%- if rapport.ordre_divergent %}
+      <li class="synchro-ligne" data-ordre-divergent>
+        <span aria-hidden="true" class="point-statut" data-ton="info"></span>
+        <span class="font-medium">Ordre des fichiers différent de Nakala</span>
+        <div class="synchro-fichiers">l'ordre de ColleC sera renvoyé au push</div>
+      </li>
+      {%- endif %}
     </ul>
     {%- if rapport.inchanges or rapport.nakala_only_sans_local %}
     <p class="synchro-reste">

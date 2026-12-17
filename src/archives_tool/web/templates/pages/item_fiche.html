@@ -85,6 +85,13 @@
   ✓ Dépôt publié sur Nakala (DOI définitif minté).
 </div>
 {% endif %}
+{# ORD-1 : pages rangées autrement que leurs numéros. #}
+{% if ordre_pages and ordre_pages.a_reordonner %}
+<div role="status" class="message message-avert" data-ordre-pages>
+  Les pages ne suivent pas leurs numéros (rangées {{ ordre_pages.actuel }}).
+  <a href="/item/{{ item.cote | urlencode }}/ordre?fonds={{ fonds.cote | urlencode }}">Voir l'ordre proposé</a>
+</div>
+{% endif %}
 {% set nakala_erreur = request.query_params.get('nakala_erreur') %}
 {% if nakala_erreur %}
 <div role="alert" class="message message-erreur">

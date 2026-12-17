@@ -73,6 +73,7 @@ from archives_tool.api.routes import (
     items,
     journal_web,
     nakala_web,
+    ordre_pages,
     pages_pdf,
     preferences,
     sharedocs_web,
@@ -169,6 +170,7 @@ app.include_router(etiquettes.router)
 app.include_router(derives.router, prefix="/derives")
 app.include_router(import_assistant.router)
 app.include_router(annotations.router)
+app.include_router(ordre_pages.router)
 app.include_router(nakala_web.router)
 app.include_router(sharedocs_web.router)
 app.include_router(journal_web.router)

@@ -10,7 +10,9 @@ aux `files[]` de sa donnée et dit ce qui a changé sur Nakala. Décisions du
   type de page, notes et annotations restent, les aperçus locaux sont
   effacés pour être refaits ;
 - **modifié** (même sha1) : nom, description, embargo repris de Nakala ;
-- **ordre** : celui de Nakala, pour les fichiers qui y sont ;
+- **ordre** : celui de Nakala, pour les fichiers qui y sont, sauf sur un
+  item dont ColleC a remis les pages en ordre (`Item.ordre_local_le`, ORD-1) :
+  son ordre est gardé, un fichier ajouté va en fin ;
 - **retiré** de Nakala : signalé, jamais supprimé (il reste servi par son
   sha1 sur une donnée publiée, sonde `scripts/explorer_fichier_retire_nakala.py`) ;
 - **contenu différent** d'un fichier qui a un binaire local : signalé
@@ -66,6 +68,9 @@ class ChangementFichier:
 class ComparaisonFichiers:
     changements: list[ChangementFichier] = field(default_factory=list)
     ordre_change: bool = False
+    #: L'ordre diffère de Nakala, mais il est tenu dans ColleC (ORD-1) : rien
+    #: à écrire, seulement à dire.
+    ordre_tenu_local: bool = False
 
     @property
     def a_ecrire(self) -> list[ChangementFichier]:
@@ -176,9 +181,13 @@ def comparer_fichiers(item: Item, distants: list[dict]) -> ComparaisonFichiers:
         ChangementFichier(RETIRE, f.nom_fichier) for f in app.retires
     ]
     apparies = [f for _, f in app.sequence if f is not None]
-    resultat.ordre_change = [f.id for f in apparies] != [
+    differe = [f.id for f in apparies] != [
         f.id for f in sorted(apparies, key=lambda x: x.ordre)
     ]
+    if item.ordre_local_le is not None:
+        resultat.ordre_tenu_local = differe
+    else:
+        resultat.ordre_change = differe
     return resultat
 
 
@@ -201,8 +210,9 @@ def appliquer_fichiers(
     ajoute_par: str | None = None,
 ) -> None:
     """Écrit ce que `comparer_fichiers` montre : ajouts, remplacements en
-    place, champs modifiés, ordre de Nakala. Retirés et contenus différents
-    d'un binaire local restent tels quels. Ne committe pas."""
+    place, champs modifiés, ordre de Nakala (sauf ordre tenu dans ColleC :
+    l'ordre local est gardé, les ajouts vont en fin). Retirés et contenus
+    différents d'un binaire local restent tels quels. Ne committe pas."""
     existants = _fichiers_de(item)
     app = _apparier(existants, distants)
     ordonnes: list[Fichier] = []
@@ -228,6 +238,9 @@ def appliquer_fichiers(
                 meta.pop("embargoed", None)
             f.metadonnees = meta or None
         ordonnes.append(f)
+    if item.ordre_local_le is not None:
+        vus = {id(f) for f in existants}
+        ordonnes = existants + [f for f in ordonnes if id(f) not in vus]
     _renumeroter(db, existants, ordonnes)
     db.expire(item, ["fichiers"])
 

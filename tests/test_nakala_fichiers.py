@@ -4816,3 +4816,85 @@ def test_pousser_modifie_et_nouveau_portent_leur_description(
     files = {f["name"]: f for f in ecriture.puts[0]["files"]}
     assert files["m.jpg"]["description"] == "Transcription m"  # modifié
     assert files["n.jpg"]["description"] == "Transcription n"  # nouveau
+
+
+# ---------------------------------------------------------------------------
+# ORD-1 : un ordre remis en ColleC se pousse
+# ---------------------------------------------------------------------------
+
+
+def test_un_ordre_seul_different_se_pousse_puis_plus_rien(
+    db_path: Path,
+    tmp_path: Path,
+) -> None:
+    """Sur Nakala, la couverture p01 est en dernier ; dans ColleC, les pages
+    ont été remises en ordre. Seul l'ordre diffère : la comparaison le
+    relève, le push envoie l'ordre local, et après, plus rien : ni au push,
+    ni à la mise à jour depuis Nakala."""
+    from archives_tool.api.services.nakala_mise_a_jour_fichiers import (
+        comparer_fichiers,
+    )
+
+    distants = [
+        {"sha1": "b" * 40, "name": "p02.jpg"},
+        {"sha1": "c" * 40, "name": "p03.jpg"},
+        {"sha1": "a" * 40, "name": "p01.jpg"},
+    ]
+    lecture = _FakeClientLecture(files=[dict(f) for f in distants])
+    ecriture = _FakeClientEcriture(lecture)
+    specs = [
+        {
+            "ordre": rang,
+            "nom": f"p0{rang}.jpg",
+            "contenu": None,
+            "iiif_url_nakala": f"https://x/{rang}",
+            "sha1_nakala": lettre * 40,
+        }
+        for rang, lettre in ((1, "a"), (2, "b"), (3, "c"))
+    ]
+    racines = {"scans": tmp_path / "scans"}
+    with _session(db_path) as s:
+        item = _setup_item_avec_fichiers(s, tmp_path, fichiers_specs=specs)
+        cmp = comparer_fichiers_item(s, lecture, item, racines=racines)
+        assert cmp.ordre_divergent and not cmp.aucun_changement
+        rapport = pousser_fichiers_item(
+            s, lecture, ecriture, item, racines=racines, dry_run=False
+        )
+        assert rapport.applique and ecriture.uploads == []
+        assert ecriture.ajouts == [] and ecriture.suppressions == []
+        assert [f["name"] for f in ecriture.puts[0]["files"]] == [
+            "p01.jpg",
+            "p02.jpg",
+            "p03.jpg",
+        ]
+        apres = comparer_fichiers_item(s, lecture, item, racines=racines)
+        assert apres.aucun_changement and not apres.ordre_divergent
+        assert not comparer_fichiers(item, lecture._files).a_faire
+
+
+def test_un_ordre_deja_identique_n_est_pas_une_divergence(
+    db_path: Path,
+    tmp_path: Path,
+) -> None:
+    lecture = _FakeClientLecture(
+        files=[
+            {"sha1": "a" * 40, "name": "p01.jpg"},
+            {"sha1": "b" * 40, "name": "p02.jpg"},
+        ]
+    )
+    specs = [
+        {
+            "ordre": rang,
+            "nom": f"p0{rang}.jpg",
+            "contenu": None,
+            "iiif_url_nakala": f"https://x/{rang}",
+            "sha1_nakala": lettre * 40,
+        }
+        for rang, lettre in ((1, "a"), (2, "b"))
+    ]
+    with _session(db_path) as s:
+        item = _setup_item_avec_fichiers(s, tmp_path, fichiers_specs=specs)
+        cmp = comparer_fichiers_item(
+            s, lecture, item, racines={"scans": tmp_path / "scans"}
+        )
+    assert not cmp.ordre_divergent and cmp.aucun_changement

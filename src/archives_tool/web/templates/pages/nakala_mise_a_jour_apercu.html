@@ -92,6 +92,7 @@
             {%- if c.champs %} — {{ c.champs | join(', ') }}{% endif %}</li>
           {% endfor %}
           {% if i.fichiers.ordre_change %}<li>ordre des fichiers</li>{% endif %}
+          {% if i.fichiers.ordre_tenu_local %}<li class="text-gray-500">ordre des fichiers différent sur Nakala : ordre tenu dans ColleC, gardé</li>{% endif %}
         </ul>
       </li>
       {% endfor %}

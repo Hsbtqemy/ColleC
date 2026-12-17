@@ -3,9 +3,18 @@
 from __future__ import annotations
 
 from datetime import datetime
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
-from sqlalchemy import DateTime, ForeignKey, Index, String, Text, UniqueConstraint, func
+from sqlalchemy import (
+    JSON,
+    DateTime,
+    ForeignKey,
+    Index,
+    String,
+    Text,
+    UniqueConstraint,
+    func,
+)
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from .base import Base
@@ -205,3 +214,31 @@ class ModificationItem(Base):
         Index("ix_mod_item", "item_id"),
         Index("ix_mod_date", "modifie_le"),
     )
+
+
+class LotOrdre(Base):
+    """Une remise en ordre des pages (ORD-1), annulable en bloc.
+
+    `donnees["items"]` : pour chaque item réordonné, `item_id`, `avant` et
+    `apres` (les `id` de ses fichiers, dans l'ordre) et `marque_avant`
+    (`Item.ordre_local_le` d'avant, ISO ou vide). Des ids, pas de lignes
+    complètes : tient pour un fonds entier."""
+
+    __tablename__ = "lot_ordre"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    #: Ce qui a été visé, en clair (« item PF-x », « collection PF », « fonds PF »).
+    portee: Mapped[str] = mapped_column(Text, nullable=False)
+    donnees: Mapped[dict[str, Any]] = mapped_column(JSON, nullable=False, default=dict)
+    cree_le: Mapped[datetime] = mapped_column(
+        DateTime, nullable=False, server_default=func.now()
+    )
+    cree_par: Mapped[str | None] = mapped_column(Text)
+    annule_le: Mapped[datetime | None] = mapped_column(DateTime)
+    annule_par: Mapped[str | None] = mapped_column(Text)
+
+    __table_args__ = (Index("ix_lot_ordre_cree_le", "cree_le"),)
+
+    @property
+    def annule(self) -> bool:
+        return self.annule_le is not None

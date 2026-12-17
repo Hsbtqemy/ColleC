@@ -133,6 +133,7 @@ def cmd_nakala_comparer_fichiers(
                     "descriptions_divergentes": [
                         _fc(fc) for fc in rapport.descriptions_divergentes
                     ],
+                    "ordre_divergent": rapport.ordre_divergent,
                     "orphelins_distants": [
                         {"sha1": fo.sha1, "nom_fichier": fo.nom_fichier}
                         for fo in rapport.orphelins_distants
@@ -159,6 +160,8 @@ def cmd_nakala_comparer_fichiers(
         f" · Fichiers fantômes : {len(rapport.fichiers_fantomes)}"
         f" · Transcriptions modifiées : {len(rapport.descriptions_divergentes)}"
     )
+    if rapport.ordre_divergent:
+        typer.echo("  Ordre des fichiers différent de Nakala : renvoyé au push.")
     # Avertissements forts pour les conditions a fixer (diagnostic) ou
     # a confirmer (consent) - alignes sur les garde-fous du service.
     if rapport.fichiers_fantomes:

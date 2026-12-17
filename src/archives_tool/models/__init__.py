@@ -55,6 +55,7 @@ from .index import (
 from .item import Item
 from .item_collection import ItemCollection
 from .journal import (
+    LotOrdre,
     ModificationItem,
     OperationEntite,
     OperationFichier,
@@ -104,6 +105,7 @@ __all__ = [
     "Vocabulaire",
     "ValeurControlee",
     "OperationFichier",
+    "LotOrdre",
     "OperationEntite",
     "OperationPushNakala",
     "ModificationItem",

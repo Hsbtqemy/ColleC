@@ -8,12 +8,14 @@ plus 0..N collections libres.
 
 from __future__ import annotations
 
+from datetime import datetime
 from typing import TYPE_CHECKING, Any
 
 from sqlalchemy import (
     Boolean,
     JSON,
     CheckConstraint,
+    DateTime,
     ForeignKey,
     Index,
     Integer,
@@ -74,6 +76,10 @@ class Item(Base, TracabiliteMixin):
     # Droits de la clé Nakala sur la donnée (ORG-1) : False = couche Nakala
     # en lecture seule ; None = pas lié ou inconnu, traité comme modifiable.
     nakala_modifiable: Mapped[bool | None] = mapped_column(Boolean)
+    # Ordre des pages tenu dans ColleC (ORD-1) : posé quand ColleC remet les
+    # pages dans l'ordre ; la mise à jour depuis Nakala n'impose plus alors
+    # l'ordre de Nakala. Vide : l'ordre suit Nakala.
+    ordre_local_le: Mapped[datetime | None] = mapped_column(DateTime)
 
     description: Mapped[str | None] = mapped_column(Text)
     metadonnees: Mapped[dict[str, Any] | None] = mapped_column(JSON)

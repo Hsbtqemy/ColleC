@@ -184,3 +184,47 @@ def test_case_decochee_rien_n_est_ecrit(session: Session, item: Item) -> None:
     appliquer_mise_a_jour(session, nakala, fonds, ecrire=[], dry_run=False)
     session.refresh(item)
     assert [f.sha1_nakala for f in _fichiers(item)] == ["s1", "s2", "s3", "s4"]
+
+
+# ---------------------------------------------------------------------------
+# ORD-1 : ordre des pages tenu dans ColleC
+# ---------------------------------------------------------------------------
+
+
+def test_un_ordre_tenu_dans_collec_n_est_pas_defait(
+    session: Session, item: Item
+) -> None:
+    """Les pages remises en ordre dans ColleC (p4, p3, p2, p1) : la mise à
+    jour dit que Nakala diffère, mais garde l'ordre local ; p5, ajouté sur
+    Nakala, va en fin."""
+    from datetime import datetime
+
+    from archives_tool.api.services.nakala_mise_a_jour_fichiers import (
+        _renumeroter,
+    )
+
+    _renumeroter(session, _fichiers(item), list(reversed(_fichiers(item))))
+    item.ordre_local_le = datetime(2026, 12, 17)
+    session.commit()
+    session.refresh(item)
+    comp = comparer_fichiers(item, AVANT)
+    assert comp.ordre_tenu_local and not comp.ordre_change and not comp.a_faire
+
+    distants = [*AVANT, _f("p5.jpg", "s5")]
+    assert comparer_fichiers(item, distants).a_faire  # l'ajout, pas l'ordre
+    appliquer_fichiers(session, item, distants, base_url=BASE, doi=DOI)
+    session.commit()
+    session.refresh(item)
+    assert [f.nom_fichier for f in _fichiers(item)] == [
+        "p4.jpg",
+        "p3.jpg",
+        "p2.jpg",
+        "p1.jpg",
+        "p5.jpg",
+    ]
+
+
+def test_sans_marque_l_ordre_suit_nakala(session: Session, item: Item) -> None:
+    distants = list(reversed(AVANT))
+    comp = comparer_fichiers(item, distants)
+    assert comp.ordre_change and not comp.ordre_tenu_local

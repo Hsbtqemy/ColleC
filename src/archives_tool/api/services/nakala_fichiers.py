@@ -433,6 +433,11 @@ class RapportComparaisonFichiers:
     #: distante non vide) : non propageable par le design actuel (cf.
     #: `_transcription_a_propager`), donc pas signalé comme « à pousser ».
     descriptions_divergentes: list[FichierCompare] = field(default_factory=list)
+    #: **ordre_divergent** (ORD-1) : les fichiers appariés ne sont pas rangés
+    #: sur Nakala dans l'ordre de `Fichier.ordre` (pages remises en ordre dans
+    #: ColleC). Compte comme un changement : le PUT de réordonnancement
+    #: (`_reordonner_files`) envoie l'ordre local, même sans autre différence.
+    ordre_divergent: bool = False
     #: Snapshot brut des `files[]` distants (filtré via isinstance dict).
     #: Préservé pour la journalisation `OperationPushNakala` (passe 24)
     #: — snapshot AVANT le PUT. Pas re-lu par le service push (qui
@@ -474,6 +479,7 @@ class RapportComparaisonFichiers:
             and not self.non_actifs_a_retirer
             and not self.fichiers_fantomes
             and not self.descriptions_divergentes
+            and not self.ordre_divergent
         )
 
 
@@ -616,6 +622,10 @@ def comparer_fichiers_item(
     # le coût si on n'a aucun fichier local à classer.
     from archives_tool.files.paths import resoudre_chemin
 
+    # ORD-1 : rang distant des fichiers appariés, relevé dans l'ordre local.
+    rang_distant = {id(fd): i for i, fd in enumerate(files_distants)}
+    rangs: list[int] = []
+
     for f in sorted(item.fichiers, key=lambda x: x.ordre):
         # Filtre `etat=ACTIF` : un Fichier en `REMPLACE` ou `CORBEILLE`
         # ne participe pas à la comparaison principale (cohérence avec
@@ -697,6 +707,7 @@ def comparer_fichiers_item(
             if sha1_nakala_norm:
                 if sha1_index.get(sha1_nakala_norm):
                     fd_match = sha1_index[sha1_nakala_norm].pop(0)
+                    rangs.append(rang_distant[id(fd_match)])
                     rapport.nakala_only_sans_local.append(compare)
                     # S7 : transcription éditée localement sur un fichier
                     # Nakala-only (pas de binaire local) → divergence
@@ -715,6 +726,7 @@ def comparer_fichiers_item(
         assert compare.sha1_local is not None
         if sha1_index.get(compare.sha1_local):
             fd_match = sha1_index[compare.sha1_local].pop(0)
+            rangs.append(rang_distant[id(fd_match)])
             rapport.inchanges.append(compare)
             # S7 : binaire identique mais transcription locale éditée →
             # divergence description-seule, poussable via le PUT de
@@ -744,6 +756,7 @@ def comparer_fichiers_item(
                 FichierOrphelin(sha1=sha1, nom_fichier=fd.get("name") or "")
             )
 
+    rapport.ordre_divergent = rangs != sorted(rangs)
     return rapport
 
 

@@ -626,3 +626,39 @@ def test_l_ordre_des_zones_monte_et_descend_sans_rien_perdre(tmp_path: Path) -> 
             conn.exec_driver_sql("SELECT count(*) FROM annotation_region").scalar() == 1
         )
     engine.dispose()
+
+
+def test_l_ordre_des_pages_monte_et_descend_sans_rien_perdre(tmp_path: Path) -> None:
+    """ORD-1 : `item.ordre_local_le` (vide pour les items existants) et la
+    table `lot_ordre` ajoutées, puis retirées sans toucher aux items."""
+    db_path = tmp_path / "ordre_pages.db"
+    cfg = _config_alembic(db_path)
+    command.upgrade(cfg, "tra1_ordre_zone")
+    engine = create_engine(f"sqlite:///{db_path.as_posix()}")
+    with engine.begin() as conn:
+        conn.exec_driver_sql(
+            "INSERT INTO fonds (id, cote, titre, version) VALUES (1, 'F', 'F', 1)"
+        )
+        conn.exec_driver_sql(
+            "INSERT INTO item (id, fonds_id, cote, etat_catalogage, version)"
+            " VALUES (1, 1, 'F-1', 'brouillon', 1)"
+        )
+    engine.dispose()
+
+    command.upgrade(cfg, "ord1_ordre_pages")
+    engine = create_engine(f"sqlite:///{db_path.as_posix()}")
+    assert inspect(engine).has_table("lot_ordre")
+    with engine.connect() as conn:
+        ligne = conn.exec_driver_sql("SELECT cote, ordre_local_le FROM item").one()
+    engine.dispose()
+    assert tuple(ligne) == ("F-1", None)
+
+    command.downgrade(cfg, "tra1_ordre_zone")
+    engine = create_engine(f"sqlite:///{db_path.as_posix()}")
+    assert not inspect(engine).has_table("lot_ordre")
+    assert "ordre_local_le" not in {
+        c["name"] for c in inspect(engine).get_columns("item")
+    }
+    with engine.connect() as conn:
+        assert conn.exec_driver_sql("SELECT cote FROM item").scalar() == "F-1"
+    engine.dispose()

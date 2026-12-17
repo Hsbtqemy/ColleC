@@ -115,6 +115,12 @@
           Modifier
         </a>
       {% endif %}
+      {# ORD-1 : aperçu de l'ordre proposé des pages (rien n'est écrit). #}
+      <a href="/collection/{{ col.cote | urlencode }}/ordre{% if detail.fonds_parent %}?fonds={{ detail.fonds_parent.cote | urlencode }}{% endif %}"
+         class="inline-flex items-center px-3 py-1 text-sm border border-gray-300 rounded hover:bg-gray-50"
+         title="Ranger les pages de chaque item dans l'ordre de leurs numéros, sous-collections comprises (aperçu d'abord)">
+        Ordre des pages
+      </a>
       {% if detail.liee_a_nakala and detail.fonds_parent %}
         {# ORG-1 : aperçu (GET) de ce qui a changé sur Nakala dans cette
            collection et ses sous-collections ; on tire seulement. #}

@@ -74,6 +74,12 @@
          title="Index des personnes de ce fonds">
         Personnes
       </a>
+      {# ORD-1 : aperçu de l'ordre proposé des pages (rien n'est écrit). #}
+      <a href="/fonds/{{ detail.fonds.cote | urlencode }}/ordre"
+         class="bouton"
+         title="Ranger les pages de chaque item dans l'ordre de leurs numéros (aperçu d'abord)">
+        Ordre des pages
+      </a>
       {% if detail.lie_a_nakala %}
         {# ORG-1 : aperçu (GET) de ce qui a changé sur Nakala, dans toutes
            les collections du fonds qui ont un DOI ; on tire seulement. #}

@@ -1,0 +1,127 @@
+{# Aperçu de la remise en ordre des pages (ORD-1, ordre-pages-cadrage.md).
+
+   Variables :
+   - portee : Portee (genre, cote, libelle, url, retour, items)
+   - apercu : Apercu (a_reordonner, sans_proposition, nb_en_ordre)
+   - lot : le LotOrdre qu'on vient d'appliquer, ou None ; « lot » dans l'URL
+     sans valeur : rien n'avait à bouger
+   - lots : remises en ordre non annulées qui touchent ces items
+   - annule : id d'un lot qu'on vient d'annuler ; laisses : cotes laissées
+#}
+{% extends "base.html" %}
+{% block title %}Ordre des pages · ColleC{% endblock %}
+
+{% macro _numeros(nombres) -%}
+  {{ nombres[:12] | join(', ') }}{% if nombres | length > 12 %}… (+{{ nombres | length - 12 }}){% endif %}
+{%- endmacro %}
+
+{% block content %}
+<div class="mb-4">
+  <a href="{{ portee.retour }}" class="text-sm lien-retour">← {{ portee.genre | capitalize }}</a>
+</div>
+
+<h1 class="titre-etape mb-1">Remettre les pages dans l'ordre</h1>
+<p class="text-sm text-gray-500 mb-4">
+  {{ portee.libelle }}. L'ordre proposé est celui des numéros à la fin des noms des
+  pages (<code>…_01.jpg</code>, <code>…_02.jpg</code>…). Seules les pages bougent :
+  le PDF complet et les annexes gardent leur place.
+  <span class="text-gray-400">Rien n'est écrit tant que vous n'avez pas confirmé.</span>
+</p>
+
+{% if 'lot' in request.query_params %}
+  {% if lot %}
+  <div role="status" class="message message-succes mb-4" data-ordre-fait>
+    {{ lot.donnees['items'] | length }} item(s) remis en ordre. L'ordre est désormais tenu
+    dans ColleC : une mise à jour depuis Nakala ne le défait plus.
+    {% if not lot.annule and not est_lecture_seule() %}
+    <form method="post" action="/ordre-pages/lots/{{ lot.id }}/annuler" class="inline">
+      <input type="hidden" name="retour" value="{{ portee.url }}">
+      <button type="submit" class="bouton">Annuler</button>
+    </form>
+    {% endif %}
+  </div>
+  {% else %}
+  <div role="status" class="message mb-4">Rien n'a été remis en ordre : aucun item coché n'en avait besoin.</div>
+  {% endif %}
+{% endif %}
+
+{% if annule %}
+<div role="status" class="message {% if laisses %}message-avert{% else %}message-succes{% endif %} mb-4" data-ordre-annule>
+  Remise en ordre annulée : les items retrouvent leur ordre d'avant.
+  {% if laisses %}
+    Laissé(s) tel(s) quel(s), leur ordre ayant changé depuis : {% for c in laisses %}<code>{{ c }}</code>{% if not loop.last %}, {% endif %}{% endfor %}.
+  {% endif %}
+</div>
+{% endif %}
+
+<div class="flex gap-3 mb-4 flex-wrap">
+  <div class="compteur"><div class="compteur-valeur" data-ton="avert">{{ apercu.a_reordonner | length }}</div><div class="text-xs text-gray-500">item(s) à remettre en ordre</div></div>
+  <div class="compteur"><div class="compteur-valeur" data-ton="succes">{{ apercu.nb_en_ordre }}</div><div class="text-xs text-gray-500">déjà en ordre</div></div>
+  <div class="compteur"><div class="compteur-valeur">{{ apercu.sans_proposition | length }}</div><div class="text-xs text-gray-500">sans ordre proposé</div></div>
+</div>
+
+{% if apercu.a_reordonner %}
+<form method="post" action="{{ portee.url }}" data-envoi-unique>
+  <fieldset class="cadre mb-4" id="ordre-a-reordonner">
+    <legend class="text-sm font-medium">Items dont les pages ne suivent pas leurs numéros</legend>
+    <p class="text-xs text-gray-500 mb-2">
+      Cochés : leurs pages seront rangées dans l'ordre proposé. Sur un item modifiable sur
+      Nakala, le nouvel ordre se pousse ensuite avec les fichiers ; sur un item en lecture
+      seule, il reste dans ColleC.
+    </p>
+    <ul>
+      {% for p in apercu.a_reordonner %}
+      <li class="mb-2">
+        <label class="flex items-center gap-2 text-sm">
+          <input type="checkbox" name="items" value="{{ p.item.id }}" checked>
+          <code>{{ p.item.cote }}</code>
+          {% if p.item.nakala_en_lecture_seule %}<span class="pastille-consultation">Lecture seule sur Nakala</span>{% endif %}
+        </label>
+        <ul class="liste-items ml-5">
+          <li>pages rangées <span class="valeur-avant">{{ p.actuel }}</span> →
+            <span class="valeur-apres">{{ p.propose }}</span></li>
+          {% if p.manquants %}<li class="texte-avert">numéros absents : {{ _numeros(p.manquants) }} (rien n'est inventé)</li>{% endif %}
+        </ul>
+      </li>
+      {% endfor %}
+    </ul>
+  </fieldset>
+  {% if not est_lecture_seule() %}
+  <button type="submit" class="bouton bouton-valider">Remettre en ordre</button>
+  {% else %}
+  <p class="texte-avert">Remise en ordre désactivée (mode lecture seule).</p>
+  {% endif %}
+</form>
+{% elif not apercu.sans_proposition %}
+<p class="text-sm text-gray-500 mb-4">Toutes les pages suivent déjà leurs numéros : rien à remettre en ordre.</p>
+{% endif %}
+
+{% if apercu.sans_proposition %}
+<details class="details-liste mt-4 mb-4" id="ordre-sans-proposition" open>
+  <summary data-ton="avert">{{ apercu.sans_proposition | length }} item(s) sans ordre proposé</summary>
+  <p class="text-xs text-gray-500">La règle ne tient pas : l'ordre est à revoir à la main.</p>
+  <ul data-ton="avert">
+    {% for p in apercu.sans_proposition[:500] %}<li><code>{{ p.item.cote }}</code> — {{ p.raison }}</li>{% endfor %}
+  </ul>
+</details>
+{% endif %}
+
+{% if lots %}
+<details class="details-liste mt-4" id="ordre-lots">
+  <summary>{{ lots | length }} remise(s) en ordre précédente(s), annulable(s)</summary>
+  <ul>
+    {% for l in lots %}
+    <li class="flex items-center gap-2 text-sm">
+      {{ l.cree_le.strftime('%d/%m/%Y %H:%M') }} — {{ l.portee }}, {{ l.donnees['items'] | length }} item(s){% if l.cree_par %}, par {{ l.cree_par }}{% endif %}
+      {% if not est_lecture_seule() %}
+      <form method="post" action="/ordre-pages/lots/{{ l.id }}/annuler" class="inline">
+        <input type="hidden" name="retour" value="{{ portee.url }}">
+        <button type="submit" class="bouton">Annuler</button>
+      </form>
+      {% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+</details>
+{% endif %}
+{% endblock %}

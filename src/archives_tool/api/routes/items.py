@@ -61,6 +61,7 @@ from archives_tool.api.services.vocabulaires import (
 from archives_tool.api.services.vocabulaires_db import (
     options_depuis_vocabulaire,
 )
+from archives_tool.api.services.ordre_pages import proposer as proposer_ordre
 from archives_tool.api.templating import templates
 from archives_tool.models import (
     EtatCatalogage,
@@ -134,6 +135,7 @@ def page_item_fiche(
             q_surligne=q,
             etiquettes=etiquettes_courantes,
             etiquettes_disponibles=etiquettes_disponibles,
+            ordre_pages=proposer_ordre(fiche.item),
         ),
     )
 

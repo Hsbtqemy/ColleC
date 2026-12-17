@@ -11,6 +11,7 @@ from typing import Literal
 from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
+from archives_tool.api.services.commentaires import PageCommentee
 from archives_tool.api.services.items import (
     ItemIntrouvable,
 )
@@ -184,6 +185,9 @@ class TexteDePage:
     touche: bool
     verrouillee: bool
     version: int
+    #: Le texte découpé aux passages commentés, et ses commentaires
+    #: (lot 4 bis).
+    commentee: PageCommentee | None = None
 
 
 @dataclass(frozen=True)
@@ -236,7 +240,9 @@ def _resume_fichier(f: Fichier, *, pages_rendues: bool = False) -> FichierResume
 
 
 def textes_du_fichier(db: Session, fichier_id: int) -> tuple[TexteDePage, ...]:
-    """Pages du fichier qui ont une ligne `page_fichier`, par numéro."""
+    """Pages du fichier qui ont une ligne `page_fichier`, par numéro, avec
+    leurs commentaires."""
+    from archives_tool.api.services.commentaires import pages_commentees
     from archives_tool.api.services.texte_pages import libelle_source
 
     pages = db.scalars(
@@ -244,6 +250,7 @@ def textes_du_fichier(db: Session, fichier_id: int) -> tuple[TexteDePage, ...]:
         .where(PageFichier.fichier_id == fichier_id)
         .order_by(PageFichier.numero)
     ).all()
+    commentees = pages_commentees(db, fichier_id, list(pages))
     return tuple(
         TexteDePage(
             numero=p.numero,
@@ -252,6 +259,7 @@ def textes_du_fichier(db: Session, fichier_id: int) -> tuple[TexteDePage, ...]:
             touche=p.texte_touche,
             verrouillee=p.verrouillee,
             version=p.version,
+            commentee=commentees.get(p.numero),
         )
         for p in pages
     )

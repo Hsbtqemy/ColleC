@@ -1,0 +1,152 @@
+{# commentaires_page.html — le texte d'une page, ses passages commentés
+   surlignés, et la liste de ses commentaires (TRA-1, lot 4 bis).
+
+   - pc : `PageCommentee` (services/commentaires.py)
+   - edition : True dans la visionneuse de catalogage (on y commente, on
+     réancre, on détache, on supprime) ; False dans la liseuse (lecture).
+   - cote, fonds_cote, position : l'item et la position du fichier, pour
+     les adresses des formulaires (retour sans JavaScript : la visionneuse,
+     même fichier, même page).
+   - creation : après un refus (422), le formulaire de création rouvert,
+     `{debut, fin, citation, formulaire, erreurs}`.
+   - modification : après un refus, `{id, formulaire, erreurs}`.
+   - message : un message de conflit (409) à montrer en tête.
+
+   Le texte se rend en un seul bloc sans espace ajouté : son contenu textuel
+   est exactement le texte de la page, pour que `commentaires.js` lise la
+   position d'une sélection. Sélectionner un passage montre la bulle
+   « Commenter ce passage » ; cliquer un passage surligné désigne ses
+   commentaires dans la liste. #}
+
+{% macro champs_contenu(f, erreurs) -%}
+<label class="commentaire-champ">
+  <span>Note</span>
+  <textarea name="note" rows="3" class="champ-commentaire">{{ f.note if f else '' }}</textarea>
+</label>
+{% if erreurs and erreurs.note %}<p class="champ-erreur" role="alert">{{ erreurs.note }}</p>{% endif %}
+<label class="commentaire-case">
+  <input type="checkbox" name="a_verifier" value="true"{% if f and f.a_verifier %} checked{% endif %}>
+  À vérifier (un doute de lecture)
+</label>
+<label class="commentaire-champ">
+  <span>Lien</span>
+  <input type="text" name="lien" inputmode="url" value="{{ f.lien if f else '' }}"
+         placeholder="https://www.idref.fr/…, https://www.wikidata.org/…, /item/…" class="champ-commentaire">
+</label>
+{% if erreurs and erreurs.lien %}<p class="champ-erreur" role="alert">{{ erreurs.lien }}</p>{% endif %}
+{%- endmacro %}
+
+{% macro texte_surligne(pc) -%}
+<div class="transcription-texte texte-lu" data-texte-lu>
+{%- for s in pc.segments -%}
+{%- if s.commentaires -%}
+<mark class="passage{% if s.a_verifier %} passage-a-verifier{% endif %}" data-commentaires="{{ s.commentaires | join(' ') }}">{{ s.texte }}</mark>
+{%- else -%}
+{{ s.texte }}
+{%- endif -%}
+{%- endfor -%}
+</div>
+{%- endmacro %}
+
+{% macro page_commentee(pc, edition=False, cote='', fonds_cote='', position=1, creation=None, modification=None, message=None) -%}
+{%- set _cible = '#commentaires-' ~ pc.fichier_id ~ '-' ~ pc.numero %}
+{%- set _base = '/item/' ~ cote ~ '/commentaires/' %}
+{%- set _q = '?fonds=' ~ fonds_cote %}
+<div class="commentaires-page" id="commentaires-{{ pc.fichier_id }}-{{ pc.numero }}"
+     data-commentaires-page{% if edition %} data-edition{% endif %}>
+  {% if message %}<p class="erreur-htmx" role="alert">{{ message }}</p>{% endif %}
+  {% if pc.texte %}{{ texte_surligne(pc) }}{% endif %}
+
+  {% if pc.commentaires or edition %}
+  <section class="commentaires-liste" aria-label="Commentaires de la page">
+    <h3 class="surtitre">
+      Commentaires <span class="font-tabular">{{ pc.commentaires | length }}</span>
+      {%- if pc.nb_a_revoir %} · <span class="commentaire-a-revoir-compte">{{ pc.nb_a_revoir }} à revoir</span>{% endif %}
+    </h3>
+    {% if edition and not pc.commentaires %}
+    <p class="commentaire-aide">Sélectionnez un passage du texte pour le commenter.</p>
+    {% endif %}
+
+    {% if edition and pc.texte %}
+    <form class="commentaire-formulaire" data-commentaire-creer{% if not creation %} hidden{% endif %}
+          method="post" action="/item/{{ cote }}/fichiers/{{ pc.fichier_id }}/pages/{{ pc.numero }}/commentaires{{ _q }}"
+          hx-post="/item/{{ cote }}/fichiers/{{ pc.fichier_id }}/pages/{{ pc.numero }}/commentaires{{ _q }}"
+          hx-target="{{ _cible }}" hx-swap="outerHTML">
+      <input type="hidden" name="debut" value="{{ creation.debut if creation else '' }}">
+      <input type="hidden" name="fin" value="{{ creation.fin if creation else '' }}">
+      <input type="hidden" name="version_texte" value="{{ pc.version_texte }}">
+      <input type="hidden" name="fichier_courant" value="{{ position }}">
+      <blockquote class="commentaire-citation" data-citation>{{ creation.citation if creation else '' }}</blockquote>
+      {% if creation and creation.erreurs and creation.erreurs.passage %}<p class="champ-erreur" role="alert">{{ creation.erreurs.passage }}</p>{% endif %}
+      {{ champs_contenu(creation.formulaire if creation else None, creation.erreurs if creation else None) }}
+      <div class="commentaire-boutons">
+        <button type="submit" class="bouton bouton-principal bouton-compact">Enregistrer</button>
+        <button type="button" class="bouton bouton-compact" data-commentaire-annuler>Annuler</button>
+      </div>
+    </form>
+    {% endif %}
+
+    {% if pc.commentaires %}
+    <ol class="commentaires" role="list">
+      {% for c in pc.commentaires %}
+      <li class="commentaire commentaire-{{ c.etat }}" data-commentaire="{{ c.id }}">
+        {% if c.etat == 'a_revoir' %}
+        <p class="commentaire-etat">À revoir : passage introuvable dans le texte actuel</p>
+        {% elif c.etat == 'detache' %}
+        <p class="commentaire-etat commentaire-etat-detache">Sur la page, sans passage</p>
+        {% endif %}
+        {% if c.citation %}<blockquote class="commentaire-citation">« {{ c.citation }} »</blockquote>{% endif %}
+        {% if c.a_verifier %}<span class="pastille-a-verifier">à vérifier</span>{% endif %}
+        {% if c.note %}<p class="commentaire-note">{{ c.note }}</p>{% endif %}
+        {% if c.lien %}<p class="commentaire-lien">→ <a href="{{ c.lien | url_safe }}"{% if c.lien.startswith('http') %} target="_blank" rel="noopener"{% endif %}>{{ c.lien }}</a></p>{% endif %}
+        <p class="commentaire-meta">{{ c.cree_par or '—' }}{% if c.cree_le %}, {{ c.cree_le.strftime('%d/%m/%Y') }}{% endif %}</p>
+
+        {% if edition %}
+        {% set _modif = modification if modification and modification.id == c.id else None %}
+        <div class="commentaire-actions">
+          <details class="commentaire-modifier"{% if _modif %} open{% endif %}>
+            <summary class="bouton bouton-compact">Modifier</summary>
+            <form method="post" action="{{ _base }}{{ c.id }}{{ _q }}"
+                  hx-post="{{ _base }}{{ c.id }}{{ _q }}" hx-target="{{ _cible }}" hx-swap="outerHTML">
+              <input type="hidden" name="version" value="{{ c.version }}">
+              <input type="hidden" name="fichier_courant" value="{{ position }}">
+              {{ champs_contenu(_modif.formulaire if _modif else c, _modif.erreurs if _modif else None) }}
+              <div class="commentaire-boutons">
+                <button type="submit" class="bouton bouton-principal bouton-compact">Enregistrer</button>
+              </div>
+            </form>
+          </details>
+          {% if c.etat != 'ancre' and pc.texte %}
+          <button type="button" class="bouton bouton-compact" data-reancrer="{{ c.id }}" hidden>Réancrer</button>
+          <form data-reancrer-form="{{ c.id }}" hidden method="post"
+                action="{{ _base }}{{ c.id }}/reancrer{{ _q }}"
+                hx-post="{{ _base }}{{ c.id }}/reancrer{{ _q }}" hx-target="{{ _cible }}" hx-swap="outerHTML">
+            <input type="hidden" name="debut" value="">
+            <input type="hidden" name="fin" value="">
+            <input type="hidden" name="version_texte" value="{{ pc.version_texte }}">
+            <input type="hidden" name="fichier_courant" value="{{ position }}">
+          </form>
+          {% endif %}
+          {% if c.etat == 'a_revoir' %}
+          <form method="post" action="{{ _base }}{{ c.id }}/detacher{{ _q }}"
+                hx-post="{{ _base }}{{ c.id }}/detacher{{ _q }}" hx-target="{{ _cible }}" hx-swap="outerHTML">
+            <input type="hidden" name="fichier_courant" value="{{ position }}">
+            <button type="submit" class="bouton bouton-compact">Détacher</button>
+          </form>
+          {% endif %}
+          <form method="post" action="{{ _base }}{{ c.id }}/supprimer{{ _q }}"
+                hx-post="{{ _base }}{{ c.id }}/supprimer{{ _q }}" hx-target="{{ _cible }}" hx-swap="outerHTML"
+                hx-confirm="Supprimer ce commentaire ?">
+            <input type="hidden" name="fichier_courant" value="{{ position }}">
+            <button type="submit" class="bouton bouton-compact bouton-danger">Supprimer</button>
+          </form>
+        </div>
+        {% endif %}
+      </li>
+      {% endfor %}
+    </ol>
+    {% endif %}
+  </section>
+  {% endif %}
+</div>
+{%- endmacro %}

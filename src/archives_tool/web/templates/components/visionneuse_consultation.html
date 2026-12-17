@@ -28,6 +28,7 @@
 {% from 'components/visionneuse_osd.html' import visionneuse_osd %}
 {% from 'components/visionneuse_pdf.html' import visionneuse_pdf %}
 {% from 'components/choix_disposition.html' import bascule_image %}
+{% from 'components/commentaires_page.html' import page_commentee %}
 
 {%- set _EXTENSIONS_OSD = ['jpg', 'jpeg', 'png', 'tif', 'tiff', 'gif', 'webp', 'bmp', 'jp2', 'svg'] -%}
 
@@ -85,7 +86,8 @@
     lu dans `page_fichier`. Rendu DANS le dispatcher pour voyager avec le swap
     HTMX `#zone-visionneuse` (innerHTML). Pattern annotations : la liseuse
     affiche, la saisie se fait sur le viewer de catalogage. N'apparaît que
-    s'il y a du texte. Pour un PDF, une section par page ; `visionneuse_pdf.js`
+    s'il y a du texte, avec ses passages commentés surlignés et ses
+    commentaires (lot 4 bis, lecture seule). Pour un PDF, une section par page ; `visionneuse_pdf.js`
     montre celle de la page visible (`data-texte-pages` = id du fichier).
     Flottant bas-gauche, ouvert pour une image, replié pour un PDF (n'obstrue
     pas son défilement). Conteneur `position:relative` posé par la liseuse. #}
@@ -100,13 +102,13 @@
   </summary>
   {%- if fichier.extension == 'pdf' %}
     {%- for t in _avec_texte %}
-  <div class="transcription-corps transcription-texte" data-texte-page="{{ t.numero }}"
-       {% if t.numero != page_courante %}hidden{% endif %}>{{ t.texte }}</div>
+  <div class="transcription-corps" data-texte-page="{{ t.numero }}"
+       {% if t.numero != page_courante %}hidden{% endif %}>{{ page_commentee(t.commentee) }}</div>
     {%- endfor %}
   <p class="transcription-corps texte-absent" data-texte-absent
      {% if _avec_texte | selectattr('numero', 'equalto', page_courante) | list %}hidden{% endif %}>Pas de texte pour cette page.</p>
   {%- elif _avec_texte %}
-  <div class="transcription-corps transcription-texte">{{ _avec_texte[0].texte }}</div>
+  <div class="transcription-corps">{{ page_commentee(_avec_texte[0].commentee) }}</div>
   {%- else %}
   <p class="transcription-corps texte-absent" data-texte-absent>Pas de texte pour cette page.</p>
   {%- endif %}

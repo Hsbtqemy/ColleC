@@ -14,6 +14,8 @@
 //          data-slug-sans-chiffre-initial>   tant qu'on ne l'a pas touché
 //   <input type="checkbox" data-memoriser="clé">
 //                                            état gardé dans localStorage
+//   <details data-memoriser="clé">           ouvert : retenu, rouvert au
+//                                            chargement (jamais refermé)
 //   <body data-lecture-seule>                bloque l'envoi des formulaires POST
 (function () {
   "use strict";
@@ -99,14 +101,34 @@
     });
   });
 
-  // --- Case mémorisée --------------------------------------------------
+  // --- Case et volet mémorisés ------------------------------------------
   function restaurerCases(racine) {
     racine.querySelectorAll("input[type=checkbox][data-memoriser]").forEach(function (c) {
       try {
         if (localStorage.getItem(c.getAttribute("data-memoriser")) === "1") c.checked = true;
       } catch (err) { /* stockage indisponible : état par défaut */ }
     });
+    racine.querySelectorAll("details[data-memoriser]").forEach(function (d) {
+      try {
+        if (localStorage.getItem(d.getAttribute("data-memoriser")) === "1") d.open = true;
+      } catch (err) { /* stockage indisponible : état par défaut */ }
+    });
   }
+
+  // Seul le geste de l'utilisateur compte (un volet ouvert d'office, sur une
+  // page sans texte par exemple, ne se retient pas) : le clic sur le titre,
+  // lu une fois le volet basculé.
+  document.addEventListener("click", function (e) {
+    var titre = e.target.closest && e.target.closest("details[data-memoriser] > summary");
+    if (!titre) return;
+    var d = titre.parentElement;
+    setTimeout(function () {
+      try {
+        if (d.open) localStorage.setItem(d.getAttribute("data-memoriser"), "1");
+        else localStorage.removeItem(d.getAttribute("data-memoriser"));
+      } catch (err) { /* stockage indisponible */ }
+    }, 0);
+  });
 
   document.addEventListener("change", function (e) {
     var c = e.target;

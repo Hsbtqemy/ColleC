@@ -63,8 +63,10 @@ def test_les_styles_en_ligne_ne_remontent_pas() -> None:
 
 # Écritures `.style.` des scripts : 20 au relevé du 2026-12-15 ; toutes
 # calculées après conversion (visionneuse_pdf.js : tailles des pages, hauteur
-# estimée, échelle de la couche texte).
-PLAFOND_SCRIPTS = 10
+# estimée, échelle de la couche texte). 12 depuis le 2026-12-17 : la bulle
+# « Commenter ce passage » (commentaires.js, TRA-1 lot 4 bis) se place au-dessus
+# de la sélection (haut, gauche), deux valeurs calculées.
+PLAFOND_SCRIPTS = 12
 
 _ECRITURE_STYLE = re.compile(r"\.style\.")
 _STYLE_EN_BLOC = re.compile(r"\.style\.cssText|setAttribute\(\s*[\"']style[\"']")

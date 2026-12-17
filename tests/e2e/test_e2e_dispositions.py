@@ -189,7 +189,12 @@ def test_le_catalogage_s_ouvre_en_image_et_texte_annoter_reste_sur_l_image(
     page.goto(f"{serveur}/item/PF-1/visionneuse?fonds=PF&fichier_courant=1")
     zone = page.locator(".zone-visionneuse")
     expect(zone).to_have_attribute("data-disposition", "cote")
+    # Le texte lu (lot 4 bis) ; « Modifier le texte » ouvre la saisie.
+    expect(page.locator(".zone-visionneuse [data-texte-lu]")).to_be_visible()
+    expect(page.locator(".zone-visionneuse textarea[name=texte]")).to_be_hidden()
+    page.locator(".texte-edition > summary").click()
     expect(page.locator(".zone-visionneuse textarea[name=texte]")).to_be_visible()
+    expect(page.locator(".zone-visionneuse [data-texte-lu]")).to_be_hidden()
     expect(page.locator("[data-annoter-toggle]")).to_be_visible()
     osd = _boite(page, ".visionneuse-osd")
     barre = _boite(page, ".annoter-barre")

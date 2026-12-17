@@ -1780,6 +1780,230 @@ aside.panneau-fichiers[data-pinned="true"] .panneau-fichiers-label-vertical {
   width: 4.5em;
 }
 
+/* Commentaires sur un passage (TRA-1, lot 4 bis) : passages surlignés dans
+   le texte lu, bulle « Commenter ce passage », liste des commentaires de la
+   page. « Modifier le texte » ouvert : le texte lu s'efface devant la
+   saisie, les commentaires restent. */
+.transcription-corps:has(> .texte-edition[open]) .texte-lu {
+  display: none;
+}
+
+.texte-edition > summary {
+  margin: var(--espace-6) 0;
+  list-style: none;
+}
+
+.texte-edition > summary::-webkit-details-marker {
+  display: none;
+}
+
+mark.passage {
+  color: inherit;
+  cursor: pointer;
+  background: var(--ambre-100);
+  border-radius: 2px;
+}
+
+mark.passage-a-verifier {
+  text-decoration: underline dotted var(--avert-texte);
+  text-underline-offset: 3px;
+}
+
+mark.passage-designe {
+  outline: 2px solid var(--gris-800);
+}
+
+.bulle-commentaire {
+  position: fixed;
+  z-index: 50;
+  padding: var(--espace-4) var(--espace-12);
+  font-size: var(--texte-secondaire);
+  color: var(--blanc);
+  cursor: pointer;
+  background: var(--gris-800);
+  border: 0;
+  border-radius: var(--arrondi);
+  box-shadow: 0 2px 8px rgb(0 0 0 / 0.2);
+}
+
+.bulle-commentaire[hidden] {
+  display: none;
+}
+
+.commentaires-liste {
+  margin-top: var(--espace-12);
+  padding-top: var(--espace-12);
+  font-size: var(--texte-secondaire);
+  border-top: 1px solid var(--trait);
+}
+
+.commentaires {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-8);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.commentaire {
+  padding: var(--espace-8) var(--espace-12);
+  background: var(--gris-50);
+  border-left: 3px solid var(--ambre-700);
+  border-radius: var(--arrondi);
+}
+
+.commentaire-a_revoir {
+  background: var(--erreur-fond);
+  border-left-color: var(--erreur-texte);
+}
+
+.commentaire-detache {
+  border-left-color: var(--gris-400);
+}
+
+.commentaire-designe,
+.commentaire-en-reancrage {
+  outline: 2px solid var(--gris-800);
+}
+
+.commentaire-etat,
+.commentaire-a-revoir-compte {
+  font-weight: 500;
+  color: var(--erreur-texte);
+}
+
+.commentaire-etat {
+  margin: 0 0 var(--espace-4);
+  font-size: var(--texte-mini);
+}
+
+.commentaire-etat-detache {
+  color: var(--gris-500);
+}
+
+.commentaire-citation {
+  margin: 0 0 var(--espace-4);
+  font-style: italic;
+  color: var(--gris-700);
+}
+
+.commentaire-a_revoir .commentaire-citation {
+  text-decoration: line-through;
+}
+
+.pastille-a-verifier {
+  display: inline-block;
+  padding: 0 var(--espace-6);
+  font-size: var(--texte-mini);
+  color: var(--avert-texte);
+  background: var(--avert-fond);
+  border: 1px solid var(--avert-bord);
+  border-radius: var(--arrondi-pastille);
+}
+
+.commentaire-note {
+  margin: var(--espace-4) 0;
+  white-space: pre-wrap;
+}
+
+.commentaire-lien {
+  margin: var(--espace-4) 0;
+  overflow-wrap: anywhere;
+}
+
+.commentaire-meta,
+.commentaire-aide {
+  margin: var(--espace-4) 0 0;
+  font-size: var(--texte-mini);
+  color: var(--gris-500);
+}
+
+.commentaire-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--espace-6);
+  margin-top: var(--espace-6);
+}
+
+.commentaire-actions form {
+  margin: 0;
+}
+
+.commentaire-modifier > summary {
+  list-style: none;
+}
+
+.commentaire-modifier[open] {
+  flex-basis: 100%;
+}
+
+.commentaire-formulaire,
+.commentaire-modifier form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-6);
+  margin: var(--espace-6) 0 var(--espace-8);
+  padding: var(--espace-8);
+  background: var(--blanc);
+  border: 1px solid var(--trait);
+  border-radius: var(--arrondi);
+}
+
+.commentaire-formulaire[hidden] {
+  display: none;
+}
+
+.commentaire-champ {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-2);
+  font-size: var(--texte-mini);
+}
+
+.champ-commentaire {
+  width: 100%;
+  padding: var(--espace-4) var(--espace-6);
+  font-family: inherit;
+  font-size: var(--texte-secondaire);
+  border: 1px solid var(--trait-fort);
+  border-radius: var(--arrondi);
+}
+
+.commentaire-case {
+  display: flex;
+  align-items: center;
+  gap: var(--espace-6);
+  font-size: var(--texte-mini);
+}
+
+.commentaire-boutons {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--espace-6);
+}
+
+/* « Texte », écran large : les commentaires à droite du texte. */
+@media (min-width: 1280px) {
+  [data-disposition="texte"]:not([data-image-montree]) .commentaires-page:has(> .commentaires-liste) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(260px, 340px);
+    column-gap: var(--espace-24);
+    align-items: start;
+  }
+
+  [data-disposition="texte"]:not([data-image-montree]) .commentaires-page > .commentaires-liste {
+    margin-top: 0;
+    padding-top: 0;
+    border-top: 0;
+  }
+
+  [data-disposition="texte"]:not([data-image-montree]) .commentaires-page > .erreur-htmx {
+    grid-column: 1 / -1;
+  }
+}
+
 /* Index de personnes (TRA-1) : listes sans puces ; mur des pièces d'une
    personne (une carte par pièce, lot 2 bis) ; arbre des pièces d'un item ;
    pièces de l'image dans la liseuse ; navigation par personne. */

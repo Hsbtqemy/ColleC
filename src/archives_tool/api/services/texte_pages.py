@@ -8,6 +8,10 @@ dont le texte est **vide** ; sur demande explicite, elle peut aussi remplacer
 un texte machine **non retouché**. Elle n'écrit jamais sur un texte retouché
 par une personne (note de cadrage § 4). La description Nakala d'un fichier
 (`Fichier.description_externe`) n'est jamais écrite ici.
+
+Tout changement du texte d'une page réancre les commentaires de ses passages
+(lot 4 bis, `commentaires.reancrer_passages`) : les deux chemins d'écriture,
+passe automatique et saisie, passent par ici.
 """
 
 from __future__ import annotations
@@ -20,6 +24,7 @@ from datetime import datetime
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from archives_tool.api.services.commentaires import reancrer_passages
 from archives_tool.api.services.conflits import ConflitVersion
 from archives_tool.models import Fichier, PageFichier, SourceTexte
 
@@ -136,6 +141,7 @@ def ecrire_texte_automatique(
     page.texte_source = source
     page.texte_moteur = moteur
     page.texte_touche = False
+    reancrer_passages(db, fichier.id, numero, texte)
     db.flush()
     return verdict
 
@@ -169,6 +175,7 @@ def saisir_texte(
     page.texte_source = SourceTexte.MANUEL.value
     page.texte_moteur = None
     page.texte_touche = True
+    reancrer_passages(db, fichier.id, numero, texte)
     db.flush()
     return page
 

@@ -13,6 +13,7 @@
 {% from 'components/panneau_fichiers.html' import panneau_fichiers %}
 {% from 'components/visionneuse_consultation.html' import visionneuse_consultation %}
 {% from 'components/choix_disposition.html' import choix_disposition, bascule_image %}
+{% from 'components/commentaires_page.html' import page_commentee %}
 
 {% set item = detail.item %}
 {% set fonds = detail.fonds %}
@@ -129,9 +130,9 @@
         {% if _tp and _tp.texte %}
           <p class="texte-source">Source : {{ _tp.source }}</p>
         {% endif %}
-        {% if est_lecture_seule() %}
-          <div class="transcription-texte">{{ (_tp.texte if _tp else None) or '— aucun texte —' }}</div>
-        {% else %}
+        {% if not est_lecture_seule() %}
+        <details class="texte-edition" data-memoriser="texte-edition"{% if not (_tp and _tp.texte) %} open{% endif %}>
+        <summary class="bouton bouton-compact">Modifier le texte</summary>
         <form method="post"
               action="/item/{{ item.cote }}/fichiers/{{ f_courant.id }}/pages/{{ _num }}/texte?fonds={{ fonds.cote }}">
           <input type="hidden" name="fichier_courant" value="{{ detail.position_courante }}">
@@ -150,6 +151,16 @@
             </button>
           </div>
         </form>
+        </details>
+        {% endif %}
+        {#- Lot 4 bis : « Modifier le texte » (au-dessus) ouvre la saisie,
+            repliée quand il y a du texte, son état retenu ; dessous, le texte
+            lu, ses passages commentés surlignés, ses commentaires. #}
+        {% if _tp and _tp.commentee and (_tp.texte or _tp.commentee.commentaires) %}
+          {{ page_commentee(_tp.commentee, edition=not est_lecture_seule(), cote=item.cote,
+                            fonds_cote=fonds.cote, position=detail.position_courante) }}
+        {% elif est_lecture_seule() %}
+          <div class="transcription-texte">— aucun texte —</div>
         {% endif %}
       </div>
     </details>
@@ -241,4 +252,5 @@
     <script src="{{ static_url('js/inline_edit_htmx.js') }}"></script>
   {% endif %}
   <script src="{{ static_url('js/dispositions.js') }}"></script>
+  <script src="{{ static_url('js/commentaires.js') }}"></script>
 {% endblock %}

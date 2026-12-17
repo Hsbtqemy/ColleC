@@ -21,7 +21,7 @@ import re
 from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, PlainTextResponse
 from sqlalchemy.orm import Session
 
 from archives_tool.api.deps import get_db, get_utilisateur_courant
@@ -38,6 +38,7 @@ from archives_tool.api.services.annotations import (
     supprimer_annotation,
 )
 from archives_tool.api.services.conflits import ConflitVersion
+from archives_tool.api.services.texte_pages import lire_page
 from archives_tool.models import Fichier, ValeurControlee, Vocabulaire
 
 router = APIRouter(prefix="/api", tags=["annotations"])
@@ -120,7 +121,7 @@ def get_annotations_fichier(
         raise HTTPException(
             status_code=404, detail=f"Fichier {fichier_id} introuvable."
         )
-    annotations = lister_annotations_fichier(db, fichier_id, page)
+    annotations = lister_annotations_fichier(db, fichier_id, page, zones=True)
     # base_url : URL du serveur pour URIs absolues. None ou vide
     # = URIs relatives (acceptables côté Annotorious local).
     base_url = str(request.base_url).rstrip("/")
@@ -235,6 +236,24 @@ def delete_annotation(
     """Supprime une annotation. Idempotent — 204 même si l'annotation
     n'existait pas (cohérent avec REST DELETE)."""
     supprimer_annotation(db, annotation_id)
+
+
+# ---------------------------------------------------------------------------
+# GET texte d'une page — la source W3C des commentaires sur un passage
+# (TRA-1, lot 4 bis)
+# ---------------------------------------------------------------------------
+
+
+@router.get("/fichiers/{fichier_id}/pages/{numero}/texte")
+def get_texte_page(
+    fichier_id: int, numero: int, db: Session = Depends(get_db)
+) -> PlainTextResponse:
+    """Le texte d'une page, en texte brut : la ressource que visent les
+    sélecteurs `TextQuoteSelector` / `TextPositionSelector` des commentaires."""
+    page = lire_page(db, fichier_id, numero)
+    if page is None or page.texte is None:
+        raise HTTPException(status_code=404, detail="Pas de texte pour cette page.")
+    return PlainTextResponse(page.texte)
 
 
 # ---------------------------------------------------------------------------

@@ -131,8 +131,33 @@ def _valider(formulaire: FormulaireAnnotation) -> dict[str, str]:
     return erreurs
 
 
-def selecteur_w3c(annotation: AnnotationRegion) -> dict[str, Any]:
-    """Le sélecteur W3C d'une zone : SVG ou fragment média."""
+#: Commentaires sur un passage du texte (TRA-1, lot 4 bis) : ils ont leurs
+#: propres écritures (`services/commentaires.py`) et ne passent ni par
+#: Annotorious ni par l'API JSON de modification.
+TYPES_TEXTE: frozenset[str] = frozenset({"texte", "page"})
+
+
+def selecteur_w3c(
+    annotation: AnnotationRegion,
+) -> dict[str, Any] | list[dict[str, Any]]:
+    """Le sélecteur W3C d'une zone (SVG ou fragment média), ou d'un passage
+    du texte : la citation (`TextQuoteSelector`) et, en secours, sa position
+    (`TextPositionSelector`)."""
+    if annotation.selecteur_type == "texte":
+        from archives_tool.api.services.commentaires import Passage
+
+        p = Passage.lire(annotation.selecteur)
+        if p is None:
+            return []
+        return [
+            {
+                "type": "TextQuoteSelector",
+                "exact": p.exact,
+                "prefix": p.prefix,
+                "suffix": p.suffix,
+            },
+            {"type": "TextPositionSelector", "start": p.start, "end": p.end},
+        ]
     if annotation.selecteur_type == "svg":
         return {"type": "SvgSelector", "value": annotation.selecteur}
     # `conformsTo` est exigé par Annotorious 2.7 qui appelle
@@ -158,6 +183,23 @@ def source_w3c(annotation: AnnotationRegion, *, base_url: str = "") -> str:
         and annotation.fichier.nom_fichier.lower().endswith(".pdf")
     )
     return f"{source}#page={page}" if pdf or page > 1 else source
+
+
+def cible_w3c(annotation: AnnotationRegion, *, base_url: str = "") -> dict[str, Any]:
+    """La cible W3C : la page (image ou PDF) et la zone ; pour un commentaire,
+    le texte de la page, et le passage s'il est ancré."""
+    if annotation.selecteur_type in TYPES_TEXTE:
+        source = (
+            f"{base_url}/api/fichiers/{annotation.fichier_id}"
+            f"/pages/{annotation.page or 1}/texte"
+        )
+        if annotation.selecteur_type == "page":
+            return {"source": source}
+        return {"source": source, "selector": selecteur_w3c(annotation)}
+    return {
+        "source": source_w3c(annotation, base_url=base_url),
+        "selector": selecteur_w3c(annotation),
+    }
 
 
 def serialiser_w3c(
@@ -188,10 +230,7 @@ def serialiser_w3c(
         "id": f"{base_url}/api/annotations/{annotation.id}",
         "type": "Annotation",
         "motivation": motivation,
-        "target": {
-            "source": source_w3c(annotation, base_url=base_url),
-            "selector": selecteur_w3c(annotation),
-        },
+        "target": cible_w3c(annotation, base_url=base_url),
         "body": list(annotation.corps) + calcules,
     }
     if annotation.cree_le is not None:
@@ -237,7 +276,7 @@ def lire_annotation(db: Session, annotation_id: int) -> AnnotationRegion:
 
 
 def lister_annotations_fichier(
-    db: Session, fichier_id: int, page: int | None = None
+    db: Session, fichier_id: int, page: int | None = None, *, zones: bool = False
 ) -> tuple[AnnotationRegion, ...]:
     """Liste les annotations d'un fichier, ordonnées par création.
 
@@ -245,8 +284,12 @@ def lister_annotations_fichier(
     typiquement (une page de revue avec 5-20 dessins). Si volume
     pathologique (manuscrit annoté ligne par ligne), pagination
     pourra être ajoutée. `page` : celles d'une page seulement (TRA-1).
+    `zones` : les zones seulement, sans les commentaires du texte (ce
+    qu'Annotorious affiche).
     """
     requete = select(AnnotationRegion).where(AnnotationRegion.fichier_id == fichier_id)
+    if zones:
+        requete = requete.where(AnnotationRegion.selecteur_type.not_in(TYPES_TEXTE))
     if page is not None:
         requete = requete.where(AnnotationRegion.page == page)
     rows = db.scalars(requete.order_by(AnnotationRegion.cree_le)).all()
@@ -309,6 +352,12 @@ def modifier_annotation(
         raise AnnotationInvalide(erreurs)
 
     annotation = lire_annotation(db, annotation_id)
+    if annotation.selecteur_type in TYPES_TEXTE:
+        raise AnnotationInvalide(
+            {
+                "selecteur": "Un commentaire du texte se modifie depuis le texte de la page."
+            }
+        )
     annotation.selecteur = formulaire.selecteur.strip()
     annotation.selecteur_type = formulaire.selecteur_type
     _appliquer_corps(db, annotation, formulaire.corps)

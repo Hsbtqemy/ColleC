@@ -1,0 +1,6 @@
+{# Réponse des écritures d'un commentaire (TRA-1, lot 4 bis) : la page
+   commentée, remplacée en entier (`hx-swap="outerHTML"` sur
+   `#commentaires-<fichier>-<page>`). #}
+{% from 'components/commentaires_page.html' import page_commentee %}
+{{ page_commentee(pc, edition=True, cote=cote, fonds_cote=fonds_cote, position=position,
+                  creation=creation, modification=modification, message=message) }}

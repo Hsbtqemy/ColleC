@@ -1,5 +1,7 @@
-{# Index d'un item (TRA-1) : ses pièces et leurs participations, la saisie à
-   la main (sans zone), les créateurs déclarés sur Nakala (proposés, jamais
+{# Index d'un item (TRA-1) : ses pièces et leurs participations (en arbre :
+   chaque pièce suivie de ses parties, lot 2 bis), la saisie à la main (sans
+   zone), le complément d'une pièce (type, titre, pièce parente, une personne
+   ou une image de plus), les créateurs déclarés sur Nakala (proposés, jamais
    écrits d'office) et ses annexes à importer.
 
    Variables : item, fonds, pieces (PieceIndex), createurs (CreateurPropose),
@@ -8,7 +10,12 @@
 {% extends "base.html" %}
 {% block title %}Index — {{ item.cote }} · ColleC{% endblock %}
 
+{% macro designation(pi) -%}
+{{ pi.type }}{% if pi.piece.titre %} : {{ pi.piece.titre | truncate(50) }}{% elif pi.emplacements %} ({{ pi.emplacements[0].fichier.nom_fichier }}){% endif %}
+{%- endmacro %}
 {% block content %}
+{% set action_item = '/item/' ~ (item.cote | urlencode) ~ '/index' %}
+{% set q_fonds = '?fonds=' ~ (fonds.cote | urlencode) %}
 <div class="mb-4">
   <a href="/item/{{ item.cote | urlencode }}?fonds={{ fonds.cote | urlencode }}" class="text-sm lien-retour">← Notice</a>
 </div>
@@ -29,8 +36,55 @@
     <thead><tr><th scope="col">Pièce</th><th scope="col">Où</th><th scope="col">Personnes</th></tr></thead>
     <tbody>
       {% for pi in pieces %}
-      <tr data-piece="{{ pi.piece.id }}">
-        <td>{{ pi.type }}{% if pi.piece.titre %} : {{ pi.piece.titre }}{% endif %}</td>
+      <tr data-piece="{{ pi.piece.id }}" data-profondeur="{{ pi.profondeur }}">
+        <td class="piece-niveau-{{ [pi.profondeur, 3] | min }}">{% if pi.profondeur %}<span aria-hidden="true">↳ </span><span class="sr-only">Partie : </span>{% endif %}{{ pi.type }}{% if pi.piece.titre %} : {{ pi.piece.titre }}{% endif %}
+          {% if not est_lecture_seule() %}
+          <details class="completer-piece">
+            <summary class="text-xs lien-discret">Compléter</summary>
+            <form method="post" action="{{ action_item }}/pieces/{{ pi.piece.id }}{{ q_fonds }}" class="formulaire-pile" data-form="piece">
+              <input type="hidden" name="version" value="{{ pi.piece.version }}">
+              <label class="text-xs" for="pt-{{ pi.piece.id }}">Type</label>
+              <input id="pt-{{ pi.piece.id }}" type="text" name="type_piece" value="{{ pi.type }}" list="types-index" required class="champ-compact">
+              <label class="text-xs" for="pti-{{ pi.piece.id }}">Titre</label>
+              <input id="pti-{{ pi.piece.id }}" type="text" name="titre" value="{{ pi.piece.titre or '' }}" class="champ-compact">
+              <label class="text-xs" for="pp-{{ pi.piece.id }}">Fait partie de</label>
+              <select id="pp-{{ pi.piece.id }}" name="partie_de" class="champ-compact">
+                <option value="">— aucune pièce —</option>
+                {% for autre in pieces if autre.piece.id != pi.piece.id %}<option value="{{ autre.piece.id }}"{% if pi.piece.partie_de_id == autre.piece.id %} selected{% endif %}>{{ designation(autre) }}</option>{% endfor %}
+              </select>
+              <button type="submit" class="bouton bouton-compact">Enregistrer</button>
+            </form>
+            <form method="post" action="{{ action_item }}/pieces/{{ pi.piece.id }}/participations{{ q_fonds }}" class="formulaire-pile" data-form="personne">
+              <label class="text-xs" for="pn-{{ pi.piece.id }}">Une personne de plus</label>
+              <input id="pn-{{ pi.piece.id }}" type="text" name="nom" required placeholder="Nom" class="champ-compact">
+              <input type="text" name="role" required list="roles-index" placeholder="Rôle" aria-label="Rôle" class="champ-compact">
+              <select name="certitude" aria-label="Certitude" class="champ-compact">
+                {% for code, libelle in certitudes.items() %}<option value="{{ code }}"{% if code == 'attribuee' %} selected{% endif %}>{{ libelle }}</option>{% endfor %}
+              </select>
+              <button type="submit" class="bouton bouton-compact">Ajouter</button>
+            </form>
+            <form method="post" action="{{ action_item }}/pieces/{{ pi.piece.id }}/emplacements{{ q_fonds }}" class="formulaire-pile" data-form="image">
+              <label class="text-xs" for="pe-{{ pi.piece.id }}">Une image de plus</label>
+              <select id="pe-{{ pi.piece.id }}" name="fichier_id" required class="champ-compact">
+                <option value="">— image —</option>
+                {% for f in pages %}<option value="{{ f.id }}">{{ loop.index }}. {{ f.nom_fichier }}</option>{% endfor %}
+              </select>
+              <input type="text" name="page_imprimee" placeholder="Page imprimée" aria-label="Page imprimée" class="champ-compact champ-etroit">
+              <button type="submit" class="bouton bouton-compact">Ajouter</button>
+            </form>
+            {% if pi.emplacements %}
+            <ul class="liste-simple text-xs">
+              {% for e in pi.emplacements %}
+              <li>{{ e.fichier.nom_fichier }}{% if e.page_imprimee %} · p. {{ e.page_imprimee }}{% endif %}
+                <form method="post" action="{{ action_item }}/pieces/{{ pi.piece.id }}/emplacements/{{ e.id }}/supprimer{{ q_fonds }}" class="formulaire-en-ligne">
+                  <button type="submit" class="bouton bouton-compact bouton-danger" aria-label="Retirer l'image {{ e.fichier.nom_fichier }}">Retirer</button>
+                </form></li>
+              {% endfor %}
+            </ul>
+            {% endif %}
+          </details>
+          {% endif %}
+        </td>
         <td class="text-sm">
           {% if pi.emplacements %}<a href="{{ pi.lien }}">{{ pi.emplacements[0].fichier.nom_fichier }}</a>{% if pi.emplacements[0].page_imprimee %} · p. {{ pi.emplacements[0].page_imprimee }}{% endif %}{% if pi.emplacements | length > 1 %} (+{{ pi.emplacements | length - 1 }}){% endif %}
           {% else %}<span class="text-gray-500">item entier</span>{% endif %}
@@ -112,6 +166,15 @@
       <label for="s-titre" class="champ-libelle">Titre de la pièce</label>
       <input id="s-titre" type="text" name="titre" class="champ-texte">
     </div>
+    {% if pieces %}
+    <div class="champ-groupe">
+      <label for="s-partie" class="champ-libelle">Fait partie de</label>
+      <select id="s-partie" name="partie_de" class="champ-texte champ-auto">
+        <option value="">— aucune pièce —</option>
+        {% for autre in pieces %}<option value="{{ autre.piece.id }}">{{ designation(autre) }}</option>{% endfor %}
+      </select>
+    </div>
+    {% endif %}
     <div class="champ-groupe">
       <label for="s-certitude" class="champ-libelle">Certitude</label>
       <select id="s-certitude" name="certitude" class="champ-texte champ-auto">

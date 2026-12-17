@@ -1,16 +1,19 @@
 """Pièces et participations de l'index (TRA-1, lot Index ; cadrage § 6).
 
 Saisie à la main (sans zone : un emplacement désigne une image entière ou une
-page de PDF), page d'une personne (chaque pièce une fois, groupée par fonds
-et par item), index d'un fonds ou d'une collection (calculé en remontant les
-collections), export en tableur, retrait d'un lot d'import, créateurs Nakala
-proposés. Les rôles et les types de pièce sont des valeurs de vocabulaires
-créées au fil du travail (principe 9).
+page de PDF) et complément d'une pièce (une personne, une image de plus, son
+type, son titre, la pièce dont elle fait partie), index d'un item (en arbre),
+index d'un fonds ou d'une collection (calculé en remontant les collections,
+filtrable par rôle et par type), export en tableur, retrait d'un lot
+d'import, créateurs Nakala proposés. Les rôles et les types de pièce sont des
+valeurs de vocabulaires créées au fil du travail (principe 9). La page d'une
+personne et la liseuse : `index_parcours`.
 """
 
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from datetime import datetime
 from typing import Any
 from urllib.parse import quote
 
@@ -19,6 +22,7 @@ from sqlalchemy.orm import Session, selectinload
 
 from archives_tool.api.services._erreurs import EntiteIntrouvable, FormulaireInvalide
 from archives_tool.api.services.arbre_collections import filtre_perimetre
+from archives_tool.api.services.conflits import ConflitVersion
 from archives_tool.api.services.index_personnes import (
     BilanAnnulation,
     PersonneInvalide,
@@ -31,7 +35,6 @@ from archives_tool.models import (
     Certitude,
     Emplacement,
     Fichier,
-    Fonds,
     Item,
     LienPersonne,
     LotIndex,
@@ -59,7 +62,11 @@ TYPE_ITEM_ENTIER = "Item entier"
 
 
 class ParticipationInvalide(FormulaireInvalide):
-    pass
+    """Une saisie de l'index refusée, avec son message (montré tel quel)."""
+
+    def __init__(self, message: str) -> None:
+        super().__init__({"saisie": message})
+        self.args = (message,)
 
 
 # ---------------------------------------------------------------------------
@@ -120,6 +127,8 @@ class SaisieParticipation:
     page_imprimee: str | None = None
     titre: str | None = None
     personne_id: int | None = None
+    #: La pièce de l'item dont la nouvelle pièce fait partie.
+    partie_de_id: int | None = None
 
 
 def ajouter_participation(
@@ -140,10 +149,12 @@ def ajouter_participation(
             raise ParticipationInvalide("Cette image n'appartient pas à l'item.")
     role = valeur_index(db, VOCAB_ROLES, saisie.role)
     type_piece = valeur_index(db, VOCAB_TYPES, saisie.type_piece)
+    parent = _parent_valide(db, item.id, None, saisie.partie_de_id)
     piece = Piece(
         item_id=item.id,
         type=type_piece.code,
         titre=(saisie.titre or "").strip() or None,
+        partie_de_id=parent.id if parent else None,
         cree_par=utilisateur,
     )
     db.add(piece)
@@ -192,9 +203,143 @@ def _personne_de(
         raise ParticipationInvalide(str(exc)) from exc
 
 
+# ---------------------------------------------------------------------------
+# Compléter une pièce
+# ---------------------------------------------------------------------------
+
+
+def piece_de_item(db: Session, item: Item, piece_id: int) -> Piece:
+    piece = db.get(Piece, piece_id)
+    if piece is None or piece.item_id != item.id:
+        raise EntiteIntrouvable(f"Pièce {piece_id} introuvable dans cet item.")
+    return piece
+
+
+def ajouter_participation_a_piece(
+    db: Session,
+    piece: Piece,
+    saisie: SaisieParticipation,
+    *,
+    utilisateur: str | None = None,
+) -> Participation:
+    """Une personne de plus sur une pièce existante (un co-auteur), ou la
+    même avec un autre rôle (un article texte et dessins d'une personne)."""
+    personne, variante = _personne_de(db, saisie)
+    role = valeur_index(db, VOCAB_ROLES, saisie.role)
+    deja = db.scalar(
+        select(Participation.id).where(
+            Participation.piece_id == piece.id,
+            Participation.personne_id == personne.id,
+            Participation.role == role.code,
+        )
+    )
+    if deja is not None:
+        raise ParticipationInvalide(
+            f"« {personne.forme_retenue} » a déjà ce rôle sur cette pièce."
+        )
+    participation = Participation(
+        piece_id=piece.id,
+        personne_id=personne.id,
+        variante_id=variante.id if variante else None,
+        role=role.code,
+        certitude=Certitude(saisie.certitude).value,
+        cree_par=utilisateur,
+    )
+    db.add(participation)
+    db.flush()
+    return participation
+
+
+def ajouter_emplacement(
+    db: Session,
+    piece: Piece,
+    fichier_id: int,
+    *,
+    page: int = 1,
+    page_imprimee: str | None = None,
+) -> Emplacement:
+    """Une image de plus pour la pièce (un article sur plusieurs pages), à
+    la suite des autres."""
+    fichier = db.get(Fichier, fichier_id)
+    if fichier is None or fichier.item_id != piece.item_id:
+        raise ParticipationInvalide("Cette image n'appartient pas à l'item.")
+    page = max(page, 1)
+    if any(e.fichier_id == fichier.id and e.page == page for e in piece.emplacements):
+        raise ParticipationInvalide("Cette image est déjà un emplacement de la pièce.")
+    emplacement = Emplacement(
+        piece_id=piece.id,
+        fichier_id=fichier.id,
+        page=page,
+        ordre=max((e.ordre for e in piece.emplacements), default=0) + 1,
+        page_imprimee=(page_imprimee or "").strip() or None,
+    )
+    db.add(emplacement)
+    db.flush()
+    db.refresh(piece)
+    return emplacement
+
+
+def retirer_emplacement(db: Session, piece: Piece, emplacement_id: int) -> None:
+    emplacement = db.get(Emplacement, emplacement_id)
+    if emplacement is None or emplacement.piece_id != piece.id:
+        raise EntiteIntrouvable(f"Emplacement {emplacement_id} introuvable.")
+    db.delete(emplacement)
+    db.flush()
+    db.refresh(piece)
+
+
+@dataclass
+class SaisiePiece:
+    type_piece: str
+    titre: str | None = None
+    partie_de_id: int | None = None
+
+
+def modifier_piece(
+    db: Session,
+    piece: Piece,
+    saisie: SaisiePiece,
+    *,
+    version_attendue: int,
+    utilisateur: str | None = None,
+) -> None:
+    """Type, titre et pièce parente (dans le même item, sans boucle)."""
+    if piece.version != version_attendue:
+        raise ConflitVersion(
+            version_attendue=version_attendue, version_actuelle=piece.version
+        )
+    parent = _parent_valide(db, piece.item_id, piece.id, saisie.partie_de_id)
+    piece.type = valeur_index(db, VOCAB_TYPES, saisie.type_piece).code
+    piece.titre = (saisie.titre or "").strip() or None
+    piece.partie_de_id = parent.id if parent else None
+    piece.version += 1
+    piece.modifie_le, piece.modifie_par = datetime.now(), utilisateur
+    db.flush()
+
+
+def _parent_valide(
+    db: Session, item_id: int, piece_id: int | None, parent_id: int | None
+) -> Piece | None:
+    """La pièce parente demandée, si elle est du même item et n'est ni la
+    pièce elle-même ni l'une de ses parties (pas de boucle)."""
+    if parent_id is None:
+        return None
+    parent = db.get(Piece, parent_id)
+    if parent is None or parent.item_id != item_id:
+        raise ParticipationInvalide("La pièce parente n'est pas dans cet item.")
+    ancetre: Piece | None = parent
+    while ancetre is not None:
+        if ancetre.id == piece_id:
+            raise ParticipationInvalide(
+                "Une pièce ne peut pas faire partie d'elle-même ni de ses parties."
+            )
+        ancetre = ancetre.partie_de
+    return parent
+
+
 def supprimer_participation(db: Session, item: Item, participation_id: int) -> None:
     """Retire une participation ; sa pièce part avec elle si elle n'en a
-    plus d'autre."""
+    plus d'autre et n'a pas de parties (ses parties restent, sans parent)."""
     participation = db.get(Participation, participation_id)
     if participation is None or participation.piece.item_id != item.id:
         raise EntiteIntrouvable(f"Participation {participation_id} introuvable.")
@@ -202,7 +347,7 @@ def supprimer_participation(db: Session, item: Item, participation_id: int) -> N
     db.delete(participation)
     db.flush()
     db.refresh(piece)
-    if not piece.participations:
+    if not piece.participations and not piece.parties:
         db.delete(piece)
         db.flush()
 
@@ -230,6 +375,8 @@ class PieceIndex:
     vignette_url: str | None = None
     #: La liseuse, ouverte sur la première image de la pièce (ou l'item).
     lien: str | None = None
+    #: Rang dans l'arbre des pièces de l'item (0 : pas de parent affiché).
+    profondeur: int = 0
 
     @property
     def roles(self) -> list[str]:
@@ -277,7 +424,9 @@ def _ligne(db: Session, p: Participation, roles: dict[str, str]) -> LignePartici
 
 
 def index_de_item(db: Session, item: Item) -> list[PieceIndex]:
-    """Les pièces d'un item et leurs participations, dans l'ordre des pages."""
+    """Les pièces d'un item et leurs participations, dans l'ordre des pages,
+    chaque pièce suivie de ses parties ; les pièces sans image (l'ours, un
+    créateur sur l'item entier) à la fin."""
     roles, types = libelles(db, VOCAB_ROLES), libelles(db, VOCAB_TYPES)
     pieces = db.scalars(
         select(Piece)
@@ -302,73 +451,34 @@ def index_de_item(db: Session, item: Item) -> list[PieceIndex]:
     ]
     for pi in resultat:
         _completer(pi, item)
-    resultat.sort(key=_ordre_piece)
-    return resultat
+    return _en_arbre(resultat)
+
+
+def _en_arbre(pieces: list[PieceIndex]) -> list[PieceIndex]:
+    """Chaque pièce suivie de ses parties (récursivement), dans l'ordre des
+    pages à chaque niveau."""
+    ids = {pi.piece.id for pi in pieces}
+    enfants: dict[int | None, list[PieceIndex]] = {}
+    for pi in pieces:
+        parent = pi.piece.partie_de_id if pi.piece.partie_de_id in ids else None
+        enfants.setdefault(parent, []).append(pi)
+    ordonnees: list[PieceIndex] = []
+
+    def visiter(parent: int | None, profondeur: int) -> None:
+        for pi in sorted(enfants.get(parent, []), key=_ordre_piece):
+            pi.profondeur = profondeur
+            ordonnees.append(pi)
+            visiter(pi.piece.id, profondeur + 1)
+
+    visiter(None, 0)
+    return ordonnees
 
 
 def _ordre_piece(pi: PieceIndex) -> tuple[int, int, int]:
     if not pi.emplacements:
-        return (0, 0, pi.piece.id)
+        return (1, 0, pi.piece.id)
     e = pi.emplacements[0]
-    return (1, e.fichier.ordre, pi.piece.id)
-
-
-@dataclass
-class ItemDePersonne:
-    item: Item
-    pieces: list[PieceIndex]
-
-
-@dataclass
-class FondsDePersonne:
-    fonds: Fonds
-    items: list[ItemDePersonne]
-
-    @property
-    def nb_pieces(self) -> int:
-        return sum(len(i.pieces) for i in self.items)
-
-
-def pieces_de_personne(db: Session, personne: Personne) -> list[FondsDePersonne]:
-    """Chaque pièce où la personne participe, **une fois** (ses rôles
-    réunis), groupée par fonds puis par item, avec une vignette."""
-    roles, types = libelles(db, VOCAB_ROLES), libelles(db, VOCAB_TYPES)
-    participations = db.scalars(
-        select(Participation)
-        .where(Participation.personne_id == personne.id)
-        .options(
-            selectinload(Participation.piece)
-            .selectinload(Piece.item)
-            .selectinload(Item.fonds),
-            selectinload(Participation.piece)
-            .selectinload(Piece.emplacements)
-            .selectinload(Emplacement.fichier),
-            selectinload(Participation.variante),
-        )
-    )
-    par_piece: dict[int, PieceIndex] = {}
-    for p in participations:
-        pi = par_piece.get(p.piece_id)
-        if pi is None:
-            pi = par_piece[p.piece_id] = PieceIndex(
-                piece=p.piece,
-                type=types.get(p.piece.type, p.piece.type),
-                participations=[],
-                emplacements=list(p.piece.emplacements),
-            )
-        pi.participations.append(_ligne(db, p, roles))
-    par_item: dict[int, ItemDePersonne] = {}
-    for pi in par_piece.values():
-        item = pi.piece.item
-        _completer(pi, item)
-        par_item.setdefault(item.id, ItemDePersonne(item, [])).pieces.append(pi)
-    par_fonds: dict[int, FondsDePersonne] = {}
-    for ip in sorted(par_item.values(), key=lambda i: i.item.cote):
-        ip.pieces.sort(key=_ordre_piece)
-        par_fonds.setdefault(
-            ip.item.fonds_id, FondsDePersonne(ip.item.fonds, [])
-        ).items.append(ip)
-    return sorted(par_fonds.values(), key=lambda f: f.fonds.cote)
+    return (0, e.fichier.ordre, pi.piece.id)
 
 
 @dataclass
@@ -387,20 +497,67 @@ def _items_du(fonds_id: int | None, collection_id: int | None) -> Select:
     return requete
 
 
+@dataclass(frozen=True)
+class FiltreIndex:
+    """Un rôle et un type de pièce (codes), facultatifs."""
+
+    role: str | None = None
+    type_piece: str | None = None
+
+    @property
+    def actif(self) -> bool:
+        return bool(self.role or self.type_piece)
+
+    def params(self) -> dict[str, str]:
+        """Pour une URL (`role`, `type`)."""
+        return {k: v for k, v in (("role", self.role), ("type", self.type_piece)) if v}
+
+
+def filtrer(requete: Select, filtre: FiltreIndex | None) -> Select:
+    """Restreint une requête qui joint `Participation` et `Piece`."""
+    if filtre and filtre.role:
+        requete = requete.where(Participation.role == filtre.role)
+    if filtre and filtre.type_piece:
+        requete = requete.where(Piece.type == filtre.type_piece)
+    return requete
+
+
+def roles_et_types(
+    db: Session, *, fonds_id: int | None = None, collection_id: int | None = None
+) -> tuple[dict[str, str], dict[str, str]]:
+    """Les rôles et les types de pièce présents dans le périmètre (code →
+    libellé), pour proposer les filtres."""
+    roles, types = libelles(db, VOCAB_ROLES), libelles(db, VOCAB_TYPES)
+    lignes = db.execute(
+        select(Participation.role, Piece.type)
+        .join(Piece, Piece.id == Participation.piece_id)
+        .where(Piece.item_id.in_(_items_du(fonds_id, collection_id)))
+        .distinct()
+    ).all()
+    presents_r = {r: roles.get(r, r) for r, _ in lignes}
+    presents_t = {ty: types.get(ty, ty) for _, ty in lignes}
+    return (
+        dict(sorted(presents_r.items(), key=lambda kv: kv[1].casefold())),
+        dict(sorted(presents_t.items(), key=lambda kv: kv[1].casefold())),
+    )
+
+
 def index_perimetre(
     db: Session,
     *,
     fonds_id: int | None = None,
     collection_id: int | None = None,
     recherche: str | None = None,
+    filtre: FiltreIndex | None = None,
 ) -> list[EntreeIndex]:
     """Les personnes d'un fonds, d'une collection (sous-collections
     comprises) ou de toute la base, avec le nombre de pièces où elles
-    participent dans ce périmètre. Rien n'est saisi à ce niveau : on remonte
-    des items. Sans périmètre, toute personne de l'index y est, même sans
-    pièce (venue d'un tableau de personnes)."""
+    participent dans ce périmètre (et, si filtré, avec ce rôle, dans ce type
+    de pièce). Rien n'est saisi à ce niveau : on remonte des items. Sans
+    périmètre ni filtre, toute personne de l'index y est, même sans pièce
+    (venue d'un tableau de personnes)."""
     roles = libelles(db, VOCAB_ROLES)
-    requete = (
+    requete = filtrer(
         select(
             Participation.personne_id,
             func.count(func.distinct(Participation.piece_id)),
@@ -408,10 +565,13 @@ def index_perimetre(
         )
         .join(Piece, Piece.id == Participation.piece_id)
         .where(Piece.item_id.in_(_items_du(fonds_id, collection_id)))
-        .group_by(Participation.personne_id)
+        .group_by(Participation.personne_id),
+        filtre,
     )
     comptes = {pid: (n, (r or "").split(",")) for pid, n, r in db.execute(requete)}
-    toute_la_base = fonds_id is None and collection_id is None
+    toute_la_base = (
+        fonds_id is None and collection_id is None and not (filtre and filtre.actif)
+    )
     if toute_la_base:
         personnes = db.scalars(select(Personne))
     else:
@@ -449,6 +609,7 @@ COLONNES_EXPORT = [
     "certitude",
     "type de pièce",
     "titre de la pièce",
+    "partie de",
     "fonds",
     "item",
     "titre de l'item",
@@ -459,16 +620,23 @@ COLONNES_EXPORT = [
 
 
 def lignes_export(
-    db: Session, *, fonds_id: int | None = None, collection_id: int | None = None
+    db: Session,
+    *,
+    fonds_id: int | None = None,
+    collection_id: int | None = None,
+    filtre: FiltreIndex | None = None,
 ) -> list[dict[str, Any]]:
     """Une ligne par participation et par emplacement (une ligne sans
-    fichier pour une pièce sans emplacement)."""
+    fichier pour une pièce sans emplacement), restreintes par le filtre."""
     roles, types = libelles(db, VOCAB_ROLES), libelles(db, VOCAB_TYPES)
-    participations = db.scalars(
+    requete = filtrer(
         select(Participation)
         .join(Piece, Piece.id == Participation.piece_id)
-        .where(Piece.item_id.in_(_items_du(fonds_id, collection_id)))
-        .options(
+        .where(Piece.item_id.in_(_items_du(fonds_id, collection_id))),
+        filtre,
+    )
+    participations = db.scalars(
+        requete.options(
             selectinload(Participation.personne),
             selectinload(Participation.variante),
             selectinload(Participation.piece)
@@ -491,6 +659,7 @@ def lignes_export(
             "certitude": LIBELLES_CERTITUDE.get(p.certitude, p.certitude),
             "type de pièce": types.get(piece.type, piece.type),
             "titre de la pièce": piece.titre or "",
+            "partie de": _designation(piece.partie_de, types),
             "fonds": item.fonds.cote,
             "item": item.cote,
             "titre de l'item": item.titre or "",
@@ -513,6 +682,14 @@ def lignes_export(
         )
     )
     return lignes
+
+
+def _designation(piece: Piece | None, types: dict[str, str]) -> str:
+    """« Type : titre » d'une pièce, pour l'export."""
+    if piece is None:
+        return ""
+    libelle = types.get(piece.type, piece.type)
+    return f"{libelle} : {piece.titre}" if piece.titre else libelle
 
 
 # ---------------------------------------------------------------------------

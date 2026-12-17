@@ -5,7 +5,8 @@ forme retenue ou une variante ; jamais de rapprochement approché sans
 validation. Les doublons se relient par une **fusion** (journalisée,
 annulable), que des **suggestions** aident à repérer (même nom de famille et
 initiale compatible, même nom sans espaces, nom d'un seul mot à une lettre
-près).
+près). Une personne se **supprime** avec ses participations (lot 2 bis),
+journalisé et annulable aussi.
 """
 
 from __future__ import annotations
@@ -28,6 +29,9 @@ from archives_tool.api.services._erreurs import (
 )
 from archives_tool.api.services.conflits import ConflitVersion
 from archives_tool.models import (
+    AnnotationRegion,
+    Emplacement,
+    Fichier,
     FormeLot,
     GenrePersonne,
     GenreVariante,
@@ -47,7 +51,11 @@ class PersonneIntrouvable(EntiteIntrouvable):
 
 
 class PersonneInvalide(FormulaireInvalide):
-    pass
+    """Une personne refusée (nom vide…), avec son message (montré tel quel)."""
+
+    def __init__(self, message: str) -> None:
+        super().__init__({"nom": message})
+        self.args = (message,)
 
 
 class OperationIndexInterdite(OperationInterdite):
@@ -655,11 +663,15 @@ def annuler_lot(
 ) -> BilanAnnulation:
     """Défait un lot : un import retire ce qu'il a créé (pièces,
     participations, variantes, personnes restées sans participation) ; une
-    fusion recrée la personne absorbée et lui rend ce qui l'avait suivie."""
+    fusion recrée la personne absorbée et lui rend ce qui l'avait suivie ;
+    une suppression recrée la personne, ses variantes, ses participations et
+    les pièces parties avec elle."""
     if lot.annule:
         raise OperationIndexInterdite("Ce lot est déjà annulé.")
     if lot.forme == FormeLot.FUSION.value:
         bilan = _defaire_fusion(db, lot)
+    elif lot.forme == FormeLot.SUPPRESSION.value:
+        bilan = _defaire_suppression(db, lot)
     else:
         from archives_tool.api.services.index_pieces import retirer_lot_import
 
@@ -768,3 +780,234 @@ def _rendre(ancien_id: int, absorbee: dict[str, Any], rendue: Personne) -> int:
     """L'id d'un lien déplacé : l'absorbée (recréée sous un nouvel id) ou
     l'autre personne, inchangée."""
     return ancien_id if ancien_id != absorbee.get("id") else rendue.id
+
+
+# ---------------------------------------------------------------------------
+# Supprimer une personne (lot 2 bis)
+# ---------------------------------------------------------------------------
+
+
+@dataclass
+class EffetSuppression:
+    """Ce que la suppression d'une personne emporterait (pour la confirmer)."""
+
+    participations: int = 0
+    items: int = 0
+    #: Pièces restées sans participation ni partie : elles partent aussi.
+    pieces: int = 0
+    #: Personnes liées (pseudonyme ↔ membre) : la suppression est refusée.
+    liees: list[Personne] = field(default_factory=list)
+
+
+def _liens_de(db: Session, personne: Personne) -> list[LienPersonne]:
+    return list(
+        db.scalars(
+            select(LienPersonne).where(
+                (LienPersonne.personne_id == personne.id)
+                | (LienPersonne.liee_id == personne.id)
+            )
+        )
+    )
+
+
+def _pieces_orphelines(personne: Personne) -> list[Piece]:
+    """Les pièces que la personne laisserait sans participation ni partie."""
+    pieces = {p.piece.id: p.piece for p in personne.participations}
+    return [
+        pc
+        for pc in pieces.values()
+        if all(q.personne_id == personne.id for q in pc.participations)
+        and not pc.parties
+    ]
+
+
+def effet_suppression(db: Session, personne: Personne) -> EffetSuppression:
+    liees = [
+        li.liee if li.personne_id == personne.id else li.personne
+        for li in _liens_de(db, personne)
+    ]
+    return EffetSuppression(
+        participations=len(personne.participations),
+        items=len({p.piece.item_id for p in personne.participations}),
+        pieces=len(_pieces_orphelines(personne)),
+        liees=sorted(liees, key=lambda x: x.cle),
+    )
+
+
+def supprimer_personne(
+    db: Session, personne: Personne, *, utilisateur: str | None = None
+) -> LotIndex:
+    """Retire la personne, ses variantes, ses participations et les pièces
+    restées sans participation ni partie. Refusé tant qu'elle est liée à un
+    pseudonyme ou à un membre. Journalisé et annulable (`annuler_lot`)."""
+    liees = effet_suppression(db, personne).liees
+    if liees:
+        noms = ", ".join(x.forme_retenue for x in liees)
+        raise OperationIndexInterdite(
+            f"« {personne.forme_retenue} » est liée à {noms} : retirer le lien d'abord."
+        )
+    orphelines = _pieces_orphelines(personne)
+    donnees: dict[str, Any] = {
+        "personne": {
+            "forme_retenue": personne.forme_retenue,
+            "genre": personne.genre,
+            "liens": list(personne.liens or []),
+            "lot_id": personne.lot_id,
+            "cree_par": personne.cree_par,
+            **{c: getattr(personne, c) for c in _CHAMPS_FICHE},
+        },
+        "variantes": [
+            {"id": v.id, "forme": v.forme, "genre": v.genre, "lot_id": v.lot_id}
+            for v in personne.variantes
+        ],
+        "participations": [
+            {
+                "piece_id": p.piece_id,
+                "role": p.role,
+                "certitude": p.certitude,
+                "lot_id": p.lot_id,
+                "variante_id": p.variante_id,
+                "cree_par": p.cree_par,
+            }
+            for p in personne.participations
+        ],
+        "pieces": [_instantane_piece(pc) for pc in orphelines],
+    }
+    lot = nouveau_lot(
+        db,
+        FormeLot.SUPPRESSION,
+        f"Suppression de « {personne.forme_retenue} »",
+        utilisateur,
+    )
+    lot.donnees = donnees
+    lot.bilan = {
+        "participations": len(donnees["participations"]),
+        "variantes": len(donnees["variantes"]),
+        "pièces": len(orphelines),
+    }
+    for pc in orphelines:
+        db.delete(pc)  # leurs participations, toutes de la personne, avec elles
+    db.flush()
+    db.expire(personne, ["participations"])
+    db.delete(personne)
+    db.flush()
+    return lot
+
+
+def _instantane_piece(pc: Piece) -> dict[str, Any]:
+    return {
+        "id": pc.id,
+        "item_id": pc.item_id,
+        "type": pc.type,
+        "titre": pc.titre,
+        "notes": pc.notes,
+        "lot_id": pc.lot_id,
+        "origine": pc.origine,
+        "partie_de_id": pc.partie_de_id,
+        "cree_par": pc.cree_par,
+        "emplacements": [
+            {
+                "fichier_id": e.fichier_id,
+                "page": e.page,
+                "ordre": e.ordre,
+                "page_imprimee": e.page_imprimee,
+                "annotation_id": e.annotation_id,
+            }
+            for e in pc.emplacements
+        ],
+    }
+
+
+def _defaire_suppression(db: Session, lot: LotIndex) -> BilanAnnulation:
+    d = lot.donnees or {}
+    a = d["personne"]
+    rendue = Personne(
+        forme_retenue=a["forme_retenue"],
+        cle=cle_nom(a["forme_retenue"]),
+        genre=a["genre"],
+        liens=a["liens"],
+        lot_id=a["lot_id"],
+        cree_par=a["cree_par"],
+        **{c: a.get(c) for c in _CHAMPS_FICHE},
+    )
+    db.add(rendue)
+    db.flush()
+    variantes: dict[int, int] = {}
+    for v in d["variantes"]:
+        nouvelle = VariantePersonne(
+            personne_id=rendue.id,
+            forme=v["forme"],
+            cle=cle_nom(v["forme"]),
+            genre=v["genre"],
+            lot_id=v["lot_id"],
+        )
+        db.add(nouvelle)
+        db.flush()
+        variantes[v["id"]] = nouvelle.id
+    pieces = {pc["id"]: _rendre_piece(db, pc) for pc in d["pieces"]}
+    rendues = 0
+    for p in d["participations"]:
+        piece_id = pieces.get(p["piece_id"], p["piece_id"])
+        if piece_id is None or db.get(Piece, piece_id) is None:
+            continue  # la pièce a été retirée depuis
+        db.add(
+            Participation(
+                piece_id=piece_id,
+                personne_id=rendue.id,
+                variante_id=variantes.get(p["variante_id"]),
+                role=p["role"],
+                certitude=p["certitude"],
+                lot_id=p["lot_id"],
+                cree_par=p["cree_par"],
+            )
+        )
+        rendues += 1
+    db.flush()
+    db.expire_all()
+    return BilanAnnulation(
+        retires={
+            "personne rendue": 1,
+            "participations rendues": rendues,
+            "pièces rendues": sum(1 for v in pieces.values() if v is not None),
+        }
+    )
+
+
+def _rendre_piece(db: Session, pc: dict[str, Any]) -> int | None:
+    """Recrée une pièce partie avec la personne (sous un nouvel id), si son
+    item existe encore ; ses emplacements dont le fichier existe encore."""
+    from archives_tool.models import Item
+
+    if db.get(Item, pc["item_id"]) is None:
+        return None
+    parent = pc["partie_de_id"]
+    piece = Piece(
+        item_id=pc["item_id"],
+        type=pc["type"],
+        titre=pc["titre"],
+        notes=pc["notes"],
+        lot_id=pc["lot_id"],
+        origine=pc["origine"],
+        partie_de_id=parent if parent and db.get(Piece, parent) else None,
+        cree_par=pc["cree_par"],
+    )
+    db.add(piece)
+    db.flush()
+    for e in pc["emplacements"]:
+        if db.get(Fichier, e["fichier_id"]) is None:
+            continue
+        annotation = e["annotation_id"]
+        db.add(
+            Emplacement(
+                piece_id=piece.id,
+                fichier_id=e["fichier_id"],
+                page=e["page"],
+                ordre=e["ordre"],
+                page_imprimee=e["page_imprimee"],
+                annotation_id=annotation
+                if annotation and db.get(AnnotationRegion, annotation)
+                else None,
+            )
+        )
+    db.flush()
+    return piece.id

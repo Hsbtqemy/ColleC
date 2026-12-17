@@ -1780,8 +1780,9 @@ aside.panneau-fichiers[data-pinned="true"] .panneau-fichiers-label-vertical {
   width: 4.5em;
 }
 
-/* Index de personnes (TRA-1) : listes sans puces, pièces d'une personne en
-   vignettes. */
+/* Index de personnes (TRA-1) : listes sans puces ; mur des pièces d'une
+   personne (une carte par pièce, lot 2 bis) ; arbre des pièces d'un item ;
+   pièces de l'image dans la liseuse ; navigation par personne. */
 .liste-simple {
   list-style: none;
   margin: 0;
@@ -1792,33 +1793,34 @@ aside.panneau-fichiers[data-pinned="true"] .panneau-fichiers-label-vertical {
   padding: var(--espace-2) 0;
 }
 
-.index-item {
-  margin-left: var(--espace-12);
-}
-
-.index-pieces {
-  display: flex;
-  flex-wrap: wrap;
+.mur-pieces {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
   gap: var(--espace-8);
   list-style: none;
   margin: var(--espace-6) 0 0;
   padding: 0;
 }
 
-.index-piece {
-  width: 9rem;
+.carte-piece {
   font-size: var(--texte-mini);
+  min-width: 0;
 }
 
-.index-piece-lien {
+.carte-piece-lien {
   display: block;
   color: inherit;
   text-decoration: none;
 }
 
-.index-piece-lien:hover,
-.index-piece-lien:focus-visible {
+.carte-piece-lien:hover,
+.carte-piece-lien:focus-visible {
   text-decoration: underline;
+}
+
+.carte-piece-titre {
+  display: block;
+  overflow-wrap: anywhere;
 }
 
 .index-vignette {
@@ -1830,6 +1832,40 @@ aside.panneau-fichiers[data-pinned="true"] .panneau-fichiers-label-vertical {
   background: var(--gris-100);
   border: 1px solid var(--trait);
   border-radius: var(--arrondi);
+}
+
+.piece-niveau-1 {
+  padding-left: var(--espace-12);
+}
+
+.piece-niveau-2 {
+  padding-left: calc(var(--espace-12) * 2);
+}
+
+.piece-niveau-3 {
+  padding-left: calc(var(--espace-12) * 3);
+}
+
+.completer-piece {
+  margin-top: var(--espace-2);
+}
+
+.completer-piece .formulaire-pile {
+  margin: var(--espace-4) 0;
+}
+
+.index-image-liseuse {
+  margin-top: var(--espace-8);
+  font-size: var(--texte-mini);
+}
+
+.nav-personne {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--espace-6);
+  margin: var(--espace-4) 0;
+  font-size: var(--texte-secondaire);
 }
 
 /* Visionneuse PDF : barre de contrôles, pages en défilement continu

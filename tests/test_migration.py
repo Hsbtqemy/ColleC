@@ -168,15 +168,30 @@ def _colonnes_detaillees(engine: Engine, table: str) -> dict[str, tuple]:
 
 
 def _cles_etrangeres(engine: Engine, table: str) -> set[tuple]:
-    return {
-        (
-            tuple(fk["constrained_columns"]),
-            fk["referred_table"],
-            tuple(fk["referred_columns"]),
-            ((fk.get("options") or {}).get("ondelete") or "").upper(),
+    """Clés étrangères telles que SQLite les applique.
+
+    `PRAGMA foreign_key_list` plutôt que l'inspecteur : SQLAlchemy lit
+    `ondelete` en analysant les clauses `FOREIGN KEY (…)` du DDL et manque
+    celui d'un `REFERENCES … ON DELETE` posé en ligne par `ADD COLUMN`
+    (TRA-1, `piece.partie_de_id`), que SQLite applique pourtant."""
+    with engine.connect() as conn:
+        lignes = conn.exec_driver_sql(f"PRAGMA foreign_key_list({table})").all()
+    groupes: dict[int, list] = {}
+    for ligne in lignes:
+        groupes.setdefault(ligne[0], []).append(ligne)
+    resultat = set()
+    for membres in groupes.values():
+        membres.sort(key=lambda m: m[1])
+        ondelete = membres[0][6].upper()
+        resultat.add(
+            (
+                tuple(m[3] for m in membres),
+                membres[0][2],
+                tuple(m[4] for m in membres),
+                "" if ondelete == "NO ACTION" else ondelete,
+            )
         )
-        for fk in inspect(engine).get_foreign_keys(table)
-    }
+    return resultat
 
 
 def _index(engine: Engine, table: str) -> set[tuple]:
@@ -455,4 +470,50 @@ def test_index_de_personnes_monte_et_descend(tmp_path: Path) -> None:
     engine = create_engine(f"sqlite:///{db_path.as_posix()}")
     assert set(inspect(engine).get_table_names()) == tables_avant
     assert _objets_fts(engine) == fts_avant
+    engine.dispose()
+
+
+def test_la_piece_parente_monte_et_descend_sans_rien_perdre(tmp_path: Path) -> None:
+    """TRA-1, lot 2 bis : `piece.partie_de_id` ajoutée puis retirée sans
+    recopier `piece` (ses emplacements et participations restent)."""
+    db_path = tmp_path / "partie.db"
+    cfg = _config_alembic(db_path)
+    command.upgrade(cfg, "tra1_index")
+    engine = create_engine(f"sqlite:///{db_path.as_posix()}")
+    with engine.begin() as conn:
+        conn.exec_driver_sql(
+            "INSERT INTO fonds (id, cote, titre, version) VALUES (1, 'F', 'F', 1)"
+        )
+        conn.exec_driver_sql(
+            "INSERT INTO item (id, fonds_id, cote, etat_catalogage, version)"
+            " VALUES (1, 1, 'F-1', 'brouillon', 1)"
+        )
+        conn.exec_driver_sql(
+            "INSERT INTO piece (id, item_id, type) VALUES (1, 1, 'dessin')"
+        )
+        conn.exec_driver_sql(
+            "INSERT INTO personne (id, forme_retenue, cle) VALUES (1, 'A', 'a')"
+        )
+        conn.exec_driver_sql(
+            "INSERT INTO participation (piece_id, personne_id, role) VALUES (1, 1, 'dessin')"
+        )
+    engine.dispose()
+
+    command.upgrade(cfg, "tra1_partie_de")
+    engine = create_engine(f"sqlite:///{db_path.as_posix()}")
+    colonnes = {c["name"] for c in inspect(engine).get_columns("piece")}
+    index = {i["name"] for i in inspect(engine).get_indexes("piece")}
+    with engine.connect() as conn:
+        n = conn.exec_driver_sql("SELECT count(*) FROM participation").scalar()
+    engine.dispose()
+    assert "partie_de_id" in colonnes and "ix_piece_partie_de_id" in index
+    assert n == 1
+
+    command.downgrade(cfg, "tra1_index")
+    engine = create_engine(f"sqlite:///{db_path.as_posix()}")
+    assert "partie_de_id" not in {
+        c["name"] for c in inspect(engine).get_columns("piece")
+    }
+    with engine.connect() as conn:
+        assert conn.exec_driver_sql("SELECT count(*) FROM participation").scalar() == 1
     engine.dispose()

@@ -7,7 +7,8 @@
 - `Piece` : ce qu'on repère dans un item (un dessin, un article, l'ours…) ;
   `Emplacement` : où elle se trouve (une image, une page de PDF), de 0 à n ;
   `Participation` : qui y a contribué, avec quel rôle et quelle certitude.
-- `LotIndex` : un import ou une fusion, annulable en bloc (principe 4).
+- `LotIndex` : un import, une fusion ou une suppression de personne,
+  annulable en bloc (principe 4).
 
 Les rôles et les types de pièce sont des valeurs de vocabulaires contrôlés
 (`role_participation`, `type_piece`), créées au fil du travail (principe 9) :
@@ -148,8 +149,20 @@ class Piece(Base, TracabiliteMixin):
     #: Ligne d'origine d'une pièce importée (« fichier#ligne ») : relancer
     #: l'import ne la recrée pas.
     origine: Mapped[str | None] = mapped_column(Text)
+    #: La pièce dont celle-ci fait partie (un dessin dans un article, les
+    #: photos d'un entretien), dans le même item ; les participations restent
+    #: sur chaque pièce (lot 2 bis, cadrage § 11).
+    partie_de_id: Mapped[int | None] = mapped_column(
+        ForeignKey("piece.id", ondelete="SET NULL"), index=True
+    )
 
     item: Mapped[Item] = relationship()
+    partie_de: Mapped[Piece | None] = relationship(
+        remote_side="Piece.id", back_populates="parties"
+    )
+    parties: Mapped[list[Piece]] = relationship(
+        back_populates="partie_de", passive_deletes=True
+    )
     emplacements: Mapped[list[Emplacement]] = relationship(
         back_populates="piece",
         cascade="all, delete-orphan",
@@ -224,18 +237,20 @@ class Participation(Base, TracabiliteMixin):
 
 
 class LotIndex(Base):
-    """Un import d'index ou une fusion de personnes, annulable en bloc."""
+    """Un import d'index, une fusion ou une suppression de personne,
+    annulable en bloc."""
 
     __tablename__ = "lot_index"
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True)
-    #: `FormeLot` : tableau, ours, personnes, fusion.
+    #: `FormeLot` : tableau, ours, personnes, fusion, suppression.
     forme: Mapped[str] = mapped_column(String(20), nullable=False)
     #: Ce qui a été lu (profil, fichiers) ou fusionné, en clair.
     source: Mapped[str] = mapped_column(Text, nullable=False)
     #: Ce que le lot a créé (comptes), pour le journal.
     bilan: Mapped[dict[str, Any]] = mapped_column(JSON, nullable=False, default=dict)
-    #: De quoi défaire une fusion (la personne absorbée et ce qui l'a suivie).
+    #: De quoi défaire une fusion (la personne absorbée et ce qui l'a suivie)
+    #: ou une suppression (la personne et ce qui est parti avec elle).
     donnees: Mapped[dict[str, Any] | None] = mapped_column(JSON)
     cree_le: Mapped[datetime] = mapped_column(
         DateTime, nullable=False, server_default=func.now()

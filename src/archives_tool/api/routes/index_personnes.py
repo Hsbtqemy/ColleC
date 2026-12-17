@@ -1,12 +1,14 @@
 """Routes web — index de personnes (TRA-1, lot Index).
 
 - `GET /personnes` : l'index (toute la base, un fonds ou une collection,
-  sous-collections comprises), avec l'export en tableur.
+  sous-collections comprises ; filtrable par rôle et par type de pièce),
+  avec l'export en tableur.
 - `GET /personnes/{id}` : la page d'une personne (fiche, variantes, liens,
-  doublons probables, pièces une fois chacune) ; `POST` : sa fiche, ses
-  variantes, ses liens, une fusion.
-- `GET /item/{cote}/index` : l'index d'un item, la saisie à la main, les
-  créateurs Nakala proposés, ses annexes à importer.
+  doublons probables, mur de ses pièces, filtrable) ; `POST` : sa fiche, ses
+  variantes, ses liens, une fusion, sa suppression.
+- `GET /item/{cote}/index` : l'index d'un item (en arbre), la saisie à la
+  main, le complément d'une pièce, les créateurs Nakala proposés, ses
+  annexes à importer.
 - `GET|POST /item/{cote}/index/import` : aperçu puis écriture d'un import.
 - `GET /index/lots`, `POST /index/lots/{id}/annuler` : les lots.
 
@@ -58,6 +60,10 @@ from archives_tool.api.services.index_import import (
     profil_depuis_formulaire,
     proposer_colonnes,
 )
+from archives_tool.api.services.index_parcours import (
+    mur_de_personne,
+    roles_et_types_de_personne,
+)
 from archives_tool.api.services.index_personnes import (
     FormulairePersonne,
     OperationIndexInterdite,
@@ -65,6 +71,7 @@ from archives_tool.api.services.index_personnes import (
     ajouter_variante,
     annuler_lot,
     delier,
+    effet_suppression,
     fusionner,
     liens_de,
     lier,
@@ -73,22 +80,30 @@ from archives_tool.api.services.index_personnes import (
     personne_par_id,
     rapprocher,
     suggestions,
+    supprimer_personne,
     supprimer_variante,
 )
 from archives_tool.api.services.index_pieces import (
     VOCAB_ROLES,
     VOCAB_TYPES,
+    FiltreIndex,
     ParticipationInvalide,
     SaisieParticipation,
+    SaisiePiece,
     TYPE_ITEM_ENTIER,
+    ajouter_emplacement,
     ajouter_participation,
+    ajouter_participation_a_piece,
     createurs_proposes,
     index_de_item,
     index_perimetre,
     libelles,
     lignes_export,
     lister_lots,
-    pieces_de_personne,
+    modifier_piece,
+    piece_de_item,
+    retirer_emplacement,
+    roles_et_types,
     supprimer_participation,
 )
 from archives_tool.api.services.texte_extraction import BinaireIndisponible
@@ -136,24 +151,38 @@ def _perimetre(db: Session, fonds: str | None, collection: str | None):  # noqa:
     return fonds_obj, col
 
 
+def _filtre(role: str | None, type_piece: str | None) -> FiltreIndex:
+    return FiltreIndex(role=role or None, type_piece=type_piece or None)
+
+
 @router.get("/personnes", response_class=HTMLResponse)
 def index_personnes(
     request: Request,
     fonds: str | None = Query(None),
     collection: str | None = Query(None),
     q: str | None = Query(None),
+    role: str | None = Query(None),
+    type: str | None = Query(None),
+    suppression: str | None = Query(None),
     db: Session = Depends(get_db),
     nom_base: str = Depends(get_nom_base),
     utilisateur: str = Depends(get_utilisateur_courant),
 ) -> HTMLResponse:
     fonds_obj, col = _perimetre(db, fonds, collection)
-    entrees = index_perimetre(
-        db,
-        fonds_id=fonds_obj.id if fonds_obj else None,
-        collection_id=col.id if col else None,
-        recherche=q,
-    )
+    perimetre = {
+        "fonds_id": fonds_obj.id if fonds_obj else None,
+        "collection_id": col.id if col else None,
+    }
+    filtre = _filtre(role, type)
+    entrees = index_perimetre(db, **perimetre, recherche=q, filtre=filtre)
+    roles_presents, types_presents = roles_et_types(db, **perimetre)
     filtres = {k: v for k, v in (("fonds", fonds), ("collection", collection)) if v}
+    lot = None
+    if suppression:
+        try:
+            lot = lot_par_id(db, suppression)
+        except EntiteIntrouvable:
+            lot = None
     return templates.TemplateResponse(
         request,
         "pages/personnes.html",
@@ -164,7 +193,12 @@ def index_personnes(
             fonds=fonds_obj,
             collection=col,
             q=q or "",
+            filtre=filtre,
+            roles_presents=roles_presents,
+            types_presents=types_presents,
             filtres=urlencode(filtres),
+            filtres_export=urlencode({**filtres, **filtre.params()}),
+            lot_suppression=lot,
         ),
     )
 
@@ -174,6 +208,8 @@ def exporter_index(
     format: str,
     fonds: str | None = Query(None),
     collection: str | None = Query(None),
+    role: str | None = Query(None),
+    type: str | None = Query(None),
     db: Session = Depends(get_db),
 ) -> Response:
     if format not in ("csv", "xlsx"):
@@ -183,6 +219,7 @@ def exporter_index(
         db,
         fonds_id=fonds_obj.id if fonds_obj else None,
         collection_id=col.id if col else None,
+        filtre=_filtre(role, type),
     )
     nom = f"index-personnes{'-' + fonds if fonds else ''}{'-' + collection if collection else ''}"
     with tempfile.TemporaryDirectory() as dossier:
@@ -223,6 +260,8 @@ def page_personne(
     request: Request,
     fusion: str | None = Query(None),
     erreur: str | None = Query(None),
+    role: str | None = Query(None),
+    type: str | None = Query(None),
     db: Session = Depends(get_db),
     nom_base: str = Depends(get_nom_base),
     utilisateur: str = Depends(get_utilisateur_courant),
@@ -234,6 +273,8 @@ def page_personne(
             lot = lot_par_id(db, fusion)
         except EntiteIntrouvable:
             lot = None
+    filtre = _filtre(role, type)
+    roles_presents, types_presents = roles_et_types_de_personne(db, personne)
     return templates.TemplateResponse(
         request,
         "pages/personne.html",
@@ -241,7 +282,11 @@ def page_personne(
             nom_base,
             utilisateur,
             personne=personne,
-            groupes=pieces_de_personne(db, personne),
+            mur=mur_de_personne(db, personne, filtre),
+            filtre=filtre,
+            roles_presents=roles_presents,
+            types_presents=types_presents,
+            effet=effet_suppression(db, personne),
             liens=liens_de(db, personne),
             suggestions=suggestions(db, personne),
             genres_variante=LIBELLES_GENRE_VARIANTE,
@@ -398,6 +443,24 @@ def fusionner_personne(
     return _vers_personne(personne_id, fusion=lot.id)
 
 
+@router.post("/personnes/{personne_id}/supprimer")
+def supprimer_personne_route(
+    personne_id: int,
+    db: Session = Depends(get_db),
+    utilisateur: str = Depends(get_utilisateur_courant),
+) -> RedirectResponse:
+    """La personne part avec ses participations ; annulable depuis le
+    bandeau de l'index ou la page des lots."""
+    personne = _personne_ou_404(db, personne_id)
+    try:
+        lot = supprimer_personne(db, personne, utilisateur=utilisateur)
+    except OperationIndexInterdite as e:
+        db.rollback()
+        return _vers_personne(personne_id, erreur=str(e))
+    db.commit()
+    return RedirectResponse(f"/personnes?suppression={lot.id}", status_code=303)
+
+
 # ---------------------------------------------------------------------------
 # Index d'un item
 # ---------------------------------------------------------------------------
@@ -452,26 +515,143 @@ def ajouter_participation_item(
     fichier_id: str = Form(""),
     page_imprimee: str = Form(""),
     titre: str = Form(""),
+    partie_de: str = Form(""),
     db: Session = Depends(get_db),
     utilisateur: str = Depends(get_utilisateur_courant),
 ) -> RedirectResponse:
     item, _ = resoudre_item_ou_404(db, cote, fonds)
-    if certitude not in {c.value for c in Certitude}:
-        raise HTTPException(400, detail=f"Certitude inconnue : {certitude}.")
     saisie = SaisieParticipation(
         nom=nom,
         role=role,
         type_piece=type_piece or TYPE_ITEM_ENTIER,
-        certitude=Certitude(certitude),
-        fichier_id=int(fichier_id) if fichier_id.strip().isdigit() else None,
+        certitude=_certitude(certitude),
+        fichier_id=_entier(fichier_id),
         page_imprimee=page_imprimee,
         titre=titre,
+        partie_de_id=_entier(partie_de),
     )
     try:
         ajouter_participation(db, item, saisie, utilisateur=utilisateur)
     except ParticipationInvalide as e:
         db.rollback()
         return _vers_index_item(cote, fonds, erreur=str(e))
+    db.commit()
+    return _vers_index_item(cote, fonds)
+
+
+def _entier(valeur: str) -> int | None:
+    return int(valeur) if valeur.strip().isdigit() else None
+
+
+def _certitude(valeur: str) -> Certitude:
+    if valeur not in {c.value for c in Certitude}:
+        raise HTTPException(400, detail=f"Certitude inconnue : {valeur}.")
+    return Certitude(valeur)
+
+
+def _piece_ou_404(db: Session, item, piece_id: int):  # noqa: ANN001, ANN202
+    try:
+        return piece_de_item(db, item, piece_id)
+    except EntiteIntrouvable as e:
+        raise HTTPException(404, detail=str(e)) from e
+
+
+@router.post("/item/{cote}/index/pieces/{piece_id}")
+def modifier_piece_item(
+    cote: str,
+    piece_id: int,
+    fonds: str = Query(...),
+    type_piece: str = Form(...),
+    titre: str = Form(""),
+    partie_de: str = Form(""),
+    version: int = Form(...),
+    db: Session = Depends(get_db),
+    utilisateur: str = Depends(get_utilisateur_courant),
+) -> RedirectResponse:
+    """Type, titre et pièce parente d'une pièce."""
+    item, _ = resoudre_item_ou_404(db, cote, fonds)
+    piece = _piece_ou_404(db, item, piece_id)
+    saisie = SaisiePiece(
+        type_piece=type_piece, titre=titre, partie_de_id=_entier(partie_de)
+    )
+    try:
+        modifier_piece(
+            db, piece, saisie, version_attendue=version, utilisateur=utilisateur
+        )
+    except ConflitVersion as e:
+        db.rollback()
+        raise HTTPException(409, detail=str(e)) from e
+    except ParticipationInvalide as e:
+        db.rollback()
+        return _vers_index_item(cote, fonds, erreur=str(e))
+    db.commit()
+    return _vers_index_item(cote, fonds)
+
+
+@router.post("/item/{cote}/index/pieces/{piece_id}/participations")
+def ajouter_participation_piece(
+    cote: str,
+    piece_id: int,
+    fonds: str = Query(...),
+    nom: str = Form(...),
+    role: str = Form(...),
+    certitude: str = Form(Certitude.ATTRIBUEE.value),
+    db: Session = Depends(get_db),
+    utilisateur: str = Depends(get_utilisateur_courant),
+) -> RedirectResponse:
+    """Une personne de plus sur une pièce existante."""
+    item, _ = resoudre_item_ou_404(db, cote, fonds)
+    piece = _piece_ou_404(db, item, piece_id)
+    saisie = SaisieParticipation(nom=nom, role=role, certitude=_certitude(certitude))
+    try:
+        ajouter_participation_a_piece(db, piece, saisie, utilisateur=utilisateur)
+    except ParticipationInvalide as e:
+        db.rollback()
+        return _vers_index_item(cote, fonds, erreur=str(e))
+    db.commit()
+    return _vers_index_item(cote, fonds)
+
+
+@router.post("/item/{cote}/index/pieces/{piece_id}/emplacements")
+def ajouter_emplacement_piece(
+    cote: str,
+    piece_id: int,
+    fonds: str = Query(...),
+    fichier_id: str = Form(...),
+    page_imprimee: str = Form(""),
+    db: Session = Depends(get_db),
+) -> RedirectResponse:
+    """Une image de plus pour une pièce (un article sur plusieurs pages)."""
+    item, _ = resoudre_item_ou_404(db, cote, fonds)
+    piece = _piece_ou_404(db, item, piece_id)
+    fid = _entier(fichier_id)
+    if fid is None:
+        return _vers_index_item(cote, fonds, erreur="Choisir une image.")
+    try:
+        ajouter_emplacement(db, piece, fid, page_imprimee=page_imprimee)
+    except ParticipationInvalide as e:
+        db.rollback()
+        return _vers_index_item(cote, fonds, erreur=str(e))
+    db.commit()
+    return _vers_index_item(cote, fonds)
+
+
+@router.post(
+    "/item/{cote}/index/pieces/{piece_id}/emplacements/{emplacement_id}/supprimer"
+)
+def retirer_emplacement_piece(
+    cote: str,
+    piece_id: int,
+    emplacement_id: int,
+    fonds: str = Query(...),
+    db: Session = Depends(get_db),
+) -> RedirectResponse:
+    item, _ = resoudre_item_ou_404(db, cote, fonds)
+    piece = _piece_ou_404(db, item, piece_id)
+    try:
+        retirer_emplacement(db, piece, emplacement_id)
+    except EntiteIntrouvable as e:
+        raise HTTPException(404, detail=str(e)) from e
     db.commit()
     return _vers_index_item(cote, fonds)
 

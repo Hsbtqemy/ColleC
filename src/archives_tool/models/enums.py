@@ -105,12 +105,14 @@ LIBELLES_CERTITUDE: dict[str, str] = {
 
 class FormeLot(enum.StrEnum):
     """Ce qu'un lot de l'index a fait : un import (index tabulaire, ours,
-    tableau de personnes) ou une fusion de personnes."""
+    tableau de personnes), une fusion de personnes ou la suppression d'une
+    personne avec ses participations."""
 
     TABLEAU = "tableau"
     OURS = "ours"
     PERSONNES = "personnes"
     FUSION = "fusion"
+    SUPPRESSION = "suppression"
 
 
 class TypeOperationFichier(enum.StrEnum):

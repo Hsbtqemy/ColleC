@@ -15,10 +15,13 @@
    - detail (ItemDetail) avec position_courante et fichiers à jour
    - cote / fonds_cote : pour les hrefs
    - fichier_precedent_id / fichier_suivant_id : pour les boutons Page
+   - index_image (IndexImage) : les pièces de l'index sur la nouvelle image,
+     remplacées hors bande (#index-image-liseuse, TRA-1 lot 2 bis)
 #}
 {% from 'components/bandeau_lire.html' import bandeau_lire %}
 {% from 'components/panneau_fichiers.html' import liste_vignettes %}
 {% from 'components/visionneuse_consultation.html' import visionneuse_consultation %}
+{% from 'components/index_image.html' import index_image_liseuse %}
 
 {% set item = detail.item %}
 {% set fonds = detail.fonds %}
@@ -30,6 +33,8 @@
   {{ bandeau_lire(item, fonds, detail.position_courante, detail.nb_fichiers,
                   detail.navigation, fichier_precedent_id, fichier_suivant_id) }}
 </div>
+
+{{ index_image_liseuse(index_image, item, fonds, oob=True) }}
 
 {# Vignettes OOB — remplace #liste-vignettes-liseuse pour déplacer
    le highlight `est_courant` (background bleu) sur le nouveau fichier. #}

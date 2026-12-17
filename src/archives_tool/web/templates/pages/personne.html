@@ -1,10 +1,13 @@
-{# Page d'une personne (TRA-1, cadrage § 6) : chaque pièce une fois, groupée
-   par fonds puis par item, avec une vignette ; fiche, variantes, liens,
-   doublons probables et fusion.
+{# Page d'une personne (TRA-1, cadrage § 6 ; lot 2 bis) : un mur de ses
+   pièces à image (une carte par pièce, dans l'ordre de parution), ses pièces
+   sans image en texte, filtrables par rôle et par type ; fiche, variantes,
+   liens, doublons probables, fusion et suppression.
 
-   Variables : personne, groupes (FondsDePersonne), liens (LiensDePersonne),
-   suggestions (Suggestion), genres_variante, GenrePersonne, lot_fusion
-   (LotIndex de la fusion qu'on vient de faire, ou None), erreur. #}
+   Variables : personne, mur (MurDePersonne), filtre (FiltreIndex),
+   roles_presents, types_presents (code → libellé), effet (EffetSuppression),
+   liens (LiensDePersonne), suggestions (Suggestion), genres_variante,
+   GenrePersonne, lot_fusion (LotIndex de la fusion qu'on vient de faire, ou
+   None), erreur. #}
 {% extends "base.html" %}
 {% block title %}{{ personne.forme_retenue }} · Personnes · ColleC{% endblock %}
 
@@ -17,7 +20,7 @@
 <p class="text-sm text-gray-500 mb-4">
   {% if personne.genre == 'collectif' %}Collectif (pseudonyme partagé).{% endif %}
   {% if personne.naissance or personne.mort %}{{ personne.naissance or '?' }}–{{ personne.mort or '' }}.{% endif %}
-  {% set nb = groupes | sum(attribute='nb_pieces') %}{{ nb }} pièce(s).
+  {{ mur.nb_pieces }} pièce(s){% if filtre.actif %} avec ce filtre{% endif %}.
 </p>
 
 {% if erreur %}<div role="alert" class="message message-erreur mb-4" id="erreur-personne">{{ erreur }}</div>{% endif %}
@@ -55,30 +58,49 @@
 
 <section class="section-page" aria-labelledby="titre-pieces" id="pieces-personne">
   <h2 id="titre-pieces" class="titre-section">Pièces</h2>
-  {% for g in groupes %}
-  <h3 class="text-sm font-semibold mt-3 mb-1">{{ g.fonds.titre }} <span class="text-gray-500">({{ g.nb_pieces }})</span></h3>
-  {% for ip in g.items %}
-  <div class="index-item mb-2">
-    <p class="text-sm mb-1"><a href="/item/{{ ip.item.cote | urlencode }}?fonds={{ g.fonds.cote | urlencode }}">{{ ip.item.cote }}</a>
-      — {{ ip.item.titre or '(sans titre)' }}</p>
-    <ul class="index-pieces">
-      {% for pi in ip.pieces %}
-      <li class="index-piece" data-piece="{{ pi.piece.id }}">
-        <a href="{{ pi.lien }}" class="index-piece-lien">
-          {% if pi.vignette_url %}<img src="{{ pi.vignette_url }}" alt="" loading="lazy" class="index-vignette">{% endif %}
-          <span>{{ pi.type }}{% if pi.piece.titre %} : {{ pi.piece.titre }}{% endif %}</span>
-        </a>
-        <span class="text-xs text-gray-500">
-          {{ pi.roles | join(', ') }}{% if pi.emplacements %} · {{ pi.emplacements | length }} image(s){% if pi.emplacements[0].page_imprimee %}, p. {{ pi.emplacements[0].page_imprimee }}{% endif %}{% endif %}
-        </span>
-      </li>
-      {% endfor %}
-    </ul>
-  </div>
-  {% endfor %}
-  {% else %}
-  <p class="text-sm text-gray-500 italic">Aucune pièce.</p>
-  {% endfor %}
+  {% if roles_presents | length > 1 or types_presents | length > 1 or filtre.actif %}
+  <form method="get" action="/personnes/{{ personne.id }}" class="formulaire-en-ligne mb-3" id="filtres-personne">
+    <select name="role" aria-label="Rôle" class="champ-compact">
+      <option value="">Tous ses rôles</option>
+      {% for code, libelle in roles_presents.items() %}<option value="{{ code }}"{% if filtre.role == code %} selected{% endif %}>{{ libelle }}</option>{% endfor %}
+    </select>
+    <select name="type" aria-label="Type de pièce" class="champ-compact">
+      <option value="">Tous les types</option>
+      {% for code, libelle in types_presents.items() %}<option value="{{ code }}"{% if filtre.type_piece == code %} selected{% endif %}>{{ libelle }}</option>{% endfor %}
+    </select>
+    <button type="submit" class="bouton bouton-compact">Filtrer</button>
+    {% if filtre.actif %}<a href="/personnes/{{ personne.id }}" class="lien-discret">Toutes ses pièces</a>{% endif %}
+  </form>
+  {% endif %}
+  {% if mur.cartes %}
+  <ul class="mur-pieces" id="mur-pieces">
+    {% for c in mur.cartes %}
+    <li class="carte-piece" data-piece="{{ c.piece.id }}">
+      <a href="{{ c.lien }}" class="carte-piece-lien">
+        {% if c.vignette_url %}<img src="{{ c.vignette_url }}" alt="" loading="lazy" class="index-vignette">{% endif %}
+        <span class="carte-piece-titre">{{ c.type }}{% if c.piece.titre %} : {{ c.piece.titre }}{% endif %}</span>
+      </a>
+      <span class="text-xs text-gray-500">
+        {{ c.item.titre or c.item.cote }}{% if c.emplacements[0].page_imprimee %}, p. {{ c.emplacements[0].page_imprimee }}{% endif %}{% if c.emplacements | length > 1 %} (+{{ c.emplacements | length - 1 }} image(s)){% endif %}
+        · {{ c.roles | join(', ') }}
+        {% if c.partie_de %}<br><span data-partie-de>dans {{ c.partie_de }}</span>{% endif %}
+        {% if c.avec %}<br><span data-avec>avec {% for a in c.avec_nommes %}<a href="/personnes/{{ a.id }}">{{ a.forme_retenue }}</a>{% if not loop.last %}, {% endif %}{% endfor %}{% if c.nb_autres %} et {{ c.nb_autres }} autre(s){% endif %}</span>{% endif %}
+      </span>
+    </li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+  {% if mur.sans_image %}
+  <h3 class="text-sm font-semibold mt-3 mb-1" id="titre-sans-image">Sans image ({{ mur.sans_image | length }})</h3>
+  <ul class="liste-simple text-sm" id="pieces-sans-image">
+    {% for c in mur.sans_image %}
+    <li data-piece="{{ c.piece.id }}"><a href="{{ c.lien }}">{{ c.item.titre or c.item.cote }}</a>
+      — {{ c.type }}{% if c.piece.titre %} : {{ c.piece.titre }}{% endif %} · {{ c.roles | join(', ') }}
+      {% if c.avec %}<span class="text-xs text-gray-500">(avec {{ c.avec | length }} autre(s))</span>{% endif %}</li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+  {% if not mur.nb_pieces %}<p class="text-sm text-gray-500 italic">Aucune pièce{% if filtre.actif %} avec ce filtre{% endif %}.</p>{% endif %}
 </section>
 
 <section class="section-page" aria-labelledby="titre-variantes" id="variantes">
@@ -186,6 +208,25 @@
     <input type="text" name="autre" required aria-label="Nom de la personne à fusionner" placeholder="Nom d'une personne de l'index" class="champ-compact">
     <button type="submit" class="bouton bouton-compact">Fusionner</button>
   </form>
+</section>
+
+<section class="section-page" aria-labelledby="titre-suppression" id="suppression">
+  <h2 id="titre-suppression" class="titre-section">Supprimer cette personne</h2>
+  {% if effet.liees %}
+  <p class="text-sm" id="suppression-refusee">Liée à
+    {% for x in effet.liees %}<a href="/personnes/{{ x.id }}">{{ x.forme_retenue }}</a>{% if not loop.last %}, {% endif %}{% endfor %} :
+    retirer le lien d'abord (« Pseudonymes et membres »).</p>
+  {% else %}
+  <details>
+    <summary class="text-sm lien-discret">Supprimer « {{ personne.forme_retenue }} »…</summary>
+    <p class="text-sm mt-2 mb-2" id="effet-suppression">Partent avec elle : {{ effet.participations }} participation(s)
+      dans {{ effet.items }} item(s){% if effet.pieces %}, et {{ effet.pieces }} pièce(s) restée(s) sans personne{% endif %}.
+      Annulable depuis le bandeau de l'index ou la page des lots.</p>
+    <form method="post" action="/personnes/{{ personne.id }}/supprimer" data-envoi-unique>
+      <button type="submit" class="bouton bouton-compact bouton-danger">Confirmer la suppression</button>
+    </form>
+  </details>
+  {% endif %}
 </section>
 {% else %}
 <section class="section-page" id="fiche-personne">

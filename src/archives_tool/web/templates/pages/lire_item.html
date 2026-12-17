@@ -10,6 +10,8 @@
      metadonnees_par_section + navigation + position_courante
    - fonds_cote : pour les query strings
    - fichier_precedent_id / fichier_suivant_id : pour le bandeau
+   - index_image (IndexImage) : les pièces de l'index sur l'image (TRA-1)
+   - nav_personne (NavPersonne ou None) : ouverte depuis une personne
 
    Les boutons ← Page / Page → / ← Item / Item → sont dans le bandeau.
    Pas de barre d'édition inline (consultation pure).
@@ -19,6 +21,7 @@
 {% from 'components/cartouche_metadonnees.html' import cartouche_metadonnees %}
 {% from 'components/panneau_fichiers.html' import liste_vignettes %}
 {% from 'components/visionneuse_consultation.html' import visionneuse_consultation %}
+{% from 'components/index_image.html' import index_image_liseuse, nav_personne_liseuse %}
 
 {% set item = detail.item %}
 {% set fonds = detail.fonds %}
@@ -33,6 +36,7 @@
 
 {{ bandeau_lire(item, fonds, detail.position_courante, detail.nb_fichiers,
                 detail.navigation, fichier_precedent_id, fichier_suivant_id) }}
+{% if nav_personne %}{{ nav_personne_liseuse(nav_personne) }}{% endif %}
 
 <div class="layout-liseuse">
 
@@ -40,6 +44,7 @@
      éditable (consultation pure). #}
   <div class="zone-meta-liseuse">
     {{ cartouche_metadonnees(detail.metadonnees_par_section, item.cote) }}
+    {{ index_image_liseuse(index_image, item, fonds) }}
   </div>
 
   {# Centre : visionneuse. id="zone-visionneuse" est la cible HTMX

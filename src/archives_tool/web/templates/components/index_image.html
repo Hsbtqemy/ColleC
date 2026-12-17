@@ -1,0 +1,49 @@
+{# Pièces de l'index sur l'image affichée dans la liseuse (TRA-1, lot 2 bis).
+
+   Rendu dans la colonne de gauche ; le partial HTMX de la visionneuse le
+   remplace hors bande (`oob=True`) quand on change d'image. Rien n'est
+   montré pour un item sans index.
+
+   Variables (macro) : index_image (IndexImage), item, fonds. #}
+{% macro index_image_liseuse(index_image, item, fonds, oob=False) -%}
+<section id="index-image-liseuse" class="index-image-liseuse"
+         {%- if index_image and index_image.a_un_index %} aria-labelledby="titre-index-image"{% endif %}
+         {%- if oob %} hx-swap-oob="true"{% endif %}>
+  {% if index_image and index_image.a_un_index %}
+  <h3 id="titre-index-image" class="surtitre">Sur cette image</h3>
+  {% if index_image.pieces %}
+  <ul class="liste-simple">
+    {% for pi in index_image.pieces %}
+    <li data-piece="{{ pi.piece.id }}">
+      <span>{{ pi.type }}{% if pi.piece.titre %} : {{ pi.piece.titre }}{% endif %}</span>
+      {% if pi.piece.partie_de %}<span class="text-gray-500">(partie{% if pi.piece.partie_de.titre %} de « {{ pi.piece.partie_de.titre }} »{% endif %})</span>{% endif %}
+      <br>
+      {% for lp in pi.participations %}<a href="/personnes/{{ lp.personne.id }}">{{ lp.personne.forme_retenue }}</a>
+        <span class="text-gray-500">{{ lp.role }}</span>{% if not loop.last %} · {% endif %}{% endfor %}
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="text-gray-500 italic">Aucune pièce indexée sur cette image.</p>
+  {% endif %}
+  <p class="mt-1"><a href="/item/{{ item.cote | urlencode }}/index?fonds={{ fonds.cote | urlencode }}" class="lien-discret">Index de l'item</a>{% if index_image.nb_item_entier %} · {{ index_image.nb_item_entier }} pièce(s) sur l'item entier (ours…){% endif %}</p>
+  {% endif %}
+</section>
+{%- endmacro %}
+
+{# Barre de la liseuse ouverte depuis une personne : sa pièce précédente et
+   suivante, dans l'ordre de son mur (pièces à image seulement).
+
+   Variables (macro) : nav (NavPersonne). #}
+{% macro nav_personne_liseuse(nav) -%}
+<nav class="nav-personne" id="nav-personne" aria-label="Pièces de {{ nav.personne.forme_retenue }}">
+  {% if nav.precedente %}<a href="{{ nav.precedente }}" class="bouton bouton-compact" rel="prev">← Pièce précédente</a>
+  {% else %}<span class="bouton bouton-compact" aria-disabled="true">← Pièce précédente</span>{% endif %}
+  <span>
+    <a href="{{ nav.lien_personne }}">{{ nav.personne.forme_retenue }}</a>{% if nav.filtre_libelle %} ({{ nav.filtre_libelle }}){% endif %} —
+    {% if nav.rang and nav.rang_fin != nav.rang %}pièces {{ nav.rang }} à {{ nav.rang_fin }} sur {{ nav.total }}{% elif nav.rang %}pièce {{ nav.rang }} sur {{ nav.total }}{% else %}cette image n'est pas l'une de ses {{ nav.total }} pièces{% endif %}
+  </span>
+  {% if nav.suivante %}<a href="{{ nav.suivante }}" class="bouton bouton-compact" rel="next">Pièce suivante →</a>
+  {% else %}<span class="bouton bouton-compact" aria-disabled="true">Pièce suivante →</span>{% endif %}
+</nav>
+{%- endmacro %}

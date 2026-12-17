@@ -198,3 +198,32 @@ def test_une_base_sans_l_index_de_personnes_dit_de_la_mettre_a_jour(
     with pytest.raises(BaseAMettreAJour, match=r"table personne absente"):
         engine.connect()
     engine.dispose()
+
+
+def test_une_base_sans_la_piece_parente_dit_de_la_mettre_a_jour(
+    tmp_path: Path,
+) -> None:
+    """TRA-1, lot 2 bis : table `piece` sans `partie_de_id`."""
+    from archives_tool.db import BaseAMettreAJour
+
+    chemin = tmp_path / "partie.db"
+    conn = sqlite3.connect(chemin)
+    conn.execute(
+        "CREATE TABLE collection (id INTEGER PRIMARY KEY, parent_id INTEGER, "
+        "titre_nakala TEXT, nakala_modifiable BOOLEAN)"
+    )
+    conn.execute(
+        "CREATE TABLE item (id INTEGER PRIMARY KEY, nakala_modifiable BOOLEAN)"
+    )
+    conn.execute(
+        "CREATE TABLE session_import (id INTEGER PRIMARY KEY, cible_data TEXT)"
+    )
+    conn.execute("CREATE TABLE fichier (id INTEGER PRIMARY KEY, role TEXT)")
+    conn.execute("CREATE TABLE personne (id INTEGER PRIMARY KEY)")
+    conn.execute("CREATE TABLE piece (id INTEGER PRIMARY KEY, item_id INTEGER)")
+    conn.commit()
+    conn.close()
+    engine = creer_engine(chemin)
+    with pytest.raises(BaseAMettreAJour, match=r"piece\.partie_de_id"):
+        engine.connect()
+    engine.dispose()

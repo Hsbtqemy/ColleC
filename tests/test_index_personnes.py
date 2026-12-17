@@ -38,9 +38,9 @@ from archives_tool.api.services.index_pieces import (
     index_perimetre,
     libelles,
     lignes_export,
-    pieces_de_personne,
     supprimer_participation,
 )
+from archives_tool.api.services.index_parcours import mur_de_personne
 from archives_tool.models import (
     Emplacement,
     Fichier,
@@ -136,9 +136,8 @@ def test_un_collectif_est_lie_a_ses_membres_et_porte_ses_pieces(
     liens = liens_de(session, collectif)
     assert [p.forme_retenue for _, p in liens.membres] == ["Ana", "Bea"]
     assert [p.forme_retenue for _, p in liens_de(session, a).pseudonymes] == ["Ops"]
-    (groupe,) = pieces_de_personne(session, collectif)
-    assert groupe.nb_pieces == 1
-    assert pieces_de_personne(session, a) == []  # ses pièces restent au collectif
+    assert mur_de_personne(session, collectif).nb_pieces == 1
+    assert mur_de_personne(session, a).nb_pieces == 0  # ses pièces restent au collectif
 
 
 # --- suggestions ---------------------------------------------------------------
@@ -275,12 +274,12 @@ def test_une_piece_sur_quatre_images_apparait_une_fois(
         Participation(piece_id=p.piece_id, personne_id=p.personne_id, role="traduction")
     )
     session.commit()
-    (groupe,) = pieces_de_personne(session, p.personne)
-    (ligne_item,) = groupe.items
-    (piece,) = ligne_item.pieces
-    assert len(piece.emplacements) == 4
-    assert piece.roles == ["Texte", "traduction"]
-    assert piece.vignette_url and "/full/" in piece.vignette_url
+    mur = mur_de_personne(session, p.personne)
+    (carte,) = mur.cartes  # une seule carte, pas une par image
+    assert mur.sans_image == []
+    assert len(carte.emplacements) == 4
+    assert carte.roles == ["Texte", "traduction"]
+    assert carte.vignette_url and "/full/" in carte.vignette_url
 
 
 def test_l_index_d_une_revue_et_d_un_fonds_se_calcule(

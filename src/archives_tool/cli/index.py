@@ -195,7 +195,7 @@ def _afficher_plan(plan: PlanIndex, dry_run: bool) -> None:
 
 @index.command("lots")
 def cmd_index_lots(db_path: Path = _DB_PATH_OPTION) -> None:
-    """Lister les lots de l'index (imports et fusions), du plus récent."""
+    """Lister les lots de l'index (imports, fusions, suppressions), du plus récent."""
     with _ouvrir_session_existante(db_path) as session:
         lots = lister_lots(session)
         if not lots:
@@ -224,9 +224,10 @@ def cmd_index_annuler(
     db_path: Path = _DB_PATH_OPTION,
     config_path: Path = typer.Option(Path("config_local.yaml"), "--config"),
 ) -> None:
-    """Annuler un lot (import ou fusion), simulation par défaut.
+    """Annuler un lot (import, fusion ou suppression), simulation par défaut.
 
-    Un import retire ce qu'il a créé ; une fusion rend la personne absorbée.
+    Un import retire ce qu'il a créé ; une fusion rend la personne absorbée ;
+    une suppression rend la personne supprimée.
     """
     config = _charger_config_ou_sortie(config_path)
     with _ouvrir_session_existante(db_path) as session:

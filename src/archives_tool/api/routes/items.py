@@ -28,6 +28,11 @@ from archives_tool.api.routes._helpers import (
 )
 from archives_tool.api.services.pages.fiche_item import composer_fiche_item
 from archives_tool.api.services.pages.item import composer_page_item
+from archives_tool.api.services.index_parcours import (
+    index_de_image,
+    navigation_personne,
+)
+from archives_tool.api.services.index_pieces import FiltreIndex
 from archives_tool.api.services.conflits import ConflitVersion
 from archives_tool.api.services.couche_nakala import champs_figes
 from archives_tool.api.services.etiquettes import (
@@ -57,6 +62,7 @@ from archives_tool.api.templating import templates
 from archives_tool.models import (
     EtatCatalogage,
     Fichier,
+    Personne,
     fichiers_pour_liseuse,
     normaliser_transcription,
 )
@@ -179,6 +185,11 @@ def page_lire_item(
         None, description="Id d'un document hors de la séquence des pages"
     ),
     page: int = Query(1, ge=1, description="Page à ouvrir dans un PDF"),
+    personne: int | None = Query(
+        None, description="Ouverte depuis une personne : ses pièces voisines"
+    ),
+    role: str | None = Query(None),
+    type: str | None = Query(None),
     db: Session = Depends(get_db),
     nom_base: str = Depends(get_nom_base),
     utilisateur: str = Depends(get_utilisateur_courant),
@@ -191,7 +202,9 @@ def page_lire_item(
 
     TRA-1 : la séquence ne montre que les pages (`fichiers_pour_liseuse`) ;
     `autre` ouvre un document hors séquence, `page` la page d'un PDF (lien
-    d'un résultat de recherche dans le texte).
+    d'un résultat de recherche dans le texte). Lot 2 bis : les pièces de
+    l'index sur l'image affichée ; `personne` (et `role`, `type`) : ses
+    pièces précédente et suivante.
     """
     fonds_obj = _charger_fonds_ou_404(db, fonds_cote)
     try:
@@ -216,6 +229,17 @@ def page_lire_item(
     pos = detail.position_courante
     fichier_precedent_id = fichiers[pos - 2].id if pos > 1 else None
     fichier_suivant_id = fichiers[pos].id if pos < len(fichiers) else None
+    courant = detail.fichier_courant.id if detail.fichier_courant else None
+    nav = None
+    personne_obj = db.get(Personne, personne) if personne else None
+    if personne_obj is not None:
+        nav = navigation_personne(
+            db,
+            personne_obj,
+            detail.item,
+            courant,
+            FiltreIndex(role=role or None, type_piece=type or None),
+        )
 
     return templates.TemplateResponse(
         request,
@@ -228,6 +252,8 @@ def page_lire_item(
             fichier_precedent_id=fichier_precedent_id,
             fichier_suivant_id=fichier_suivant_id,
             mode_consultation_actif=True,
+            index_image=index_de_image(db, detail.item, courant, detail.page_courante),
+            nav_personne=nav,
         ),
     )
 
@@ -301,6 +327,7 @@ def page_lire_item_visionneuse_partial(
             fonds_cote=fonds_obj.cote,
             fichier_precedent_id=fichier_precedent_id,
             fichier_suivant_id=fichier_suivant_id,
+            index_image=index_de_image(db, item, fichier_id),
         ),
     )
 

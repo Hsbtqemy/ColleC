@@ -54,6 +54,7 @@ _COLONNES_POSTERIEURES: tuple[tuple[str, str], ...] = (
     ("collection", "nakala_modifiable"),
     ("session_import", "cible_data"),
     ("fichier", "role"),
+    ("piece", "partie_de_id"),
 )
 
 #: Tables créées par les migrations postérieures (sans colonne ajoutée à

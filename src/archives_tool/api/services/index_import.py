@@ -10,9 +10,11 @@ Trois formes, décrites par un profil (YAML en CLI, formulaire sur la page
 - **personnes** : un tableau de personnes (forme publiée, nom, prénom, dates,
   forme retenue, liens) ; chaque ligne donne une personne et ses variantes.
 
-Toujours un aperçu avant d'écrire (principe 3). Rapprochement exact des noms
-(`rapprocher`) ; un nom nouveau propose une personne, avec les suggestions de
-doublons. Un rôle lu absent de la table de correspondance du profil est
+Toujours un aperçu avant d'écrire (principe 3). Rapprochement exact des noms,
+sinon toléré (sans espaces, sans ordre des mots : `rapprocher_tolerant`),
+marqué dans l'aperçu ; à l'écriture, la forme lue d'un nom toléré devient une
+variante de la personne. Un nom nouveau propose une personne, avec les
+suggestions de doublons. Un rôle lu absent de la table de correspondance du profil est
 montré, pas inventé. L'écriture forme un lot annulable ; relancer ne recrée
 rien (une pièce garde sa ligne d'origine).
 """
@@ -37,14 +39,16 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from archives_tool.api.services.index_personnes import (
+    IndexNoms,
     Suggestion,
     ajouter_variante,
     cle_nom,
     creer_personne,
     nettoyer_nom,
     nouveau_lot,
-    rapprocher,
+    rapprocher_tolerant,
     suggerer_pour_formes,
+    variante_lue,
 )
 from archives_tool.api.services.index_pieces import (
     VOCAB_ROLES,
@@ -269,6 +273,8 @@ class NomLu:
     personne: Personne | None = None
     variante: VariantePersonne | None = None
     ambigus: list[Personne] = field(default_factory=list)
+    #: Rapprochement toléré (`TOLERANCE_ESPACES`, `TOLERANCE_ORDRE`).
+    tolerance: str | None = None
 
     @property
     def nouveau(self) -> bool:
@@ -309,6 +315,8 @@ class LignePersonne:
     mort: str | None = None
     liens: list[str] = field(default_factory=list)
     existante: Personne | None = None
+    #: La ligne désigne `existante` par tolérance (laquelle).
+    tolerance: str | None = None
     variantes_nouvelles: list[tuple[str, str]] = field(default_factory=list)
     raison: str | None = None
 
@@ -324,6 +332,24 @@ class PlanIndex:
     #: Personnes à créer (clé → forme), et leurs doublons probables.
     nouvelles: dict[str, str] = field(default_factory=dict)
     suggestions: dict[str, list[Suggestion]] = field(default_factory=dict)
+    #: Formes des personnes sous leurs clés tolérées (calculé au besoin).
+    index_noms: IndexNoms | None = field(default=None, repr=False)
+
+    def noms_index(self, db: Session) -> IndexNoms:
+        if self.index_noms is None:
+            self.index_noms = IndexNoms.construire(db)
+        return self.index_noms
+
+    @property
+    def tolerees(self) -> int:
+        """Noms rapprochés par tolérance (lignes à créer)."""
+        return sum(
+            1
+            for lg in self.lignes
+            if lg.verdict == Verdict.NOUVELLE
+            for n in lg.noms
+            if n.tolerance
+        ) + sum(1 for lp in self.personnes if lp.tolerance)
 
     def nombre(self, verdict: Verdict) -> int:
         lignes = self.personnes if self.profil.forme == "personnes" else self.lignes
@@ -379,9 +405,13 @@ def planifier(
 
 def _nom_lu(db: Session, plan: PlanIndex, forme: str) -> NomLu:
     forme = nettoyer_nom(forme)
-    r = rapprocher(db, forme)
+    r = rapprocher_tolerant(db, forme, plan.noms_index(db))
     nom = NomLu(
-        forme=forme, personne=r.personne, variante=r.variante, ambigus=r.ambigus
+        forme=forme,
+        personne=r.personne,
+        variante=r.variante,
+        ambigus=r.ambigus,
+        tolerance=r.tolerance,
     )
     if nom.nouveau:
         plan.nouvelles.setdefault(cle_nom(forme), forme)
@@ -678,7 +708,7 @@ def _planifier_personnes(
     for numero, ligne in enumerate(lignes, 2):
         if not any(ligne):
             continue
-        lp = _ligne_personne(db, p, source, numero, ligne, col)
+        lp = _ligne_personne(db, plan, p, source, numero, ligne, col)
         cle = cle_nom(lp.forme_retenue)
         if lp.verdict == Verdict.NOUVELLE and cle in vues:
             lp.verdict, lp.raison = (
@@ -707,6 +737,7 @@ def _formes_publiees(brut: str, p: ProfilIndex) -> list[tuple[str, bool]]:
 
 def _ligne_personne(
     db: Session,
+    plan: PlanIndex,
     p: ProfilIndex,
     source: Source,
     numero: int,
@@ -744,16 +775,22 @@ def _ligne_personne(
         for x in re.split(r"\s+", _cellule(ligne, col["colonne_liens"]))
         if re.match(r"^https?://", x)
     ]
-    _rapprocher_personne(db, lp)
+    _rapprocher_personne(db, plan, lp)
     return lp
 
 
-def _rapprocher_personne(db: Session, lp: LignePersonne) -> None:
-    """Une forme de la ligne qui désigne déjà une personne : la ligne la
-    complète (variantes manquantes) au lieu d'en créer une."""
+def _rapprocher_personne(db: Session, plan: PlanIndex, lp: LignePersonne) -> None:
+    """Une forme de la ligne qui désigne déjà une personne (exactement, ou par
+    tolérance) : la ligne la complète (variantes manquantes) au lieu d'en
+    créer une."""
     trouvees: dict[int, Personne] = {}
+    tolerances: list[str] = []
     for forme in [lp.forme_retenue] + [f for f, _ in lp.variantes]:
-        r = rapprocher(db, forme)
+        r = rapprocher_tolerant(db, forme, plan.noms_index(db))
+        if r.tolerance:
+            tolerances.append(r.tolerance)
+        elif r.personne is not None:
+            tolerances.append("")
         for personne in ([r.personne] if r.personne else []) + r.ambigus:
             trouvees[personne.id] = personne
     if len(trouvees) > 1:
@@ -767,6 +804,8 @@ def _rapprocher_personne(db: Session, lp: LignePersonne) -> None:
         return
     (existante,) = trouvees.values()
     lp.existante = existante
+    # Tolérée seulement si aucune forme ne la désigne exactement.
+    lp.tolerance = None if "" in tolerances else (tolerances or [None])[0]
     connues = {existante.cle} | {v.cle for v in existante.variantes}
     lp.variantes_nouvelles = [
         (f, g)
@@ -832,6 +871,15 @@ def _personne_pour(
     bilan: BilanImport,
     utilisateur: str | None,
 ) -> tuple[Personne, VariantePersonne | None]:
+    if nom.personne is not None and nom.tolerance:
+        variante, ajoutee = variante_lue(
+            db,
+            nom.personne,
+            nom.forme,
+            lot_id=bilan.lot.id,  # type: ignore[union-attr]
+        )
+        bilan.variantes += ajoutee
+        return nom.personne, variante
     if nom.personne is not None:
         return nom.personne, nom.variante
     cle = cle_nom(nom.forme)

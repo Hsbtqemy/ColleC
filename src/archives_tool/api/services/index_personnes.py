@@ -2,7 +2,10 @@
 
 Rapprochement exact d'un nom (accents, casse et espaces ignorés) avec une
 forme retenue ou une variante ; jamais de rapprochement approché sans
-validation. Les doublons se relient par une **fusion** (journalisée,
+validation. Deux tolérances, marquées comme telles dans les aperçus (lot
+2 ter) : sans espaces ni ponctuation (« O S K I », lettres espacées de
+l'OCR) et sans ordre des mots (« Jaime Perich » pour « Perich, Jaime ») ;
+elles ne désignent une personne que si elles n'en désignent qu'une. Les doublons se relient par une **fusion** (journalisée,
 annulable), que des **suggestions** aident à repérer (même nom de famille et
 initiale compatible, même nom sans espaces, nom d'un seul mot à une lettre
 près). Une personne se **supprime** avec ses participations (lot 2 bis),
@@ -82,11 +85,13 @@ def cle_nom(nom: str) -> str:
 @dataclass
 class Rapprochement:
     """Ce qu'un nom désigne : une personne (et la variante lue), aucune, ou
-    plusieurs (`ambigus` : le nom est une forme de plusieurs personnes)."""
+    plusieurs (`ambigus` : le nom est une forme de plusieurs personnes).
+    `tolerance` dit comment un rapprochement toléré a été obtenu."""
 
     personne: Personne | None = None
     variante: VariantePersonne | None = None
     ambigus: list[Personne] = field(default_factory=list)
+    tolerance: str | None = None
 
 
 def rapprocher(db: Session, nom: str) -> Rapprochement:
@@ -116,6 +121,69 @@ def rapprocher(db: Session, nom: str) -> Rapprochement:
 # ---------------------------------------------------------------------------
 # Création, variantes, fiche
 # ---------------------------------------------------------------------------
+
+
+#: Les tolérances du rapprochement, dans l'ordre où on les essaie.
+TOLERANCE_ESPACES = "espaces"
+TOLERANCE_ORDRE = "ordre des mots"
+
+
+def _plier(nom: str) -> str:
+    decompose = unicodedata.normalize("NFKD", nom)
+    return "".join(c for c in decompose if not unicodedata.combining(c)).casefold()
+
+
+def cle_serree(nom: str) -> str:
+    """Clé sans espaces ni ponctuation : « O S K I » comme « Oski »."""
+    return re.sub(r"[\W_]+", "", _plier(nom))
+
+
+def cle_ordre(nom: str) -> str:
+    """Clé aux mots triés : « Jaime Perich » comme « Perich, Jaime ». Les
+    initiales comptent (« F. Bellmunt » n'est pas « Bellmunt »)."""
+    return " ".join(sorted(re.findall(r"\w+", _plier(nom))))
+
+
+@dataclass
+class IndexNoms:
+    """Les formes de toutes les personnes sous leurs clés tolérées, calculées
+    une fois pour un aperçu."""
+
+    par_cle: dict[tuple[str, str], set[int]]
+    personnes: dict[int, Personne]
+
+    @classmethod
+    def construire(cls, db: Session) -> IndexNoms:
+        par_cle: dict[tuple[str, str], set[int]] = {}
+        personnes: dict[int, Personne] = {}
+        for p in db.scalars(select(Personne).options(selectinload(Personne.variantes))):
+            personnes[p.id] = p
+            for forme in [p.forme_retenue] + [v.forme for v in p.variantes]:
+                for tolerance, cle in (
+                    (TOLERANCE_ESPACES, cle_serree(forme)),
+                    (TOLERANCE_ORDRE, cle_ordre(forme)),
+                ):
+                    if cle:
+                        par_cle.setdefault((tolerance, cle), set()).add(p.id)
+        return cls(par_cle=par_cle, personnes=personnes)
+
+
+def rapprocher_tolerant(db: Session, nom: str, index: IndexNoms) -> Rapprochement:
+    """Le rapprochement exact, sinon l'une des deux tolérances, si elle ne
+    désigne qu'une personne."""
+    r = rapprocher(db, nom)
+    if r.personne is not None or r.ambigus:
+        return r
+    for tolerance, cle in (
+        (TOLERANCE_ESPACES, cle_serree(nom)),
+        (TOLERANCE_ORDRE, cle_ordre(nom)),
+    ):
+        ids = index.par_cle.get((tolerance, cle), set())
+        if len(ids) == 1:
+            return Rapprochement(
+                personne=index.personnes[next(iter(ids))], tolerance=tolerance
+            )
+    return r
 
 
 def creer_personne(
@@ -173,6 +241,27 @@ def ajouter_variante(
     personne.variantes.append(variante)
     db.flush()
     return variante
+
+
+def variante_lue(
+    db: Session,
+    personne: Personne,
+    forme: str,
+    *,
+    genre: str = GenreVariante.GRAPHIE.value,
+    lot_id: str | None = None,
+) -> tuple[VariantePersonne | None, bool]:
+    """La variante de cette forme lue chez la personne, ajoutée si elle manque
+    (vrai en second) ; aucune si c'est sa forme retenue. Sert un nom rapproché
+    par tolérance ou rattaché à la main : la fois suivante, il l'est
+    exactement."""
+    cle = cle_nom(nettoyer_nom(forme))
+    if not cle or cle == personne.cle:
+        return None, False
+    existante = next((v for v in personne.variantes if v.cle == cle), None)
+    if existante is not None:
+        return existante, False
+    return ajouter_variante(db, personne, forme, genre=genre, lot_id=lot_id), True
 
 
 def supprimer_variante(db: Session, personne: Personne, variante_id: int) -> None:

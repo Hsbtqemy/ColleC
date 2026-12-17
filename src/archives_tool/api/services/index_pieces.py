@@ -703,13 +703,15 @@ def retirer_lot_import(db: Session, lot: LotIndex) -> BilanAnnulation:
     variantes, et ses personnes restées sans participation ni lien. Une
     personne du lot qui a reçu d'autres participations depuis est gardée."""
     bilan = BilanAnnulation()
+    # Compter avant : les participations d'une pièce partent avec elle.
+    n_part = db.scalar(
+        select(func.count(Participation.id)).where(Participation.lot_id == lot.id)
+    )
     pieces = list(db.scalars(select(Piece).where(Piece.lot_id == lot.id)))
     for piece in pieces:
         db.delete(piece)
     db.flush()
-    n_part = db.execute(
-        delete(Participation).where(Participation.lot_id == lot.id)
-    ).rowcount
+    db.execute(delete(Participation).where(Participation.lot_id == lot.id))
     n_var = db.execute(
         delete(VariantePersonne).where(VariantePersonne.lot_id == lot.id)
     ).rowcount

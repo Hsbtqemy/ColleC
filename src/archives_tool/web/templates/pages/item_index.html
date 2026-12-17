@@ -198,4 +198,10 @@
   <p class="text-xs text-gray-500 mt-1">Un aperçu montre ce qui serait écrit avant toute écriture ; l'import forme un lot annulable.</p>
   {% else %}<p class="text-sm text-gray-500 italic">Aucune annexe (tableur ou JSON) dans cet item.</p>{% endif %}
 </section>
+
+<section class="section-page" aria-labelledby="titre-suggestions-texte" id="suggestions-texte-item">
+  <h2 id="titre-suggestions-texte" class="titre-section">Suggestions depuis le texte</h2>
+  <p class="text-sm text-gray-500 mb-2">Les lignes de crédit du texte des pages (« Textos: … », « Dibujos: … ») proposent des participations ; un aperçu d'abord, puis un lot annulable.</p>
+  <a href="/index/texte?fonds={{ fonds.cote | urlencode }}&amp;item={{ item.cote | urlencode }}" class="bouton bouton-compact">Voir les suggestions</a>
+</section>
 {% endblock %}

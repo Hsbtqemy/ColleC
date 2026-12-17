@@ -29,6 +29,17 @@ from archives_tool.api.services.index_personnes import (
     annuler_lot,
     lot_par_id,
 )
+from archives_tool.api.services.index_texte import (
+    DEJA,
+    INCONNU,
+    NOUVELLE,
+    PlanTexte,
+    ProfilTexte,
+    ProfilTexteInvalide,
+    appliquer_texte,
+    charger_profil_texte,
+    planifier_texte,
+)
 from archives_tool.api.services.index_pieces import lignes_export, lister_lots
 from archives_tool.api.services.items import ItemIntrouvable
 from archives_tool.api.services.texte_extraction import items_a_traiter
@@ -42,7 +53,7 @@ from archives_tool.cli.texte import acces_binaires
 from archives_tool.exporters.index_personnes import ecrire_index
 
 index = typer.Typer(
-    help="Index de personnes : import d'un index, lots, export.",
+    help="Index de personnes : import d'un index, suggestions depuis le texte, lots, export.",
     no_args_is_help=True,
 )
 app.add_typer(index, name="index")
@@ -77,8 +88,8 @@ def cmd_index_importer(
 
     Sans --fichier, lit dans chaque item du périmètre ses annexes qui
     répondent au profil (téléchargées de Nakala en temporaire si besoin).
-    Rapprochement exact des noms ; un rôle absent de la table du profil est
-    montré, pas inventé. L'écriture forme un lot, annulable par `index
+    Rapprochement exact des noms, sinon toléré (sans espaces, sans ordre des
+    mots) ; un rôle absent de la table du profil est montré, pas inventé. L'écriture forme un lot, annulable par `index
     annuler`. Rien n'est envoyé vers Nakala.
     """
     config = _charger_config_ou_sortie(config_path)
@@ -166,6 +177,11 @@ def _afficher_plan(plan: PlanIndex, dry_run: bool) -> None:
         typer.echo(
             f"Noms : {plan.rapprochees} rapproché(s), {len(plan.nouvelles)} personne(s) nouvelle(s)."
         )
+    if plan.tolerees:
+        typer.echo(
+            f"Dont {plan.tolerees} rapproché(s) par tolérance (sans espaces ou sans "
+            "ordre des mots) : la forme lue deviendra une variante."
+        )
     else:
         nouvelles_variantes = sum(
             len(lp.variantes_nouvelles) for lp in plan.personnes if lp.existante
@@ -191,6 +207,104 @@ def _afficher_plan(plan: PlanIndex, dry_run: bool) -> None:
         typer.echo(f"  « {plan.nouvelles[cle]} » nouvelle ; peut-être : {noms}")
     for e in plan.erreurs:
         typer.echo(f"  erreur : {e}")
+
+
+@index.command("suggerer")
+def cmd_index_suggerer(
+    fonds: str | None = typer.Option(None, "--fonds", "-f", help="Cote du fonds."),
+    collection: str | None = typer.Option(
+        None, "--collection", "-c", help="Collection (sous-collections comprises)."
+    ),
+    item: str | None = typer.Option(None, "--item", "-i", help="Cote de l'item."),
+    profil_path: Path | None = typer.Option(
+        None,
+        "--profil",
+        "-p",
+        help="Profil YAML (forme: texte) ; défaut : les intitulés courants.",
+    ),
+    dry_run: bool = typer.Option(
+        True, "--dry-run/--no-dry-run", help="Simulation par défaut : rien n'est écrit."
+    ),
+    db_path: Path = _DB_PATH_OPTION,
+    config_path: Path = typer.Option(Path("config_local.yaml"), "--config"),
+) -> None:
+    """Suggérer des participations depuis le texte des pages (lignes de crédit).
+
+    Lit le texte déjà extrait (`texte extraire`) : « Textos: X », « Dibujos:
+    Y »… et les signatures « por X » de noms connus. Rapprochement exact,
+    sinon toléré (sans espaces, sans ordre des mots). Les noms inconnus sont
+    listés, jamais créés : les créer ou les rattacher depuis la page
+    « Suggestions depuis le texte ». L'écriture forme un lot annulable.
+    """
+    config = _charger_config_ou_sortie(config_path)
+    try:
+        profil = charger_profil_texte(profil_path) if profil_path else ProfilTexte()
+    except ProfilTexteInvalide as e:
+        typer.echo(f"Erreur : {e}", err=True)
+        raise typer.Exit(2) from None
+    if not (fonds or collection or item):
+        typer.echo("Erreur : donner --fonds, --collection ou --item.", err=True)
+        raise typer.Exit(2)
+    with _ouvrir_session_existante(db_path) as session:
+        try:
+            items = items_a_traiter(
+                session, fonds_cote=fonds, collection_cote=collection, item_cote=item
+            )
+        except ValueError as e:
+            typer.echo(f"Erreur : {e}", err=True)
+            raise typer.Exit(2) from None
+        except (FondsIntrouvable, CollectionIntrouvable, ItemIntrouvable) as e:
+            typer.echo(f"Erreur : {e}", err=True)
+            raise typer.Exit(1) from None
+        plan = planifier_texte(session, profil, items)
+        _afficher_plan_texte(plan)
+        if dry_run:
+            if plan.a_ecrire:
+                typer.echo("Simulation : relancer avec --no-dry-run pour écrire.")
+            return
+        perimetre = item or collection or fonds
+        bilan = appliquer_texte(
+            session,
+            plan,
+            source=f"Texte des pages : {perimetre}",
+            utilisateur=config.utilisateur,
+        )
+        session.commit()
+        if bilan.lot is None:
+            typer.echo("Rien à écrire.")
+            return
+        typer.echo(
+            f"Écrit : {bilan.pieces} pièce(s), {bilan.participations} participation(s), "
+            f"{bilan.variantes} variante(s)."
+        )
+        typer.echo(
+            f"Lot {bilan.lot.id} ; pour l'annuler : archives-tool index annuler {bilan.lot.id}"
+        )
+
+
+def _afficher_plan_texte(plan: PlanTexte) -> None:
+    typer.echo(
+        f"{len(plan.items)} item(s), {plan.pages_lues} page(s) de texte, "
+        f"{len(plan.lignes)} ligne(s) de crédit."
+    )
+    if plan.items_sans_texte:
+        typer.echo(
+            f"{plan.items_sans_texte} item(s) sans texte de page (lancer `texte extraire`)."
+        )
+    typer.echo(
+        f"Participations : {plan.nombre(NOUVELLE)} à écrire, {plan.nombre(DEJA)} déjà "
+        f"dans l'index, {plan.nombre(INCONNU)} nom(s) inconnu(s) ; "
+        f"{plan.tolerees} rapprochée(s) par tolérance (forme lue ajoutée en variante)."
+    )
+    inconnus = sorted(plan.inconnus.values(), key=lambda n: -n.occurrences)
+    for nom in inconnus[:_DETAIL_MAX]:
+        peut_etre = ", ".join(s.personne.forme_retenue for s in nom.suggestions)
+        typer.echo(
+            f"  inconnu : « {nom.forme} » × {nom.occurrences}"
+            + (f" ; peut-être : {peut_etre}" if peut_etre else "")
+        )
+    if len(inconnus) > _DETAIL_MAX:
+        typer.echo(f"  … et {len(inconnus) - _DETAIL_MAX} autre(s).")
 
 
 @index.command("lots")

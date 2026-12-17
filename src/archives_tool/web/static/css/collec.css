@@ -1868,6 +1868,23 @@ aside.panneau-fichiers[data-pinned="true"] .panneau-fichiers-label-vertical {
   font-size: var(--texte-secondaire);
 }
 
+/* Suggestions depuis le texte (lot 2 ter) : un nom lu, teinté par son statut ;
+   le titre d'un item dans la liste des lignes de crédit. */
+.statut-suggestion[data-statut="nouvelle"] {
+  color: var(--succes-texte);
+}
+
+.statut-suggestion[data-statut="inconnu"],
+.statut-suggestion[data-statut="ambigu"] {
+  color: var(--avert-texte);
+}
+
+.titre-sous-section {
+  margin: var(--espace-12) 0 var(--espace-6);
+  font-size: var(--texte-lecture);
+  font-weight: 500;
+}
+
 /* Visionneuse PDF : barre de contrôles, pages en défilement continu
    (rendues par visionneuse_pdf.js). */
 .visionneuse-pdf {

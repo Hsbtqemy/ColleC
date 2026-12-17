@@ -1,0 +1,147 @@
+{# Suggestions de l'index depuis la couche texte (TRA-1, lot 2 ter) : profil
+   (motifs, signatures, certitude), noms inconnus à ignorer, créer ou
+   rattacher, puis les lignes de crédit par item ; écriture en lot.
+
+   Variables : fonds (ou None : collection transversale), action (URL du formulaire), retour (url, libellé),
+   perimetre, un_item, plan (PlanTexte ou None), erreur_profil, valeurs
+   (motifs, signatures, certitude), personnes_index (formes retenues),
+   statuts (libellés), NOUVELLE, DEJA, INCONNU, AMBIGU, certitudes,
+   lien_liseuse, bilan (BilanImport après écriture, ou None). #}
+{% extends "base.html" %}
+{% block title %}Suggestions depuis le texte · ColleC{% endblock %}
+
+{% macro nom_lu(n) -%}
+<span class="statut-suggestion" data-statut="{{ n.statut }}">
+{%- if n.personne %}<a href="/personnes/{{ n.personne.id }}">{{ n.forme }}</a>{% if n.forme != n.personne.forme_retenue %} → {{ n.personne.forme_retenue }}{% endif %}{% else %}{{ n.forme }}{% endif -%}
+</span>
+<span class="text-xs text-gray-500">({{ statuts[n.statut] }}
+{%- if n.tolerance %}, rapproché : <span data-tolerance="{{ n.tolerance }}">{{ n.tolerance }}</span>{% endif %}
+{%- if n.decision == 'creer' %}, personne à créer{% elif n.decision == 'rattacher' %}, rattaché{% endif %}
+{%- if n.ambigus %} : {% for p in n.ambigus %}{{ p.forme_retenue }}{% if not loop.last %}, {% endif %}{% endfor %}{% endif %})</span>
+{%- endmacro %}
+
+{% block content %}
+<div class="mb-4">
+  <a href="{{ retour[0] }}" class="text-sm lien-retour">{{ retour[1] }}</a>
+</div>
+<h1 class="titre-etape mb-1">Suggestions depuis le texte</h1>
+<p class="text-sm text-gray-500 mb-4">
+  Les lignes de crédit du texte des pages de {{ perimetre }} (« Textos: … », « Dibujos: … ») et
+  les signatures « por X » de noms connus proposent des participations sur leur page.
+  Rapprochement exact des noms, sinon toléré (sans espaces, sans ordre des mots) et marqué.
+  {% if not bilan %}Rien n'est écrit tant que vous n'avez pas confirmé.{% endif %}
+</p>
+
+{% if bilan %}
+<div role="status" class="message message-succes mb-4" id="bilan-texte">
+  {% if bilan.lot %}
+  Écrit : {{ bilan.pieces }} pièce(s), {{ bilan.participations }} participation(s),
+  {{ bilan.personnes }} personne(s), {{ bilan.variantes }} variante(s).
+  <form method="post" action="/index/lots/{{ bilan.lot.id }}/annuler" class="formulaire-en-ligne" data-envoi-unique>
+    <button type="submit" class="bouton bouton-compact">Annuler ce lot</button>
+  </form>
+  {% else %}Rien à écrire.{% endif %}
+</div>
+{% endif %}
+{% if erreur_profil %}<div role="alert" class="message message-erreur mb-4" id="erreur-profil">Profil incomplet : {{ erreur_profil }}</div>{% endif %}
+
+<form method="post" action="{{ action }}" id="suggestions-texte" data-envoi-unique>
+<details class="details-liste section-page" id="profil-texte"{% if erreur_profil %} open{% endif %}>
+  <summary>Profil : intitulés lus et leur rôle</summary>
+  <div class="formulaire">
+    <div class="champ-groupe">
+      <label for="p-motifs" class="champ-libelle">« intitulé lu = rôle », un par ligne (« Texte + Dessin » pour deux rôles) ; casse, accents et lettres espacées ignorés</label>
+      <textarea id="p-motifs" name="motifs" rows="8" class="champ-texte">{{ valeurs.motifs }}</textarea>
+    </div>
+    <div class="champ-groupe">
+      <label class="champ-libelle"><input type="checkbox" name="signatures" value="1"{% if valeurs.signatures %} checked{% endif %}> Proposer les signatures « por X », « par X », « by X » de noms connus</label>
+    </div>
+    <div class="champ-groupe">
+      <label for="p-certitude" class="champ-libelle">Certitude</label>
+      <select id="p-certitude" name="certitude" class="champ-texte champ-auto">
+        {% for code, libelle in certitudes.items() %}<option value="{{ code }}"{% if valeurs.certitude == code %} selected{% endif %}>{{ libelle }}</option>{% endfor %}
+      </select>
+    </div>
+  </div>
+</details>
+
+{% if plan %}
+<div class="flex gap-3 mb-4 flex-wrap" id="comptes-texte">
+  <div class="compteur"><div class="compteur-valeur">{{ plan.pages_lues }}</div><div class="text-xs text-gray-500">page(s) de texte lue(s)</div></div>
+  <div class="compteur"><div class="compteur-valeur">{{ plan.lignes | length }}</div><div class="text-xs text-gray-500">ligne(s) de crédit</div></div>
+  <div class="compteur"><div class="compteur-valeur"{% if plan.nombre(NOUVELLE) %} data-ton="succes"{% endif %}>{{ plan.nombre(NOUVELLE) }}</div><div class="text-xs text-gray-500">participation(s) à écrire</div></div>
+  <div class="compteur"><div class="compteur-valeur">{{ plan.nombre(DEJA) }}</div><div class="text-xs text-gray-500">déjà dans l'index</div></div>
+  <div class="compteur"><div class="compteur-valeur"{% if plan.nombre(INCONNU) %} data-ton="avert"{% endif %}>{{ plan.nombre(INCONNU) }}</div><div class="text-xs text-gray-500">nom(s) inconnu(s)</div></div>
+  <div class="compteur"><div class="compteur-valeur">{{ plan.tolerees }}</div><div class="text-xs text-gray-500">rapproché(s) par tolérance</div></div>
+</div>
+{% if plan.items_sans_texte %}<p class="text-sm text-gray-500 mb-3" id="sans-texte">{{ plan.items_sans_texte }} item(s) sans texte de page : lancer d'abord « Texte des pages » (ou <code>archives-tool texte extraire</code>).</p>{% endif %}
+
+{% if plan.inconnus %}
+<section class="section-page" aria-labelledby="titre-inconnus" id="noms-inconnus">
+  <h2 id="titre-inconnus" class="titre-section">Noms inconnus ({{ plan.inconnus | length }})</h2>
+  <p class="text-sm text-gray-500 mb-2">Ignoré par défaut. « Créer » ajoute la personne ; « Rattacher » donne la participation à une personne de l'index et ajoute la forme lue à ses variantes. Puis « Revoir l'aperçu ».</p>
+  <datalist id="personnes-index">{% for f in personnes_index %}<option value="{{ f }}">{% endfor %}</datalist>
+  <table class="tableau-liste tableau-liste-borde">
+    <thead><tr><th scope="col">Nom lu</th><th scope="col">Fois</th><th scope="col">Exemple</th><th scope="col">Décision</th></tr></thead>
+    <tbody>
+      {% for cle, nom in plan.inconnus.items() | sort(attribute='1.occurrences', reverse=True) %}
+      <tr data-inconnu="{{ nom.forme }}">
+        <td>{{ nom.forme }}{% if nom.suggestions %}<br><span class="text-xs text-gray-500">peut-être : {% for s in nom.suggestions %}{{ s.personne.forme_retenue }}{% if not loop.last %}, {% endif %}{% endfor %}</span>{% endif %}</td>
+        <td class="text-sm">{{ nom.occurrences }}</td>
+        <td class="text-xs text-gray-500">{{ nom.item_cote }} : {{ nom.exemple | truncate(80) }}</td>
+        <td>
+          {% if not est_lecture_seule() %}
+          <input type="hidden" name="nom-{{ loop.index }}" value="{{ cle }}">
+          <select name="decision-{{ loop.index }}" aria-label="Décision pour {{ nom.forme }}" class="champ-compact">
+            <option value="ignorer"{% if nom.decision.action == 'ignorer' %} selected{% endif %}>Ignorer</option>
+            <option value="creer"{% if nom.decision.action == 'creer' %} selected{% endif %}>Créer</option>
+            <option value="rattacher"{% if nom.decision.action == 'rattacher' %} selected{% endif %}>Rattacher à</option>
+          </select>
+          <input type="text" name="cible-{{ loop.index }}" value="{{ nom.decision.cible or (nom.suggestions[0].personne.forme_retenue if nom.suggestions else '') }}" list="personnes-index" aria-label="Personne à qui rattacher {{ nom.forme }}" class="champ-compact">
+          {% if nom.erreur %}<p class="text-xs message-erreur" role="alert">{{ nom.erreur }}</p>{% endif %}
+          {% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endif %}
+
+{% if not est_lecture_seule() %}
+<div class="formulaire-en-ligne mb-5" id="actions-texte">
+  <button type="submit" name="action" value="apercu" class="bouton bouton-compact">Revoir l'aperçu</button>
+  <button type="submit" name="action" value="ecrire" class="bouton bouton-principal"{% if not plan.a_ecrire %} disabled{% endif %}>Écrire {{ plan.nombre(NOUVELLE) }} participation(s)</button>
+</div>
+{% endif %}
+
+<section class="section-page" aria-labelledby="titre-lignes" id="lignes-texte">
+  <h2 id="titre-lignes" class="titre-section">Lignes de crédit</h2>
+  {% for item, lignes in plan.lignes_par_item() %}
+  <h3 class="titre-sous-section">{% if un_item %}{{ item.titre or item.cote }}{% else %}<a href="/item/{{ item.cote | urlencode }}/index?fonds={{ item.fonds.cote | urlencode }}">{{ item.titre or item.cote }}</a>{% endif %}</h3>
+  <table class="tableau-liste tableau-liste-borde mb-3">
+    <thead><tr><th scope="col">Page</th><th scope="col">Ligne lue</th><th scope="col">Participations proposées</th></tr></thead>
+    <tbody>
+      {% for lg in lignes %}
+      <tr data-ligne="{{ loop.index }}"{% if lg.signature %} data-signature{% endif %}>
+        <td class="text-sm"><a href="{{ lien_liseuse(item, lg.fichier, lg.page) }}">{{ lg.fichier.nom_fichier }}{% if lg.page > 1 %}, p. {{ lg.page }}{% endif %}</a></td>
+        <td class="text-xs text-gray-500">{{ lg.texte | truncate(120) }}</td>
+        <td class="text-sm">
+          {% for c in lg.credits %}
+          <div>{% if not c.principal and lg.credits | selectattr('principal') | list %}<span aria-hidden="true">↳ </span>{% endif %}<span class="pastille-role">{{ c.roles | join(' + ') }}</span>
+            {% for n in c.noms %}{{ nom_lu(n) }}{% if not loop.last %}, {% endif %}{% endfor %}
+            {% for forme, raison in c.rejets %}<span class="text-xs text-gray-500" data-rejet>« {{ forme }} » écarté : {{ raison }}</span>{% endfor %}
+          </div>
+          {% endfor %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="text-sm text-gray-500">Aucune ligne de crédit dans le texte de ces pages.</p>
+  {% endfor %}
+</section>
+{% endif %}
+</form>
+{% endblock %}

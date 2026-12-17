@@ -19,6 +19,9 @@
     {% else %}Index de toute la base.{% endif %}
     Le nombre de pièces se calcule depuis les items ; rien ne se saisit à ce niveau.
   </p>
+  {% if fonds or collection %}
+  <p class="text-sm mt-1"><a href="/index/texte?{{ filtres }}" class="lien-discret" id="lien-suggestions-texte">Suggestions depuis le texte des pages</a></p>
+  {% endif %}
 </div>
 
 {% if lot_suppression %}

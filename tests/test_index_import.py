@@ -144,6 +144,9 @@ def test_un_tableau_s_importe_se_relance_et_s_annule(
     retrait = annuler_lot(session, lot, utilisateur="test")
     session.commit()
     assert retrait.retires["pièces"] == 3
+    # Comptées avant de partir avec leur pièce (la saisie à la main n'est
+    # pas du lot).
+    assert retrait.retires["participations"] == 4
     assert retrait.gardees == []  # la participation à la main est partie avec la pièce
     assert _compte(session, Piece) == 0
     assert [p.forme_retenue for p in session.scalars(select(Personne))] == ["Perich"]

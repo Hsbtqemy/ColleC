@@ -66,6 +66,7 @@ from archives_tool.api.routes import (
     fonds,
     import_assistant,
     index_personnes,
+    index_texte,
     inline_edit,
     item_historique,
     items,
@@ -151,6 +152,7 @@ app.include_router(collections.router)
 app.include_router(items.router)
 app.include_router(texte.router)
 app.include_router(index_personnes.router)
+app.include_router(index_texte.router)
 app.include_router(champs.router)
 app.include_router(vocabulaires.router)
 app.include_router(preferences.router)

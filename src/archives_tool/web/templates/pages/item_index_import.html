@@ -31,8 +31,9 @@
 </div>
 <h1 class="titre-etape mb-1">Importer <code>{{ annexe.nom_fichier }}</code></h1>
 <p class="text-sm text-gray-500 mb-4">
-  Item <strong>{{ item.cote }}</strong>. Rapprochement exact des noms (accents et casse ignorés) ;
-  un rôle absent de la table est montré, pas inventé.
+  Item <strong>{{ item.cote }}</strong>. Rapprochement exact des noms (accents et casse ignorés),
+  sinon toléré (sans espaces, sans ordre des mots) et marqué : la forme lue devient alors une
+  variante de la personne. Un rôle absent de la table est montré, pas inventé.
   {% if not bilan %}Rien n'est écrit tant que vous n'avez pas confirmé.{% endif %}
 </p>
 
@@ -150,11 +151,11 @@
     <tr data-verdict="{{ lg.verdict.value }}">
       <td class="text-sm">{{ lg.numero }}</td>
       {% if forme == 'personnes' %}
-      <td>{{ lg.forme_retenue }}{% if lg.existante %} <span class="text-xs text-gray-500">→ <a href="/personnes/{{ lg.existante.id }}">existante</a></span>{% endif %}</td>
+      <td>{{ lg.forme_retenue }}{% if lg.existante %} <span class="text-xs text-gray-500">→ <a href="/personnes/{{ lg.existante.id }}">existante</a>{% if lg.tolerance %} <span data-tolerance="{{ lg.tolerance }}">(rapprochée : {{ lg.tolerance }})</span>{% endif %}</span>{% endif %}</td>
       <td class="text-sm">{% for f, g in (lg.variantes_nouvelles if lg.existante else lg.variantes) %}{{ f }} <span class="text-gray-500">({{ g }})</span>{% if not loop.last %}, {% endif %}{% endfor %}</td>
       {% else %}
       <td class="text-sm">{% if lg.image %}<code>{{ lg.image.nom_fichier }}</code>{% elif forme == 'ours' %}<span class="text-gray-500">item entier</span>{% endif %}{% if lg.page_imprimee %} · p. {{ lg.page_imprimee }}{% endif %}</td>
-      <td>{% for n in lg.noms %}{% if n.personne %}<a href="/personnes/{{ n.personne.id }}">{{ n.forme }}</a>{% else %}{{ n.forme }} <span class="text-xs text-gray-500">({{ 'ambigu' if n.ambigus else 'nouvelle' }})</span>{% endif %}{% if not loop.last %}, {% endif %}{% endfor %}</td>
+      <td>{% for n in lg.noms %}{% if n.personne %}<a href="/personnes/{{ n.personne.id }}">{{ n.forme }}</a>{% if n.tolerance %} <span class="text-xs text-gray-500" data-tolerance="{{ n.tolerance }}">(→ {{ n.personne.forme_retenue }}, rapproché : {{ n.tolerance }})</span>{% endif %}{% else %}{{ n.forme }} <span class="text-xs text-gray-500">({{ 'ambigu' if n.ambigus else 'nouvelle' }})</span>{% endif %}{% if not loop.last %}, {% endif %}{% endfor %}</td>
       <td class="text-sm">{{ lg.role or lg.intitule or '' }}</td>
       {% endif %}
       <td class="text-sm">{{ libelles_verdict[lg.verdict] }}{% if lg.raison %} — {{ lg.raison }}{% endif %}</td>

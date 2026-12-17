@@ -433,12 +433,27 @@ Annotorious, qui formait avec lui le lot 2 du premier ordre.
 - **Effort de saisie** de l'index (créer une pièce en traçant sa zone, garder
   rôle et personne d'une pièce à la suivante) : à régler aux lots 2 et 3, à
   l'usage.
-- **Pièce dans une pièce** : un article avec ses dessins, un photomontage
-  avec son texte. Le modèle range déjà dans une seule pièce plusieurs
-  personnes, plusieurs rôles d'une même personne et plusieurs images (§ 6) ;
-  il ne dit pas qu'un dessin, pièce à part avec sa propre image, fait partie
-  d'un article. À trancher à l'usage, avant les zones : une même image portera
-  alors le texte d'un auteur et le dessin d'un autre.
+- **Où se place une participation** (2026-12-17) : un article avec ses
+  dessins, un photomontage avec son texte, plusieurs participations sur une
+  seule page. Le modèle range déjà dans une pièce plusieurs personnes,
+  plusieurs rôles d'une même personne et plusieurs images ; plusieurs pièces
+  peuvent pointer la même image, et une pièce peut avoir deux emplacements sur
+  une même image (§ 6). Mais une participation pointe la pièce, pas l'un de
+  ses emplacements : dans une pièce à deux zones sur une page et deux
+  participants, rien ne dit quelle zone revient à qui. Sans zone, tout pointe
+  la page entière et rien ne manque ; au lot 3, l'export W3C `identifying`
+  d'une participation sur une zone en a besoin. Deux voies :
+  1. **un lien facultatif de la participation vers un emplacement** (une
+     colonne) : une seule pièce « Article », la participation « Dessin » sur
+     la zone du dessin, la participation « Texte » sur le reste ou la page
+     entière. Le plus léger ; c'est la piste préférée ;
+  2. **une pièce par contribution, rattachée à une pièce parente** : le
+     dessin, pièce à part avec son type, son titre et sa zone, fait partie de
+     l'article. Plus riche, au prix d'une hiérarchie de pièces ; reste
+     possible ensuite si un dessin doit porter sa propre légende.
+
+  À trancher au lot 2 bis sur un vrai article de Por Favor indexé à la main,
+  avant les zones.
 - **Recherche IdRef assistée** : un lot à part, après une sonde de l'API.
 - **Surlignage** des mots trouvés dans l'image : après le lot 1, si l'usage le
   demande (il faudrait garder les boîtes des mots).

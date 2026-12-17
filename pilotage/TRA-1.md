@@ -129,6 +129,9 @@ pointent la bonne image, mais on ne parcourt pas encore les dessins ; d'où un l
   la 2.7
 - [ ] Les zones existantes passent de 2.7 à 3 sans perte (aller-retour W3C, test)
 - [ ] Un emplacement de l'index reçoit une zone tracée sur son image
+- [ ] Sur une page qui porte le texte d'une personne et le dessin d'une autre, chaque
+  participation désigne sa zone : l'export dit quelle zone revient à qui (test ; voie
+  choisie au lot 2 bis, cadrage § 11)
 - [ ] Une participation sur une zone sort en annotation W3C `identifying` (test)
 - [ ] Une page de PDF sans image s'affiche dans la visionneuse et reçoit des zones,
   stockées avec leur page en pixels de référence (300 dpi)

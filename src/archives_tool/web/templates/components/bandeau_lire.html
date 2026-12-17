@@ -17,11 +17,14 @@
    - navigation : NavigationItem (precedent, suivant)
    - fichier_precedent_id / fichier_suivant_id : id Fichier ou None
      pour les boutons Page précédente/suivante. Calculés côté service.
+   - disposition : la disposition de la liseuse (TRA-1, lot 4) ; pose le
+     sélecteur « Image · Image et texte · Texte ».
 #}
 
 {% from 'components/badge_etat.html' import badge_etat %}
+{% from 'components/choix_disposition.html' import choix_disposition %}
 
-{% macro bandeau_lire(item, fonds, fichier_courant_position, nb_fichiers, navigation, fichier_precedent_id=None, fichier_suivant_id=None) -%}
+{% macro bandeau_lire(item, fonds, fichier_courant_position, nb_fichiers, navigation, fichier_precedent_id=None, fichier_suivant_id=None, disposition=None) -%}
 <header id="bandeau-liseuse" class="bandeau-lire mb-5">
   <p class="text-sm text-gray-500">
     <a href="/" class="hover:underline">Tableau de bord</a> ›
@@ -124,6 +127,8 @@
           </span>
         {% endif %}
       </div>
+
+      {% if disposition %}{{ choix_disposition('liseuse', disposition) }}{% endif %}
 
       {# Retour vers l'édition #}
       <a href="/item/{{ item.cote }}?fonds={{ fonds.cote }}"

@@ -12,6 +12,7 @@
 {% from 'components/cartouche_metadonnees.html' import cartouche_metadonnees %}
 {% from 'components/panneau_fichiers.html' import panneau_fichiers %}
 {% from 'components/visionneuse_consultation.html' import visionneuse_consultation %}
+{% from 'components/choix_disposition.html' import choix_disposition %}
 
 {% set item = detail.item %}
 {% set fonds = detail.fonds %}
@@ -37,6 +38,9 @@
   <a href="{{ fiche_url }}" class="bouton">
     ← Notice
   </a>
+
+  {# Dispositions de l'écran (TRA-1, lot 4) : « Image et texte » par défaut. #}
+  {{ choix_disposition('catalogage', disposition | default('cote')) }}
 
   {% if detail.nb_fichiers > 1 %}
   <div class="flex items-center gap-1" aria-label="Navigation pages">
@@ -79,7 +83,7 @@
                               url_champ=url_champ_item(item.cote, fonds.cote)) }}
   </div>
 
-  <div class="zone-visionneuse">
+  <div class="zone-visionneuse" data-disposition="{{ disposition | default('cote') }}" data-ecran="catalogage">
     {# Dispatcher : PDF.js si fichier PDF, OSD si image, fallback
        Télécharger sinon. Avant V0.9.7 fix : on appelait directement
        visionneuse_osd qui ne savait pas rendre les PDFs visuellement
@@ -104,7 +108,7 @@
     {% set _pages = detail.textes | selectattr('numero', 'equalto', _num) | list %}
     {% set _tp = _pages[0] if _pages else None %}
     <details data-texte-page-saisie="{{ f_courant.id }}"
-             {% if _tp and _tp.texte and f_courant.extension in _EXTENSIONS_IMAGE %}open{% endif %}
+             {% if (disposition | default('cote')) != 'image' or (_tp and _tp.texte and f_courant.extension in _EXTENSIONS_IMAGE) %}open{% endif %}
              class="transcription-flottante">
       <summary>
         Texte de la page{% if f_courant.extension == 'pdf' %} {{ _num }}{% endif %}
@@ -233,4 +237,5 @@
   {% if not est_lecture_seule() %}
     <script src="{{ static_url('js/inline_edit_htmx.js') }}"></script>
   {% endif %}
+  <script src="{{ static_url('js/dispositions.js') }}"></script>
 {% endblock %}

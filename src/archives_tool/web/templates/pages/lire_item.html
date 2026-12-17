@@ -35,7 +35,8 @@
    comme pour les boutons Page du bandeau, hors de .layout-liseuse. #}
 
 {{ bandeau_lire(item, fonds, detail.position_courante, detail.nb_fichiers,
-                detail.navigation, fichier_precedent_id, fichier_suivant_id) }}
+                detail.navigation, fichier_precedent_id, fichier_suivant_id,
+                disposition=disposition | default('image')) }}
 {% if nav_personne %}{{ nav_personne_liseuse(nav_personne) }}{% endif %}
 
 <div class="layout-liseuse">
@@ -55,13 +56,17 @@
      IIIF en mode lecture pure (cf. annotations-image-future.md).
      L'attribut data sur le wrapper OSD signale à `annotations_osd.js`
      qu'il doit greffer Annotorious sans handlers create/update/delete. #}
-  <div id="zone-visionneuse" class="zone-visionneuse-liseuse">
+  {# `data-disposition` (TRA-1, lot 4) : image, cote ou texte ; hors de la
+     cible des échanges HTMX, il survit au changement de page. #}
+  <div id="zone-visionneuse" class="zone-visionneuse-liseuse"
+       data-disposition="{{ disposition | default('image') }}" data-ecran="liseuse">
     {{ visionneuse_consultation(f_courant, item.cote, fonds_cote,
                                 annotations_lecture_seule=True,
                                 transcription_lecture=True,
                             textes=detail.textes,
                             page_courante=detail.page_courante,
-                            nav_pdf=nav_pdf) }}
+                            nav_pdf=nav_pdf,
+                            disposition=disposition | default('image')) }}
   </div>
 
   {# Droite : vignettes en colonne fixe. Variante simple (pas le
@@ -155,4 +160,5 @@
      Script chargé sur la page complète seulement — pas dans le partial
      swap (le listener global keydown reste persistent). #}
   <script src="{{ static_url('js/liseuse.js') }}"></script>
+  <script src="{{ static_url('js/dispositions.js') }}"></script>
 {% endblock %}

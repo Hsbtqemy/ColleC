@@ -166,9 +166,10 @@ def test_la_liseuse_montre_le_texte_de_l_image_en_lecture(base: Path) -> None:
     assert "open" in r.text[i : r.text.index(">", i)]
     assert "Primera página del número" in r.text
     assert 'name="texte"' not in r.text  # lecture seule
-    # Page de dessin (image 2) : pas de texte, pas de panneau.
+    # Page de dessin (image 2) : pas de texte ; le panneau, marqué sans texte,
+    # est caché dans la disposition « Image » (lot 4).
     r = client.get("/lire/AS/AS-001?fichier=2")
-    assert "data-texte-pages" not in r.text
+    assert "data-sans-texte" in r.text and "Primera página" not in r.text
     # Le swap HTMX porte le texte de la nouvelle image dans la zone principale.
     fid3 = _fid(base, "num-2_03.jpg")
     r = client.get(f"/lire/AS/AS-001/visionneuse/{fid3}")

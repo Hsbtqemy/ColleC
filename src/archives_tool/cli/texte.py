@@ -78,8 +78,8 @@ def cmd_texte_extraire(
 
     Couche texte des PDF (appariée aux images des mêmes pages quand nombres
     et noms concordent) et description Nakala des images. Un PDF absent du
-    disque se télécharge de Nakala dans un fichier temporaire, effacé après
-    lecture. Une page verrouillée ou retouchée à la main n'est jamais
+    disque se télécharge de Nakala une fois, dans le cache de l'instance
+    (`archives-tool cache`). Une page verrouillée ou retouchée à la main n'est jamais
     réécrite. Rien n'est envoyé vers Nakala.
     """
     config = _charger_config_ou_sortie(config_path)

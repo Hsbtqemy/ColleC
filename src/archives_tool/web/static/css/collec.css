@@ -4191,6 +4191,143 @@ summary.surtitre {
   top: 92px;
 }
 
+/* --- Dispositions d'un écran de lecture (TRA-1, lot 4) -------------------
+   `data-disposition` sur la zone de la visionneuse (liseuse, catalogage) :
+   `image` (le texte en panneau flottant, comme avant), `cote` (l'image et le
+   texte côte à côte), `texte` (le texte en grand, l'image en bande étroite).
+   Dans une grille, un enfant positionné en absolu prend pour bloc conteneur
+   la zone de grille où il est placé : la barre « Annoter », le panneau des
+   annotations et le lien « Page par page » restent ainsi sur l'image. */
+
+.choix-disposition {
+  display: inline-flex;
+  gap: var(--espace-2);
+  padding: var(--espace-2);
+  background: var(--gris-100);
+  border: 1px solid var(--trait);
+  border-radius: var(--arrondi);
+}
+
+.choix-disposition[hidden] {
+  display: none;
+}
+
+.choix-disposition-bouton {
+  padding: var(--espace-2) var(--espace-8);
+  font-size: var(--texte-mini);
+  color: var(--gris-700);
+  background: transparent;
+  border: 0;
+  border-radius: var(--arrondi);
+  cursor: pointer;
+}
+
+.choix-disposition-bouton:hover {
+  background: var(--gris-200);
+}
+
+.choix-disposition-bouton[aria-pressed="true"] {
+  color: var(--blanc);
+  background: var(--gris-800);
+}
+
+[data-disposition="cote"],
+[data-disposition="texte"] {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr);
+  gap: var(--espace-12);
+}
+
+[data-disposition="cote"] {
+  grid-template-columns: minmax(0, 1fr) minmax(320px, 42%);
+}
+
+[data-disposition="texte"] {
+  grid-template-columns: minmax(160px, 20%) minmax(0, 1fr);
+}
+
+/* Lignes explicites : pour un enfant positionné en absolu, une ligne de fin
+   `auto` serait le bord du conteneur, pas celui de la colonne. */
+[data-disposition="cote"] > *,
+[data-disposition="texte"] > * {
+  grid-column: 1 / 2;
+  grid-row: 1 / 2;
+}
+
+/* Le panneau du texte devient la seconde colonne. */
+[data-disposition="cote"] > .transcription-flottante,
+[data-disposition="texte"] > .transcription-flottante {
+  position: relative;
+  inset: auto;
+  grid-column: 2 / 3;
+  z-index: auto;
+  width: auto;
+  max-width: none;
+  height: 100%;
+  overflow-y: auto;
+  background: var(--blanc);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+[data-disposition="cote"] > .transcription-flottante > summary,
+[data-disposition="texte"] > .transcription-flottante > summary {
+  position: sticky;
+  top: 0;
+  background: var(--blanc);
+  cursor: default;
+}
+
+[data-disposition="cote"] .transcription-corps,
+[data-disposition="texte"] .transcription-corps {
+  max-height: none;
+  overflow: visible;
+}
+
+[data-disposition="cote"] .champ-transcription,
+[data-disposition="texte"] .champ-transcription {
+  min-height: 45vh;
+}
+
+/* « Texte » : une colonne de lecture, l'image réduite à une bande. */
+[data-disposition="texte"] .transcription-texte,
+[data-disposition="texte"] .champ-transcription {
+  max-width: 72ch;
+  margin-inline: auto;
+  font-size: var(--texte-lecture);
+  line-height: 1.65;
+}
+
+[data-disposition="texte"] .annoter-barre,
+[data-disposition="texte"] .panneau-annotations,
+[data-disposition="texte"] .lien-page-par-page {
+  display: none;
+}
+
+[data-disposition="texte"] .visionneuse-pdf-controls {
+  flex-wrap: wrap;
+}
+
+/* « Image » : une page sans texte n'a pas de panneau. */
+[data-disposition="image"] > .transcription-flottante[data-sans-texte] {
+  display: none;
+}
+
+/* Écran étroit : le texte passe sous l'image. */
+@media (max-width: 1100px) {
+  [data-disposition="cote"],
+  [data-disposition="texte"] {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  [data-disposition="cote"] > .transcription-flottante,
+  [data-disposition="texte"] > .transcription-flottante {
+    grid-column: 1 / 2;
+    grid-row: 2 / 3;
+  }
+}
+
 .panneau-annotations-tete {
   padding: var(--espace-6) var(--espace-12);
   background: rgb(0 0 0 / 0.02);

@@ -1,0 +1,31 @@
+{# choix_disposition.html — les trois dispositions d'un écran de lecture
+   (TRA-1, lot 4) : « Image » (l'image d'abord, le texte en panneau
+   flottant), « Image et texte » (côte à côte), « Texte » (le texte en
+   grand, l'image en bande étroite).
+
+   `dispositions.js` applique le choix sur la zone `[data-disposition]` de
+   l'écran et le retient dans un cookie (`collec_disposition_<écran>`), que
+   le serveur relit pour rendre d'emblée la bonne mise en page. Sans
+   JavaScript, le sélecteur reste caché (`hidden`) et l'écran garde sa
+   disposition par défaut.
+
+   - ecran : `liseuse` ou `catalogage` (un choix par écran)
+   - disposition : la disposition courante
+#}
+
+{%- set _DISPOSITIONS = [
+  ("image", "Image", "L'image d'abord, le texte sur demande"),
+  ("cote", "Image et texte", "Vérifier, corriger : l'image et le texte côte à côte"),
+  ("texte", "Texte", "Lire : le texte en grand, l'image en bande étroite"),
+] -%}
+
+{% macro choix_disposition(ecran, disposition) -%}
+<div class="choix-disposition" role="group" aria-label="Disposition de l'écran" data-dispositions hidden>
+  {%- for valeur, libelle, aide in _DISPOSITIONS %}
+  <button type="button" class="choix-disposition-bouton"
+          data-disposition-choix="{{ valeur }}" data-ecran="{{ ecran }}"
+          aria-pressed="{{ 'true' if valeur == disposition else 'false' }}"
+          title="{{ aide }}">{{ libelle }}</button>
+  {%- endfor %}
+</div>
+{%- endmacro %}

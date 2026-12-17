@@ -34,7 +34,12 @@
     appelante. Un PDF que la liseuse montre comme suite de pages
     (`fichier.pages_rendues`) s'affiche alors page par page, rendu en image
     dans OpenSeadragon ; `document_entier` (`vue=pdf`) revient à PDF.js. #}
-{% macro visionneuse_consultation(fichier, cote, fonds_cote, annotations_lecture_seule=False, transcription_lecture=False, textes=(), page_courante=1, nav_pdf=None) -%}
+{#- disposition (TRA-1, lot 4) : `image` (le texte en panneau flottant,
+    ouvert pour une image), `cote` ou `texte` (le texte en colonne, toujours
+    ouvert). Le panneau du texte est rendu même sans texte, marqué
+    `data-sans-texte` : caché dans la disposition « Image », il dit « Pas de
+    texte » dans les autres. #}
+{% macro visionneuse_consultation(fichier, cote, fonds_cote, annotations_lecture_seule=False, transcription_lecture=False, textes=(), page_courante=1, nav_pdf=None, disposition='image') -%}
 {%- set _en_pages = fichier and fichier.extension == 'pdf' and fichier.pages_rendues and nav_pdf %}
 {%- if not fichier %}
   <div class="visionneuse-vide">
@@ -84,9 +89,10 @@
     Flottant bas-gauche, ouvert pour une image, replié pour un PDF (n'obstrue
     pas son défilement). Conteneur `position:relative` posé par la liseuse. #}
 {%- set _avec_texte = textes | selectattr('texte') | list %}
-{%- if transcription_lecture and fichier and _avec_texte %}
+{%- if transcription_lecture and fichier %}
 <details data-texte-pages="{{ fichier.id }}"
-         {% if fichier.extension in _EXTENSIONS_OSD or (_en_pages and not nav_pdf.document_entier) %}open{% endif %}
+         {% if not _avec_texte %}data-sans-texte{% endif %}
+         {% if disposition != 'image' or fichier.extension in _EXTENSIONS_OSD or (_en_pages and not nav_pdf.document_entier) %}open{% endif %}
          class="transcription-flottante">
   <summary>
     Texte de la page
@@ -98,8 +104,10 @@
     {%- endfor %}
   <p class="transcription-corps texte-absent" data-texte-absent
      {% if _avec_texte | selectattr('numero', 'equalto', page_courante) | list %}hidden{% endif %}>Pas de texte pour cette page.</p>
-  {%- else %}
+  {%- elif _avec_texte %}
   <div class="transcription-corps transcription-texte">{{ _avec_texte[0].texte }}</div>
+  {%- else %}
+  <p class="transcription-corps texte-absent" data-texte-absent>Pas de texte pour cette page.</p>
   {%- endif %}
 </details>
 {%- endif %}

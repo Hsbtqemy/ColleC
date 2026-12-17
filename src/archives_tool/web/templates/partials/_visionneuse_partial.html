@@ -31,7 +31,8 @@
    boutons Page et le compteur "Page X / N". #}
 <div hx-swap-oob="outerHTML:#bandeau-liseuse">
   {{ bandeau_lire(item, fonds, detail.position_courante, detail.nb_fichiers,
-                  detail.navigation, fichier_precedent_id, fichier_suivant_id) }}
+                  detail.navigation, fichier_precedent_id, fichier_suivant_id,
+                disposition=disposition | default('image')) }}
 </div>
 
 {{ index_image_liseuse(index_image, item, fonds, oob=True) }}
@@ -54,7 +55,8 @@
                             transcription_lecture=True,
                             textes=detail.textes,
                             page_courante=detail.page_courante,
-                            nav_pdf=nav_pdf) }}
+                            nav_pdf=nav_pdf,
+                            disposition=disposition | default('image')) }}
 
 {# OSD est ré-instancié après l'échange par visionneuse_osd.js (écouteur
    ColleCHtmx.apresEchange), qui émet `visionneuse:pret` pour qu'

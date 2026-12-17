@@ -3,7 +3,7 @@ résolution d'entités → 404 propre."""
 
 from __future__ import annotations
 
-from fastapi import HTTPException
+from fastapi import HTTPException, Request
 from sqlalchemy.orm import Session
 
 from archives_tool.api.services.collections import (
@@ -31,6 +31,23 @@ def contexte_base(
     """Contexte minimal commun à tous les templates de page : nom de la
     base courante + utilisateur (rendus dans le header de `base.html`)."""
     return {"nom_base": nom_base, "utilisateur": utilisateur, **extra}
+
+
+#: Dispositions d'un écran de lecture (TRA-1, lot 4) : l'image d'abord, le
+#: texte en panneau flottant (`image`) ; l'image et le texte côte à côte
+#: (`cote`) ; le texte en grand, l'image en bande étroite (`texte`).
+DISPOSITIONS: tuple[str, ...] = ("image", "cote", "texte")
+#: La disposition par défaut de chaque écran (décidé le 2026-12-17).
+DISPOSITION_PAR_DEFAUT: dict[str, str] = {"liseuse": "image", "catalogage": "cote"}
+
+
+def disposition_ecran(request: Request, ecran: str) -> str:
+    """La disposition choisie pour cet écran : le cookie que pose
+    `dispositions.js` (`collec_disposition_<écran>`), sinon le défaut. Le
+    serveur rend ainsi d'emblée la bonne mise en page, échanges HTMX
+    compris."""
+    valeur = request.cookies.get(f"collec_disposition_{ecran}", "")
+    return valeur if valeur in DISPOSITIONS else DISPOSITION_PAR_DEFAUT[ecran]
 
 
 def charger_fonds_ou_404(db: Session, cote: str) -> Fonds:

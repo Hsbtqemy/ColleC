@@ -191,7 +191,7 @@ def test_la_liseuse_ne_montre_plus_la_description_comme_un_texte(base: Path) -> 
     _set_description(base, fid, "Description liseuse ABC")
     r = TestClient(app).get("/lire/AS/AS-001")
     assert r.status_code == 200
-    assert "data-texte-pages" not in r.text
+    assert "data-sans-texte" in r.text  # pas de texte de page (lot 4 : panneau caché)
     assert "Description liseuse ABC" not in r.text
 
 

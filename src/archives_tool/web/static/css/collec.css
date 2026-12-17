@@ -1885,6 +1885,39 @@ aside.panneau-fichiers[data-pinned="true"] .panneau-fichiers-label-vertical {
   font-weight: 500;
 }
 
+/* Zones de l'index (TRA-1, lot 3) : la page « Tracer la zone » d'un
+   emplacement, et les zones rattachées à une pièce dans la visionneuse
+   (classe posée par le formatter d'Annotorious). */
+.zone-trace {
+  position: relative;
+  height: 72vh;
+  min-height: 420px;
+}
+
+.barre-zone {
+  display: flex;
+  gap: var(--espace-8);
+}
+
+.a9s-annotation.zone-index .a9s-outer {
+  stroke: #d97706;
+}
+
+.a9s-annotation.zone-index .a9s-inner {
+  stroke: #fde68a;
+}
+
+.widget-piece-index {
+  padding: var(--espace-6) var(--espace-8);
+  border-bottom: 1px solid var(--gris-200, #e5e7eb);
+  font-size: var(--texte-secondaire);
+}
+
+.widget-piece-index select {
+  width: 100%;
+  margin-top: var(--espace-4);
+}
+
 /* Visionneuse PDF : barre de contrôles, pages en défilement continu
    (rendues par visionneuse_pdf.js). */
 .visionneuse-pdf {

@@ -283,6 +283,9 @@ def retirer_emplacement(db: Session, piece: Piece, emplacement_id: int) -> None:
     emplacement = db.get(Emplacement, emplacement_id)
     if emplacement is None or emplacement.piece_id != piece.id:
         raise EntiteIntrouvable(f"Emplacement {emplacement_id} introuvable.")
+    from archives_tool.api.services.index_zones import retirer_zone
+
+    retirer_zone(db, emplacement)  # sa zone tracée depuis l'index part avec lui
     db.delete(emplacement)
     db.flush()
     db.refresh(piece)
@@ -616,6 +619,7 @@ COLONNES_EXPORT = [
     "fichier",
     "page",
     "page imprimée",
+    "zone",
 ]
 
 
@@ -645,6 +649,9 @@ def lignes_export(
             selectinload(Participation.piece)
             .selectinload(Piece.emplacements)
             .selectinload(Emplacement.fichier),
+            selectinload(Participation.piece)
+            .selectinload(Piece.emplacements)
+            .selectinload(Emplacement.annotation),
         )
     )
     lignes: list[dict[str, Any]] = []
@@ -671,6 +678,9 @@ def lignes_export(
                     "fichier": e.fichier.nom_fichier if e else "",
                     "page": e.page if e else "",
                     "page imprimée": (e.page_imprimee or "") if e else "",
+                    # La zone de l'emplacement, en pixels de référence
+                    # (`xywh=pixel:…` ou polygone SVG) ; vide : l'image entière.
+                    "zone": e.annotation.selecteur if e and e.annotation else "",
                 }
             )
     lignes.sort(

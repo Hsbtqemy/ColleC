@@ -56,7 +56,8 @@
 <p class="text-sm mb-4" id="exports-index">
   Exporter {% if filtre.actif %}ce filtre{% else %}l'index{% endif %} :
   <a href="/personnes/export.csv{% if filtres_export %}?{{ filtres_export }}{% endif %}" class="lien-discret">CSV</a> ·
-  <a href="/personnes/export.xlsx{% if filtres_export %}?{{ filtres_export }}{% endif %}" class="lien-discret">xlsx</a>
+  <a href="/personnes/export.xlsx{% if filtres_export %}?{{ filtres_export }}{% endif %}" class="lien-discret">xlsx</a> ·
+  <a href="/personnes/export.json{% if filtres_export %}?{{ filtres_export }}{% endif %}" class="lien-discret" title="Une annotation identifying par participation sur une zone">zones en W3C</a>
   · <a href="/index/lots" class="lien-discret">Lots d'import, fusions et suppressions</a>
 </p>
 

@@ -2,13 +2,15 @@
 
 - `GET /personnes` : l'index (toute la base, un fonds ou une collection,
   sous-collections comprises ; filtrable par rôle et par type de pièce),
-  avec l'export en tableur.
+  avec l'export en tableur et en annotations W3C `identifying` (`.json`).
 - `GET /personnes/{id}` : la page d'une personne (fiche, variantes, liens,
   doublons probables, mur de ses pièces, filtrable) ; `POST` : sa fiche, ses
   variantes, ses liens, une fusion, sa suppression.
 - `GET /item/{cote}/index` : l'index d'un item (en arbre), la saisie à la
   main, le complément d'une pièce, les créateurs Nakala proposés, ses
   annexes à importer.
+- `GET|POST /item/{cote}/index/pieces/{id}/emplacements/{id}/zone` : tracer
+  la zone d'une pièce sur une image (lot 3) ; `…/zone/supprimer` la retire.
 - `GET|POST /item/{cote}/index/import` : aperçu puis écriture d'un import.
 - `GET /index/lots`, `POST /index/lots/{id}/annuler` : les lots.
 
@@ -18,6 +20,7 @@ Couche ColleC : rien n'est poussé vers Nakala. Les écritures sont bloquées
 
 from __future__ import annotations
 
+import json
 import tempfile
 from pathlib import Path
 from urllib.parse import urlencode
@@ -105,6 +108,13 @@ from archives_tool.api.services.index_pieces import (
     retirer_emplacement,
     roles_et_types,
     supprimer_participation,
+)
+from archives_tool.api.services.index_zones import (
+    ZoneInvalide,
+    collection_identifying,
+    est_image,
+    retirer_zone,
+    tracer_zone,
 )
 from archives_tool.api.services.texte_extraction import BinaireIndisponible
 from archives_tool.api.templating import templates
@@ -206,22 +216,38 @@ def index_personnes(
 @router.get("/personnes/export.{format}")
 def exporter_index(
     format: str,
+    request: Request,
     fonds: str | None = Query(None),
     collection: str | None = Query(None),
     role: str | None = Query(None),
     type: str | None = Query(None),
     db: Session = Depends(get_db),
 ) -> Response:
-    if format not in ("csv", "xlsx"):
-        raise HTTPException(404, detail="Format d'export inconnu (csv ou xlsx).")
+    if format not in ("csv", "xlsx", "json"):
+        raise HTTPException(404, detail="Format d'export inconnu (csv, xlsx ou json).")
     fonds_obj, col = _perimetre(db, fonds, collection)
+    nom = f"index-personnes{'-' + fonds if fonds else ''}{'-' + collection if collection else ''}"
+    if format == "json":
+        # Les participations sur une zone, en annotations W3C `identifying`.
+        contenu_w3c = collection_identifying(
+            db,
+            nom=nom,
+            fonds_id=fonds_obj.id if fonds_obj else None,
+            collection_id=col.id if col else None,
+            filtre=_filtre(role, type),
+            base_url=str(request.base_url).rstrip("/"),
+        )
+        return Response(
+            json.dumps(contenu_w3c, ensure_ascii=False, indent=2),
+            media_type="application/ld+json; charset=utf-8",
+            headers={"Content-Disposition": f'attachment; filename="{nom}.json"'},
+        )
     lignes = lignes_export(
         db,
         fonds_id=fonds_obj.id if fonds_obj else None,
         collection_id=col.id if col else None,
         filtre=_filtre(role, type),
     )
-    nom = f"index-personnes{'-' + fonds if fonds else ''}{'-' + collection if collection else ''}"
     with tempfile.TemporaryDirectory() as dossier:
         chemin = Path(dossier) / f"{nom}.{format}"
         ecrire_index(lignes, chemin)
@@ -483,6 +509,7 @@ def index_item(
 ) -> HTMLResponse:
     item, fonds_obj = resoudre_item_ou_404(db, cote, fonds)
     tous = ProfilIndex(forme="ours", annexe="*")
+    pieces = index_de_item(db, item)
     return templates.TemplateResponse(
         request,
         "pages/item_index.html",
@@ -491,7 +518,11 @@ def index_item(
             utilisateur,
             item=item,
             fonds=fonds_obj,
-            pieces=index_de_item(db, item),
+            pieces=pieces,
+            # Emplacements sur une image : une zone peut s'y tracer (lot 3).
+            zones_possibles={
+                e.id for pi in pieces for e in pi.emplacements if est_image(e)
+            },
             createurs=createurs_proposes(db, item),
             annexes=annexes_de(item, tous),
             pages=fichiers_pour_liseuse(item.fichiers),
@@ -652,6 +683,105 @@ def retirer_emplacement_piece(
         retirer_emplacement(db, piece, emplacement_id)
     except EntiteIntrouvable as e:
         raise HTTPException(404, detail=str(e)) from e
+    db.commit()
+    return _vers_index_item(cote, fonds)
+
+
+def _emplacement_ou_404(piece, emplacement_id: int):  # noqa: ANN001, ANN202
+    for e in piece.emplacements:
+        if e.id == emplacement_id:
+            return e
+    raise HTTPException(404, detail=f"Emplacement {emplacement_id} introuvable.")
+
+
+_ZONE = "/item/{cote}/index/pieces/{piece_id}/emplacements/{emplacement_id}/zone"
+
+
+@router.get(_ZONE, response_class=HTMLResponse)
+def page_zone_emplacement(
+    cote: str,
+    piece_id: int,
+    emplacement_id: int,
+    request: Request,
+    fonds: str = Query(...),
+    erreur: str | None = Query(None),
+    db: Session = Depends(get_db),
+    nom_base: str = Depends(get_nom_base),
+    utilisateur: str = Depends(get_utilisateur_courant),
+) -> HTMLResponse:
+    """Tracer (ou retracer) la zone d'une pièce sur une de ses images."""
+    from archives_tool.api.services.annotations import serialiser_w3c
+    from archives_tool.api.services.pages.item import _resume_fichier
+
+    item, fonds_obj = resoudre_item_ou_404(db, cote, fonds)
+    piece = _piece_ou_404(db, item, piece_id)
+    emplacement = _emplacement_ou_404(piece, emplacement_id)
+    if not est_image(emplacement):
+        raise HTTPException(
+            400,
+            detail="Une zone se trace sur une image (les pages de PDF : plus tard).",
+        )
+    zone = emplacement.annotation
+    return templates.TemplateResponse(
+        request,
+        "pages/item_index_zone.html",
+        contexte_base(
+            nom_base,
+            utilisateur,
+            item=item,
+            fonds=fonds_obj,
+            piece=piece,
+            participations=sorted(piece.participations, key=lambda p: p.id),
+            roles=libelles(db, VOCAB_ROLES),
+            type_piece=libelles(db, VOCAB_TYPES).get(piece.type, piece.type),
+            emplacement=emplacement,
+            fichier=_resume_fichier(emplacement.fichier),
+            zone=serialiser_w3c(zone) if zone else None,
+            erreur=erreur,
+        ),
+    )
+
+
+@router.post(_ZONE)
+def enregistrer_zone_emplacement(
+    cote: str,
+    piece_id: int,
+    emplacement_id: int,
+    fonds: str = Query(...),
+    selecteur: str = Form(""),
+    selecteur_type: str = Form("fragment"),
+    db: Session = Depends(get_db),
+    utilisateur: str = Depends(get_utilisateur_courant),
+) -> RedirectResponse:
+    item, _ = resoudre_item_ou_404(db, cote, fonds)
+    piece = _piece_ou_404(db, item, piece_id)
+    emplacement = _emplacement_ou_404(piece, emplacement_id)
+    try:
+        tracer_zone(db, emplacement, selecteur, selecteur_type, utilisateur=utilisateur)
+    except ZoneInvalide as e:
+        db.rollback()
+        suite = urlencode({"fonds": fonds, "erreur": str(e)})
+        return RedirectResponse(
+            f"/item/{cote}/index/pieces/{piece_id}/emplacements/{emplacement_id}"
+            f"/zone?{suite}",
+            status_code=303,
+        )
+    db.commit()
+    return _vers_index_item(cote, fonds)
+
+
+@router.post(_ZONE + "/supprimer")
+def retirer_zone_emplacement(
+    cote: str,
+    piece_id: int,
+    emplacement_id: int,
+    fonds: str = Query(...),
+    db: Session = Depends(get_db),
+) -> RedirectResponse:
+    """L'emplacement redésigne l'image entière."""
+    item, _ = resoudre_item_ou_404(db, cote, fonds)
+    piece = _piece_ou_404(db, item, piece_id)
+    retirer_zone(db, _emplacement_ou_404(piece, emplacement_id))
     db.commit()
     return _vers_index_item(cote, fonds)
 

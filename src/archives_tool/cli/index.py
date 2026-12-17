@@ -366,16 +366,44 @@ def cmd_index_annuler(
             session.commit()
 
 
+def _exporter_w3c(session, sortie: Path, fonds_obj, col) -> None:  # noqa: ANN001
+    """Les participations sur une zone, en AnnotationCollection W3C."""
+    import json
+
+    from archives_tool.api.services.index_zones import collection_identifying
+
+    nom = "index-personnes" + "".join(
+        f"-{o.cote}" for o in (fonds_obj, col) if o is not None
+    )
+    contenu = collection_identifying(
+        session,
+        nom=nom,
+        fonds_id=fonds_obj.id if fonds_obj else None,
+        collection_id=col.id if col else None,
+    )
+    sortie.write_text(
+        json.dumps(contenu, ensure_ascii=False, indent=2), encoding="utf-8"
+    )
+    typer.echo(f"{contenu['total']} annotation(s) W3C écrite(s) dans {sortie}.")
+
+
 @index.command("exporter")
 def cmd_index_exporter(
-    sortie: Path = typer.Option(..., "--sortie", "-o", help="Fichier .csv ou .xlsx."),
+    sortie: Path = typer.Option(
+        ...,
+        "--sortie",
+        "-o",
+        help="Fichier .csv ou .xlsx ; .json : les zones en annotations W3C.",
+    ),
     fonds: str | None = typer.Option(None, "--fonds", "-f", help="Cote du fonds."),
     collection: str | None = typer.Option(
         None, "--collection", "-c", help="Collection (sous-collections comprises)."
     ),
     db_path: Path = _DB_PATH_OPTION,
 ) -> None:
-    """Exporter l'index (une ligne par participation et par emplacement)."""
+    """Exporter l'index : en tableur, une ligne par participation et par
+    emplacement ; en `.json`, une annotation W3C `identifying` par
+    participation sur une zone."""
     with _ouvrir_session_existante(db_path) as session:
         try:
             fonds_obj = lire_fonds_par_cote(session, fonds) if fonds else None
@@ -389,6 +417,9 @@ def cmd_index_exporter(
         except (FondsIntrouvable, CollectionIntrouvable) as e:
             typer.echo(f"Erreur : {e}", err=True)
             raise typer.Exit(1) from None
+        if sortie.suffix.lower() == ".json":
+            _exporter_w3c(session, sortie, fonds_obj, col)
+            return
         lignes = lignes_export(
             session,
             fonds_id=fonds_obj.id if fonds_obj else None,

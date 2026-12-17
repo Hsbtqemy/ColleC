@@ -13,12 +13,39 @@
 //   DELETE /api/annotations/{id}           → suppression
 //
 // L'API serveur accepte la forme W3C native (target/body) qu'envoie
-// directement Annotorious, donc pas de conversion à faire au client.
+// directement Annotorious. Deux ajouts (TRA-1, lot 3) :
+//   - les coordonnées passent par `zones_echelle.js` : stockées en pixels de
+//     référence du fichier, affichées dans l'image que montre OpenSeadragon ;
+//   - le widget « Pièce de l'index » rattache une zone à une pièce de l'image
+//     (un corps `linking` vers /api/emplacements/{id}, que le serveur écrit
+//     sur l'emplacement) ; le serveur renvoie alors les personnes de la pièce
+//     en corps `identifying`, calculés depuis l'index.
+//   GET    /api/fichiers/{id}/emplacements → les pièces de l'image
 
 (function () {
   // Preuve qu'une écriture vient de l'application (garde anti-CSRF,
   // api/middleware.py EN_TETE_REQUETE).
   const EN_TETE_REQUETE = "X-ColleC-Requete";
+
+  // Mise à l'échelle des zones (zones_echelle.js) ; sans lui, identité.
+  const Z = window.ColleCZones || {
+    facteur: function () { return 1; },
+    versAffichage: function (a) { return a; },
+    versReference: function (a) { return a; },
+  };
+  const RE_EMPLACEMENT = /\/api\/emplacements\/(\d+)$/;
+
+  function idSource(b) {
+    if (!b || !b.source) return "";
+    return typeof b.source === "string" ? b.source : (b.source.id || "");
+  }
+
+  /** Le corps qui rattache l'annotation à une pièce de l'index, ou null. */
+  function corpsLien(bodies) {
+    return (bodies || []).find(function (b) {
+      return b.purpose === "linking" && RE_EMPLACEMENT.test(idSource(b));
+    }) || null;
+  }
 
   if (typeof OpenSeadragon === "undefined") return;
   if (typeof OpenSeadragon.Annotorious !== "function") {
@@ -91,6 +118,79 @@
     return entrees;
   }
 
+  /** Les pièces de l'index sur cette image (TRA-1, lot 3). Non bloquant. */
+  async function chargerEmplacements(fichierId) {
+    if (fichierId == null) return [];
+    try {
+      const r = await fetch(`/api/fichiers/${encodeURIComponent(fichierId)}/emplacements`);
+      if (!r.ok) return [];
+      const data = await r.json();
+      return data.emplacements || [];
+    } catch (e) {
+      console.warn("[annotations] pièces de l'image indisponibles :", e);
+      return [];
+    }
+  }
+
+  let _compteurWidget = 0;
+
+  /** Widget Annotorious 2.7 « Pièce de l'index » : un choix parmi les pièces
+   *  de l'image. Le choix ajoute, remplace ou retire le corps `linking` ; le
+   *  serveur l'écrit sur l'emplacement (la zone revient à cette pièce). En
+   *  lecture, il nomme la pièce. */
+  function widgetPieceIndex(emplacements) {
+    return function (args) {
+      let actuel = corpsLien(args.annotation ? args.annotation.bodies : []);
+      const conteneur = document.createElement("div");
+      conteneur.className = "widget-piece-index";
+      if (args.readOnly) {
+        if (actuel && actuel.source && actuel.source.label) {
+          conteneur.textContent = "Pièce : " + actuel.source.label;
+        } else {
+          conteneur.hidden = true;
+        }
+        return conteneur;
+      }
+      if (!emplacements.length) {
+        conteneur.textContent = "Aucune pièce de l'index sur cette image.";
+        return conteneur;
+      }
+      _compteurWidget += 1;
+      const idChamp = "piece-index-" + _compteurWidget;
+      const etiquette = document.createElement("label");
+      etiquette.htmlFor = idChamp;
+      etiquette.textContent = "Pièce de l'index";
+      const choix = document.createElement("select");
+      choix.id = idChamp;
+      const aucune = document.createElement("option");
+      aucune.value = "";
+      aucune.textContent = "— aucune —";
+      choix.appendChild(aucune);
+      const m = actuel ? idSource(actuel).match(RE_EMPLACEMENT) : null;
+      const courant = m ? m[1] : "";
+      emplacements.forEach(function (e) {
+        const option = document.createElement("option");
+        option.value = String(e.id);
+        option.textContent = e.libelle + (e.zone && String(e.id) !== courant ? " (a déjà une zone)" : "");
+        if (String(e.id) === courant) option.selected = true;
+        choix.appendChild(option);
+      });
+      choix.addEventListener("change", function () {
+        const e = emplacements.find(function (x) { return String(x.id) === choix.value; });
+        const nouveau = e
+          ? { type: "SpecificResource", purpose: "linking", source: { id: e.uri, label: e.libelle } }
+          : null;
+        if (actuel && nouveau) args.onUpdateBody(actuel, nouveau);
+        else if (actuel) args.onRemoveBody(actuel);
+        else if (nouveau) args.onAppendBody(nouveau);
+        actuel = nouveau;
+      });
+      conteneur.appendChild(etiquette);
+      conteneur.appendChild(choix);
+      return conteneur;
+    };
+  }
+
   /** Récupère l'ID local d'une annotation depuis son URI W3C. */
   function extraireIdAnnotation(annotation) {
     // L'API serveur émet `id: "<base_url>/api/annotations/<id>"`.
@@ -101,7 +201,7 @@
   }
 
   /** Charge les annotations existantes du fichier dans Annotorious. */
-  async function chargerAnnotations(anno, fichierId) {
+  async function chargerAnnotations(anno, fichierId, f) {
     try {
       const r = await fetch(`/api/fichiers/${fichierId}/annotations`);
       if (!r.ok) {
@@ -112,7 +212,7 @@
       const items = page.items || [];
       // setAnnotations remplace toutes les annotations actuelles
       // (vide ici à l'init) par celles fournies. Format W3C natif.
-      anno.setAnnotations(items);
+      anno.setAnnotations(items.map(function (a) { return Z.versAffichage(a, f); }));
       // Synchronise le panneau latéral après le chargement initial.
       // Les events Annotorious (create/update/delete) le re-syncent
       // automatiquement par la suite.
@@ -147,13 +247,13 @@
         if (t) return { texte: t, type: "tag" };
       }
     }
-    // 2. Puis une identification explicite
-    for (const b of bodies) {
-      if (b.purpose === "identifying") {
-        const t = labelDeBody(b);
-        if (t) return { texte: t, type: "ident" };
-      }
-    }
+    // 2. Puis les identifications (les personnes d'une pièce de l'index,
+    //    TRA-1 lot 3), toutes.
+    const noms = bodies
+      .filter(function (b) { return b.purpose === "identifying"; })
+      .map(labelDeBody)
+      .filter(Boolean);
+    if (noms.length) return { texte: noms.join(" · "), type: "ident" };
     // 3. N'importe quel body avec texte
     for (const b of bodies) {
       const t = labelDeBody(b);
@@ -224,11 +324,11 @@
   }
 
   /** POST une annotation nouvelle et reçoit l'`id` neuf en retour. */
-  async function creerAnnotation(annotation, fichierId) {
+  async function creerAnnotation(annotation, fichierId, f) {
     const r = await fetch(`/api/fichiers/${fichierId}/annotations`, {
       method: "POST",
       headers: { "Content-Type": "application/json", [EN_TETE_REQUETE]: "1" },
-      body: JSON.stringify(annotation),
+      body: JSON.stringify(Z.versReference(annotation, f)),
     });
     if (!r.ok) {
       const body = await r.text();
@@ -238,7 +338,7 @@
   }
 
   /** PUT une annotation modifiée. */
-  async function modifierAnnotation(annotation) {
+  async function modifierAnnotation(annotation, f) {
     const id = extraireIdAnnotation(annotation);
     if (id == null) {
       throw new Error("Annotation sans ID local — création requise.");
@@ -246,7 +346,7 @@
     const r = await fetch(`/api/annotations/${id}`, {
       method: "PUT",
       headers: { "Content-Type": "application/json", [EN_TETE_REQUETE]: "1" },
-      body: JSON.stringify(annotation),
+      body: JSON.stringify(Z.versReference(annotation, f)),
     });
     if (!r.ok) {
       const body = await r.text();
@@ -280,7 +380,7 @@
    *  rien créer/modifier/supprimer. Cf. spec annotations-image-future
    *  section *Coexistence PDF.js / OSD dans la liseuse* :
    *  catalogage = édition, consultation = lecture pure. */
-  function initialiserAnnotorious(osd, fichierId, vocabEntrees, lectureSeule) {
+  function initialiserAnnotorious(osd, fichierId, vocabEntrees, lectureSeule, f, emplacements) {
     if (fichierId == null) {
       console.warn(
         "[annotations] fichier_id absent — annotations désactivées.",
@@ -304,13 +404,21 @@
       //              (pivot Wikidata/VIAF gratuit). Sinon TextualBody.
       //              On place TAG en premier pour qu'il soit l'élément
       //              de saisie naturellement focus.
+      //  - Pièce de l'index (TRA-1, lot 3) : rattache la zone à une pièce
+      //              de l'image.
       widgets: [
         { widget: "TAG", vocabulary: (vocabEntrees || []).slice() },
         "COMMENT",
+        widgetPieceIndex(emplacements || []),
       ],
+      // Les zones de l'index se distinguent (classe `zone-index`).
+      formatter: function (annotation) {
+        const bodies = annotation.bodies || annotation.body || [];
+        return corpsLien(bodies) ? "zone-index" : "";
+      },
     });
 
-    chargerAnnotations(anno, fichierId);
+    chargerAnnotations(anno, fichierId, f);
 
     // Lecture seule : on stop ici. Annotorious affichera les annotations
     // existantes (chargées ci-dessus) avec leur popup de lecture, mais
@@ -331,11 +439,11 @@
         // vocabulary, Annotorious crée déjà un body SpecificResource
         // natif (cf. config vocabulary={label,uri}). Pas besoin
         // d'enrichir post-save.
-        const sauvee = await creerAnnotation(annotation, fichierId);
+        const sauvee = await creerAnnotation(annotation, fichierId, f);
         // Remplace l'annotation client (id temporaire) par celle du
-        // serveur (id officiel).
+        // serveur (id officiel, et corps calculés d'une zone de l'index).
         anno.removeAnnotation(annotation);
-        anno.addAnnotation(sauvee);
+        anno.addAnnotation(Z.versAffichage(sauvee, f));
         rafraichirPanneau(anno, fichierId);
       } catch (e) {
         console.error("[annotations] Création échouée :", e);
@@ -347,7 +455,9 @@
     // Modification : géométrie ou body modifiés via le popup.
     anno.on("updateAnnotation", async function (annotation) {
       try {
-        await modifierAnnotation(annotation);
+        const sauvee = await modifierAnnotation(annotation, f);
+        // Le serveur recalcule les personnes d'une zone de l'index.
+        anno.addAnnotation(Z.versAffichage(sauvee, f));
         rafraichirPanneau(anno, fichierId);
       } catch (e) {
         console.error("[annotations] Modification échouée :", e);
@@ -379,8 +489,11 @@
   document.addEventListener("visionneuse:pret", async function (e) {
     const viz = e.target;
     if (_annosParViseur.has(viz)) return; // déjà greffé (re-open)
-    const { osd, fichier_id } = e.detail || {};
+    // La page « Tracer la zone » a son propre script (zone_emplacement.js).
+    if (viz.dataset.zoneEmplacement === "1") return;
+    const { osd, fichier_id, largeur_px } = e.detail || {};
     if (!osd) return;
+    const f = Z.facteur(osd, largeur_px);
     // Mode liseuse (lecture seule) signalé via attribut data sur le
     // wrapper. Cf. macro `visionneuse_osd(... annotations_lecture_seule=True)`.
     const lectureSeule = viz.dataset.annotationsLectureSeule === "1";
@@ -390,7 +503,10 @@
     // En lecture seule, le widget TAG n'est pas exposé (pas d'édition) :
     // on évite l'appel réseau pour le vocab autocomplete, inutile.
     const vocabEntrees = lectureSeule ? [] : await chargerVocabulaires(fichier_id);
-    const anno = initialiserAnnotorious(osd, fichier_id, vocabEntrees, lectureSeule);
+    const emplacements = lectureSeule ? [] : await chargerEmplacements(fichier_id);
+    const anno = initialiserAnnotorious(
+      osd, fichier_id, vocabEntrees, lectureSeule, f, emplacements,
+    );
     if (anno) {
       _annosParViseur.set(viz, anno);
     }
@@ -461,6 +577,7 @@
         rafraichirVisibiliteOutils(viz.id, true);
       }
       anno.setDrawingTool(outil);
+      anno.setDrawingEnabled(true);
       rafraichirBoutonsOutil(viz.id, outil);
       return;
     }
@@ -484,6 +601,7 @@
     if (!enLecture) {
       // On bascule en lecture : neutraliser tout dessin en cours.
       try { anno.cancelSelected(); } catch (_) {}
+      anno.setDrawingEnabled(false);
     } else {
       // Activation : on respecte un outil déjà sélectionné si présent,
       // sinon rectangle par défaut.
@@ -492,6 +610,8 @@
       );
       const outil = dejaActif ? dejaActif.dataset.annoterOutil : "rect";
       anno.setDrawingTool(outil);
+      // Sans lui, un glissé déplace l'image (le tracé demanderait Maj).
+      anno.setDrawingEnabled(true);
       rafraichirBoutonsOutil(viz.id, outil);
     }
   });

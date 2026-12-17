@@ -128,6 +128,23 @@ def _valider(formulaire: FormulaireAnnotation) -> dict[str, str]:
     return erreurs
 
 
+def selecteur_w3c(annotation: AnnotationRegion) -> dict[str, Any]:
+    """Le sélecteur W3C d'une zone : SVG ou fragment média."""
+    if annotation.selecteur_type == "svg":
+        return {"type": "SvgSelector", "value": annotation.selecteur}
+    # `conformsTo` est exigé par Annotorious 2.7 qui appelle
+    # `selector.conformsTo.startsWith("http://www.w3.org/TR/media-frags")`
+    # quand il ré-ingère un FragmentSelector (cf. crash V0.9.7 β
+    # à la première création d'annotation). C'est aussi conforme
+    # au spec W3C qui le requiert pour désambiguïser la grammaire
+    # de fragment (W3C Web Annotation Data Model §4.2.4).
+    return {
+        "type": "FragmentSelector",
+        "conformsTo": "http://www.w3.org/TR/media-frags/",
+        "value": annotation.selecteur,
+    }
+
+
 def serialiser_w3c(
     annotation: AnnotationRegion, *, base_url: str = ""
 ) -> dict[str, Any]:
@@ -136,22 +153,17 @@ def serialiser_w3c(
     ``base_url`` (ex `"https://colle-c.example"`) préfixe les URIs des
     annotations + cibles. En usage local, on peut laisser vide — les
     URIs deviennent relatives, ce qui est conforme.
+
+    Une zone de l'index (TRA-1) reçoit en plus les corps que l'index
+    calcule : une identification par personne de sa pièce et le lien vers
+    son emplacement (`index_zones.corps_calcules`).
     """
-    selector: dict[str, Any]
-    if annotation.selecteur_type == "svg":
-        selector = {"type": "SvgSelector", "value": annotation.selecteur}
-    else:
-        # `conformsTo` est exigé par Annotorious 2.7 qui appelle
-        # `selector.conformsTo.startsWith("http://www.w3.org/TR/media-frags")`
-        # quand il ré-ingère un FragmentSelector (cf. crash V0.9.7 β
-        # à la première création d'annotation). C'est aussi conforme
-        # au spec W3C qui le requiert pour désambiguïser la grammaire
-        # de fragment (W3C Web Annotation Data Model §4.2.4).
-        selector = {
-            "type": "FragmentSelector",
-            "conformsTo": "http://www.w3.org/TR/media-frags/",
-            "value": annotation.selecteur,
-        }
+    from archives_tool.api.services.index_zones import corps_calcules
+
+    calcules = corps_calcules(annotation, base_url=base_url)
+    motivation = annotation.motivation
+    if calcules and not annotation.corps:
+        motivation = "identifying"
 
     # W3C spec : les champs optionnels DOIVENT être omis quand absents
     # (pas inclus en `null`). Les serializers stricts (Mirador, etc.)
@@ -160,12 +172,12 @@ def serialiser_w3c(
         "@context": "http://www.w3.org/ns/anno.jsonld",
         "id": f"{base_url}/api/annotations/{annotation.id}",
         "type": "Annotation",
-        "motivation": annotation.motivation,
+        "motivation": motivation,
         "target": {
             "source": f"{base_url}/api/fichiers/{annotation.fichier_id}",
-            "selector": selector,
+            "selector": selecteur_w3c(annotation),
         },
-        "body": list(annotation.corps),
+        "body": list(annotation.corps) + calcules,
     }
     if annotation.cree_le is not None:
         out["created"] = annotation.cree_le.isoformat()
@@ -256,6 +268,8 @@ def creer_annotation(
         cree_par=cree_par,
     )
     db.add(annotation)
+    db.flush()
+    _appliquer_corps(db, annotation, formulaire.corps)
     db.commit()
     db.refresh(annotation)
     return annotation
@@ -280,7 +294,7 @@ def modifier_annotation(
     annotation = lire_annotation(db, annotation_id)
     annotation.selecteur = formulaire.selecteur.strip()
     annotation.selecteur_type = formulaire.selecteur_type
-    annotation.corps = list(formulaire.corps)
+    _appliquer_corps(db, annotation, formulaire.corps)
     annotation.motivation = formulaire.motivation
     annotation.modifie_par = modifie_par
     annotation.modifie_le = datetime.now()
@@ -290,6 +304,20 @@ def modifier_annotation(
         db.commit()
     db.refresh(annotation)
     return annotation
+
+
+def _appliquer_corps(
+    db: Session, annotation: AnnotationRegion, corps: list[dict[str, Any]]
+) -> None:
+    """Le lien vers une pièce de l'index s'écrit sur son emplacement ; les
+    corps que l'index calcule ne se stockent pas (TRA-1, lot 3)."""
+    from archives_tool.api.services.index_zones import ZoneInvalide, appliquer_corps
+
+    try:
+        appliquer_corps(db, annotation, list(corps))
+    except ZoneInvalide as e:
+        db.rollback()
+        raise AnnotationInvalide({"corps": str(e)}) from e
 
 
 def supprimer_annotation(db: Session, annotation_id: int) -> None:

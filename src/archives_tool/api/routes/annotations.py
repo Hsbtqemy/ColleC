@@ -7,6 +7,9 @@
 - `PUT    /api/annotations/{id}`         → modification (verrou optimiste)
 - `DELETE /api/annotations/{id}`         → suppression (idempotente)
 
+Et `GET /api/fichiers/{id}/emplacements` : les pièces de l'index sur une
+image, pour y rattacher une zone (TRA-1, lot 3).
+
 Format de payload (POST / PUT) : forme W3C simplifiée acceptant
 `target.selector` ou directement `selecteur` + `selecteur_type`. La
 sortie GET est toujours en JSON-LD W3C complet (réversibilité).
@@ -234,6 +237,27 @@ def get_annotation(
         raise HTTPException(status_code=404, detail=str(e))
     base_url = str(request.base_url).rstrip("/")
     return JSONResponse(serialiser_w3c(annotation, base_url=base_url))
+
+
+# ---------------------------------------------------------------------------
+# Pièces de l'index sur une image (TRA-1, lot 3)
+# ---------------------------------------------------------------------------
+
+
+@router.get("/fichiers/{fichier_id}/emplacements")
+def get_emplacements_fichier(
+    fichier_id: int,
+    db: Session = Depends(get_db),
+) -> JSONResponse:
+    """Les emplacements de l'index sur cette image : le widget « Pièce de
+    l'index » de la visionneuse y rattache une zone."""
+    from archives_tool.api.services.index_zones import emplacements_du_fichier
+
+    if db.get(Fichier, fichier_id) is None:
+        raise HTTPException(
+            status_code=404, detail=f"Fichier {fichier_id} introuvable."
+        )
+    return JSONResponse({"emplacements": emplacements_du_fichier(db, fichier_id)})
 
 
 # ---------------------------------------------------------------------------

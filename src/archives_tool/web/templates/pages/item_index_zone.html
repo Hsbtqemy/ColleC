@@ -1,0 +1,67 @@
+{# Zone d'un emplacement de l'index (TRA-1, lot 3) : on trace un rectangle ou
+   un polygone sur l'image, puis on l'enregistre ; la zone désigne alors la
+   pièce, et chacune de ses participations, sur cette image.
+
+   Le tracé vit dans `zone_emplacement.js` (Annotorious 2.7, sans éditeur) :
+   il remplit `selecteur` et `selecteur_type`, en pixels de référence du
+   fichier (`zones_echelle.js`). La zone déjà tracée arrive en W3C dans
+   `data-zone`.
+
+   Variables : item, fonds, piece, participations, roles, type_piece,
+   emplacement, fichier (FichierResume), zone (W3C ou None), erreur. #}
+{% extends "base.html" %}
+{% from 'components/visionneuse_osd.html' import visionneuse_osd %}
+{% block title %}Zone — {{ type_piece }} · {{ item.cote }} · ColleC{% endblock %}
+{% block content %}
+{% set action = '/item/' ~ (item.cote | urlencode) ~ '/index/pieces/' ~ piece.id ~ '/emplacements/' ~ emplacement.id ~ '/zone?fonds=' ~ (fonds.cote | urlencode) %}
+<div class="mb-4">
+  <a href="/item/{{ item.cote | urlencode }}/index?fonds={{ fonds.cote | urlencode }}" class="text-sm lien-retour">← Index de l'item</a>
+</div>
+<h1 class="titre-etape mb-1">Zone de la pièce</h1>
+<p class="text-sm text-gray-500 mb-2" id="zone-designation">
+  <strong>{{ type_piece }}{% if piece.titre %} : {{ piece.titre }}{% endif %}</strong>
+  — {{ fichier.nom_fichier }}{% if emplacement.page_imprimee %} · p. {{ emplacement.page_imprimee }}{% endif %}
+  {% if participations %}— {% for p in participations %}{{ p.personne.forme_retenue }} ({{ roles.get(p.role, p.role) }}){% if not loop.last %}, {% endif %}{% endfor %}{% endif %}
+</p>
+{% if erreur %}<div role="alert" class="message message-erreur mb-4" id="erreur-zone">{{ erreur }}</div>{% endif %}
+
+{% if not est_lecture_seule() %}
+<p class="text-sm mb-2" id="zone-consigne">
+  {% if zone %}La zone tracée est affichée : cliquer dessus pour la reprendre, ou tracer une nouvelle forme, qui la remplace.
+  {% else %}Tracer la zone sur l'image (rectangle : glisser ; polygone : un clic par point, double-clic pour fermer).{% endif %}
+</p>
+<div class="barre-zone mb-2" data-zone-outils>
+  <button type="button" class="bouton bouton-compact annoter-outil" data-zone-outil="rect" data-actif="1">Rectangle</button>
+  <button type="button" class="bouton bouton-compact annoter-outil" data-zone-outil="polygon" data-actif="0">Polygone</button>
+</div>
+{% endif %}
+
+<div class="zone-trace" id="zone-trace"
+     {% if zone %}data-zone='{{ zone | tojson }}'{% endif %}>
+  {{ visionneuse_osd(fichier, item.cote, fonds.cote, annotations_lecture_seule=est_lecture_seule(), zone_emplacement=True) }}
+</div>
+
+{% if not est_lecture_seule() %}
+<form method="post" action="{{ action }}" class="formulaire-en-ligne mt-3" id="form-zone">
+  <input type="hidden" name="selecteur" value="" data-zone-selecteur>
+  <input type="hidden" name="selecteur_type" value="fragment" data-zone-type>
+  <button type="submit" class="bouton bouton-principal" data-zone-enregistrer disabled>Enregistrer la zone</button>
+  <span class="text-xs text-gray-500" data-zone-etat>{% if zone %}Zone actuelle enregistrée.{% else %}Aucune zone tracée.{% endif %}</span>
+</form>
+{% if zone %}
+<form method="post" action="{{ '/item/' ~ (item.cote | urlencode) ~ '/index/pieces/' ~ piece.id ~ '/emplacements/' ~ emplacement.id ~ '/zone/supprimer?fonds=' ~ (fonds.cote | urlencode) }}" class="formulaire-en-ligne mt-2" id="form-retirer-zone">
+  <button type="submit" class="bouton bouton-compact bouton-danger">Retirer la zone</button>
+  <span class="text-xs text-gray-500">La pièce désignera de nouveau l'image entière.</span>
+</form>
+{% endif %}
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+  <script src="{{ static_url('js/vendor/openseadragon/openseadragon.min.js') }}"></script>
+  <script src="{{ static_url('js/visionneuse_osd.js') }}"></script>
+  <link rel="stylesheet" href="{{ static_url('js/vendor/annotorious/annotorious.min.css') }}">
+  <script src="{{ static_url('js/vendor/annotorious/openseadragon-annotorious.min.js') }}"></script>
+  <script src="{{ static_url('js/zones_echelle.js') }}"></script>
+  <script src="{{ static_url('js/zone_emplacement.js') }}"></script>
+{% endblock %}

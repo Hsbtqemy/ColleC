@@ -92,7 +92,13 @@
     osd.addHandler("open", function () {
       viz.dispatchEvent(new CustomEvent("visionneuse:pret", {
         bubbles: true,
-        detail: { osd: osd, fichier_id: data.fichier_id || null },
+        detail: {
+          osd: osd,
+          fichier_id: data.fichier_id || null,
+          // Pixels de référence du fichier (zones, TRA-1 § 3).
+          largeur_px: data.largeur_px || null,
+          hauteur_px: data.hauteur_px || null,
+        },
       }));
     });
     osd.addHandler("open-failed", function () {

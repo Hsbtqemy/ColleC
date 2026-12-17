@@ -15,6 +15,15 @@
      éviter la confusion avec `est_lecture_seule()` (mode global de
      l'instance) qui est une notion différente.
 
+   - zone_emplacement (optionnel, défaut False) : la page « Tracer la
+     zone » d'un emplacement de l'index (TRA-1, lot 3) ; `annotations_osd.js`
+     laisse ce viewer à `zone_emplacement.js`.
+
+   `largeur_px` / `hauteur_px` (data-source) : les pixels de référence du
+   fichier. Annotorious travaille dans l'image affichée (un aperçu réduit,
+   ou l'IIIF en pleine taille) ; `zones_echelle.js` ramène les zones à ces
+   pixels pour les stocker (cadrage TRA-1 § 3).
+
    La visionneuse est instanciée par `static/js/visionneuse_osd.js` :
    elle lit `data-source` (JSON sérialisé sur le wrapper) et invoque
    `OpenSeadragon({ tileSources: ... })` avec le bon format pour iiif
@@ -22,7 +31,7 @@
    (deuxième source de SourceImage) ou affiche un message.
 #}
 
-{% macro visionneuse_osd(fichier, cote, fonds_cote, annotations_lecture_seule=False) -%}
+{% macro visionneuse_osd(fichier, cote, fonds_cote, annotations_lecture_seule=False, zone_emplacement=False) -%}
 {%- if not fichier %}
   <div class="visionneuse-vide">
     <p class="visionneuse-message">Aucun fichier rattaché à cet item.</p>
@@ -54,12 +63,15 @@
        class="visionneuse-osd"
        data-fichier-id="{{ fichier.id }}"
        {% if annotations_lecture_seule %}data-annotations-lecture-seule="1"{% endif %}
+       {% if zone_emplacement %}data-zone-emplacement="1"{% endif %}
        data-source='{{ {
          "primary": fichier.source_image.primary,
          "fallback": fichier.source_image.fallback,
          "telecharger": src_brut,
          "nom": fichier.nom_fichier,
-         "fichier_id": fichier.id
+         "fichier_id": fichier.id,
+         "largeur_px": fichier.largeur_px,
+         "hauteur_px": fichier.hauteur_px
        } | tojson }}'></div>
 {%- endif %}
 {%- endmacro %}

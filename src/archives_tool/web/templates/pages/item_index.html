@@ -4,9 +4,10 @@
    ou une image de plus), les créateurs déclarés sur Nakala (proposés, jamais
    écrits d'office) et ses annexes à importer.
 
-   Variables : item, fonds, pieces (PieceIndex), createurs (CreateurPropose),
-   annexes (Fichier), pages (images de la liseuse), roles, types (libellés
-   existants), certitudes, type_item_entier, erreur. #}
+   Variables : item, fonds, pieces (PieceIndex), zones_possibles (ids des
+   emplacements sur une image, où tracer une zone : lot 3), createurs
+   (CreateurPropose), annexes (Fichier), pages (images de la liseuse), roles,
+   types (libellés existants), certitudes, type_item_entier, erreur. #}
 {% extends "base.html" %}
 {% block title %}Index — {{ item.cote }} · ColleC{% endblock %}
 
@@ -75,7 +76,8 @@
             {% if pi.emplacements %}
             <ul class="liste-simple text-xs">
               {% for e in pi.emplacements %}
-              <li>{{ e.fichier.nom_fichier }}{% if e.page_imprimee %} · p. {{ e.page_imprimee }}{% endif %}
+              <li data-emplacement="{{ e.id }}">{{ e.fichier.nom_fichier }}{% if e.page_imprimee %} · p. {{ e.page_imprimee }}{% endif %}
+                {% if e.id in zones_possibles %}<a href="{{ action_item }}/pieces/{{ pi.piece.id }}/emplacements/{{ e.id }}/zone{{ q_fonds }}" class="lien-discret" data-tracer-zone>{% if e.annotation_id %}Retracer la zone{% else %}Tracer la zone{% endif %}</a>{% endif %}
                 <form method="post" action="{{ action_item }}/pieces/{{ pi.piece.id }}/emplacements/{{ e.id }}/supprimer{{ q_fonds }}" class="formulaire-en-ligne">
                   <button type="submit" class="bouton bouton-compact bouton-danger" aria-label="Retirer l'image {{ e.fichier.nom_fichier }}">Retirer</button>
                 </form></li>
@@ -86,7 +88,7 @@
           {% endif %}
         </td>
         <td class="text-sm">
-          {% if pi.emplacements %}<a href="{{ pi.lien }}">{{ pi.emplacements[0].fichier.nom_fichier }}</a>{% if pi.emplacements[0].page_imprimee %} · p. {{ pi.emplacements[0].page_imprimee }}{% endif %}{% if pi.emplacements | length > 1 %} (+{{ pi.emplacements | length - 1 }}){% endif %}
+          {% if pi.emplacements %}<a href="{{ pi.lien }}">{{ pi.emplacements[0].fichier.nom_fichier }}</a>{% if pi.emplacements[0].page_imprimee %} · p. {{ pi.emplacements[0].page_imprimee }}{% endif %}{% if pi.emplacements | length > 1 %} (+{{ pi.emplacements | length - 1 }}){% endif %}{% set n_zones = pi.emplacements | selectattr('annotation_id') | list | length %}{% if n_zones %} <span class="text-xs text-gray-500" data-zones="{{ n_zones }}">· {% if n_zones > 1 %}{{ n_zones }} zones{% else %}zone{% endif %}</span>{% endif %}
           {% else %}<span class="text-gray-500">item entier</span>{% endif %}
         </td>
         <td>

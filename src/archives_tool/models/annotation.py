@@ -23,6 +23,7 @@ from .base import Base, TracabiliteMixin
 
 if TYPE_CHECKING:
     from .fichier import Fichier
+    from .index import Emplacement
 
 
 class AnnotationRegion(Base, TracabiliteMixin):
@@ -90,6 +91,11 @@ class AnnotationRegion(Base, TracabiliteMixin):
     motivation: Mapped[str] = mapped_column(
         String(32), nullable=False, default="tagging"
     )
+
+    #: Emplacements de l'index qui désignent cette zone (TRA-1, lot 3) ; au
+    #: plus un, tenu par `services/index_zones.py`. Lecture seule : le lien
+    #: s'écrit sur `Emplacement.annotation_id`.
+    emplacements: Mapped[list[Emplacement]] = relationship("Emplacement", viewonly=True)
 
     __table_args__ = (
         # Index secondaire pour les requêtes « toutes les annotations

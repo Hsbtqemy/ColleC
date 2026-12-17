@@ -1,7 +1,7 @@
 # Index de personnes
 
-`archives-tool index` importe un index de personnes, liste et annule les
-lots, exporte l'index (TRA-1). Tout reste dans la couche ColleC : rien n'est
+`archives-tool index` importe un index de personnes, en propose depuis le
+texte des pages, liste et annule les lots, exporte l'index (TRA-1). Tout reste dans la couche ColleC : rien n'est
 envoyé vers Nakala. Le modèle (personne, variante, pièce, emplacement,
 participation) est décrit dans le [schéma](../../reference/schema.md#index-de-personnes-tra-1) ;
 l'usage dans l'interface, dans [Index de personnes](../personnes.md).
@@ -18,9 +18,13 @@ et l'écrit en un **lot** annulable. Trois formes :
 - **`personnes`** : un tableau de personnes (formes, pseudonymes, nom civil,
   dates, liens), sans pièce.
 
-Le **rapprochement** des noms est exact (accents, casse et espaces ignorés),
-sur la forme retenue ou une variante. Un nom qui désigne plusieurs personnes
-est montré comme ambigu, pas importé. Un **rôle** absent de la table du
+Le **rapprochement** des noms se fait sur la forme retenue ou une variante :
+d'abord exact (accents, casse et espaces de bord ignorés), puis, si rien ne
+répond, **toléré** : sans espaces ni ponctuation (« O S K I »), puis sans
+l'ordre des mots (« Jaime Perich » pour « Perich, Jaime »), à condition
+qu'une seule personne réponde. La simulation compte les rapprochements
+tolérés ; l'écriture ajoute la forme lue en variante. Un nom qui désigne
+plusieurs personnes est montré comme ambigu, pas importé. Un **rôle** absent de la table du
 profil est montré, pas inventé. Les personnes nouvelles qui ressemblent à
 une personne de l'index sont signalées (« peut-être : … ») : à fusionner
 après coup sur la page de la personne. **Relancer** ne crée pas de doublon
@@ -56,9 +60,40 @@ archives-tool index importer -p profils/personnes.yaml --fichier personnes.ods -
 
 La sortie finit par l'identifiant du lot et la commande pour l'annuler.
 
+## `index suggerer`
+
+Propose des participations depuis le **texte des pages** (couche texte d'un
+PDF, OCR, saisie ; lancer `texte extraire` avant) : chaque ligne de crédit
+(« Dibujos: Perich », « Textos: … ») donne une participation sur l'image de
+sa page, et une signature « por X » d'un nom déjà connu, une participation
+« Texte ». Une ligne qui crédite un texte, un scénario ou un entretien donne
+un article, et ses autres crédits en sont des parties.
+
+La CLI n'écrit que les **noms connus** (rapprochés, au besoin par
+tolérance) ; les noms inconnus sont listés (« inconnu : « … » × n ») : les
+créer ou les rattacher depuis la page « Suggestions depuis le texte », ou
+les ajouter à l'index. L'écriture forme un lot `texte`, certitude
+« attribuée » ; relancer ne crée pas de doublon.
+
+```bash
+# Simulation (défaut) : à écrire, déjà dans l'index, inconnus.
+archives-tool index suggerer --fonds PF
+
+# Écrire, avec des intitulés propres à la revue.
+archives-tool index suggerer --fonds PF -p profils/credits.yaml --no-dry-run
+```
+
+| Option | Effet |
+|---|---|
+| `--fonds/-f`, `--collection/-c`, `--item/-i` | Périmètre (l'un des trois au moins) |
+| `--profil/-p` | Profil `forme: texte` (YAML) ; défaut : les intitulés courants |
+| `--dry-run/--no-dry-run` | Simulation par défaut |
+| `--db-path`, `--config` | Base et config locale |
+
 ## `index lots`
 
-Liste les lots (imports, fusions et suppressions de personnes), du plus
+Liste les lots (imports, suggestions du texte, fusions et suppressions de
+personnes), du plus
 récent : identifiant, date, forme, actif ou annulé, source, ce qui a été créé
 ou retiré.
 

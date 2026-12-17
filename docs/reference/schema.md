@@ -480,7 +480,7 @@ recrée pas la pièce.
 **Contraintes :** UNIQUE (`piece_id`, `personne_id`, `role`).
 
 **`lot_index`** : `id` (UUID), `forme` (`tableau`, `ours`, `personnes`,
-`fusion`, `suppression`), `source`, `bilan` (JSON : ce qui a été créé ou
+`texte`, `fusion`, `suppression`), `source`, `bilan` (JSON : ce qui a été créé ou
 retiré), `donnees` (JSON : l'état d'avant une fusion ou une suppression),
 `cree_le`, `cree_par`, `annule_le`, `annule_par`. Annuler un import retire
 ses pièces, participations et variantes, et ses personnes restées sans

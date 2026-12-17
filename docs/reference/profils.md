@@ -392,6 +392,33 @@ colonne_forme_retenue: "Normalisé AFNOR NF Z 44-061"
 colonne_liens: "Liens externes"
 ```
 
+### Profil de suggestions depuis le texte
+
+[`archives-tool index suggerer`](../guide/cli/index-personnes.md#index-suggerer)
+lit les lignes de crédit du texte des pages selon un profil `forme: texte`.
+Sans profil, les valeurs par défaut valent ; la page « Suggestions depuis le
+texte » en règle les motifs, les signatures et la certitude.
+
+| Clé | Défaut | Rôle |
+|---|---|---|
+| `forme` | `texte` | Obligatoire dans un fichier |
+| `motifs` | intitulés courants en espagnol, catalan, français et anglais | Table « intitulé lu : rôle » ; `Texte + Dessin` pour deux rôles |
+| `signatures` | `true` | Proposer les signatures « por X » (« par », « by ») de noms connus |
+| `role_signature` | `Texte` | Rôle d'une signature |
+| `roles_principaux` | `[Texte, Scénario, Entretien]` | Rôles qui font de la ligne un article |
+| `type_principal` | `Article` | Type de la pièce d'un crédit principal |
+| `types` | `{Dessin: Dessin, Photographie: Photographie}` | Type de la pièce d'un autre crédit, par rôle (à défaut, le rôle) |
+| `certitude` | `attribuee` | `signee`, `attribuee` ou `douteuse` |
+
+```yaml
+forme: texte
+motifs:
+  Dibujos: Dessin
+  Textos: Texte
+  Fotos: Photographie
+  Texto y dibujos: Texte + Dessin
+```
+
 ## Exemples
 
 Quatre fixtures représentatives sous `tests/fixtures/profils/` :

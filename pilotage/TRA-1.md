@@ -48,7 +48,14 @@ voie tranchée après quatre pages composées de Por Favor saisies à la main, c
 §§ 11 et 12). Passe de QA : `pilotage/qa/tra-1-parcourir.md`. Sonde du 17 décembre sur la
 couche texte de tout Por Favor (cadrage § 12) : 353 lignes de crédit, 144 rapprochées
 de l'index, 127 dessins qui manquent au `.xls` ; d'où un lot 2 ter, « Suggestions depuis
-le texte », avant Annotorious 3 et zones.
+le texte », avant Annotorious 3 et zones. Lot 2 ter livré le 17 décembre : profil de
+motifs `forme: texte`, page « Suggestions depuis le texte » (fonds, collection ou item)
+et `archives-tool index suggerer`, noms inconnus créés ou rattachés (variante
+signature) depuis la page, article et parties, lot `texte` annulable ; tolérances du
+rapprochement (espaces, ordre des mots) partout, marquées, imports compris. Sur Por
+Favor : 264 participations proposées dont 146 dessins (Perich 44, Oski 15, Forges 14,
+Vallés 11), 231 noms inconnus (cadrage § 12). Passe de QA :
+`pilotage/qa/tra-1-suggestions-texte.md`.
 
 ## Reste
 
@@ -146,21 +153,22 @@ le texte », avant Annotorious 3 et zones.
   note de cadrage (§§ 11 et 12)
 
 ### Suggestions depuis le texte
-- [ ] Un profil de motifs (rôle par motif : « Textos » texte, « Dibujos » et
+- [x] Un profil de motifs (rôle par motif : « Textos » texte, « Dibujos » et
   « Ilustración » dessin, « Fotos » photographie, « Guión » scénario…) lit les lignes de
   crédit de la couche texte ; plusieurs crédits sur une ligne et plusieurs noms par
   crédit (« y », virgule, « / ») se séparent (test sur des lignes réelles de Por Favor)
-- [ ] L'aperçu, par item ou par fonds, montre pour chaque page la participation proposée
+- [x] L'aperçu, par item ou par fonds, montre pour chaque page la participation proposée
   sur son image, celles déjà dans l'index, les noms inconnus et les lignes non comprises ;
   rien n'est écrit avant validation (test)
-- [ ] Un nom inconnu se rattache à une personne de l'index ou se crée depuis l'aperçu ;
+- [x] Un nom inconnu se rattache à une personne de l'index ou se crée depuis l'aperçu ;
   jamais d'office (test)
-- [ ] Un rapprochement toléré (espaces, ordre des mots) est marqué comme tel dans l'aperçu,
-  et la décision de l'étendre ou non aux imports est écrite dans la note de cadrage (§ 11)
-- [ ] L'écriture forme un lot annulable ; les participations sont « attribuées » et gardent
+- [x] Un rapprochement toléré (espaces, ordre des mots) est marqué comme tel dans l'aperçu,
+  et la décision de l'étendre ou non aux imports est écrite dans la note de cadrage (§ 11) :
+  étendue, l'aperçu d'un import le marque aussi (test)
+- [x] L'écriture forme un lot annulable ; les participations sont « attribuées » et gardent
   leur page d'origine ; relancer ne crée pas de doublon (test)
-- [ ] Une signature « por X » n'est proposée que si le nom est déjà connu (test)
-- [ ] Sur Por Favor (copie de la base d'exploration), les dessins de Perich, Oski, Forges
+- [x] Une signature « por X » n'est proposée que si le nom est déjà connu (test)
+- [x] Sur Por Favor (copie de la base d'exploration), les dessins de Perich, Oski, Forges
   et Vallés que le `.xls` ne liste pas sont proposés ; le bilan est noté dans la note de
   cadrage (§ 12)
 

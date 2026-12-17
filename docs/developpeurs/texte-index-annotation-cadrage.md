@@ -34,6 +34,9 @@
 | Pièce composée | Une **pièce parente** (`piece.partie_de_id`, dans le même item) : le dessin, pièce à part avec son type, son titre et ses images, fait partie de l'article ; chaque participation reste sur sa pièce (décidé le 2026-12-17 au lot 2 bis, après un essai sur quatre pages de Por Favor, §§ 11 et 12) |
 | Supprimer une personne | **Avec ses participations**, après une confirmation qui dit ce qui part ; la suppression forme un lot annulable ; elle est refusée tant que la personne est liée à un pseudonyme ou à un membre (lot 2 bis) |
 | Mur d'une personne | **Une carte par pièce** (sa première image), par date de l'item puis par cote ; les pièces sans image (l'ours) en liste, sans vignette (lot 2 bis) |
+| Tolérances du rapprochement | **Partout, marquées** : les suggestions du texte et les imports rapprochent aussi un nom sans espaces ni ponctuation (« O S K I »), puis sans l'ordre des mots (« Jaime Perich »), quand une seule personne répond ; l'aperçu marque chaque rapprochement toléré et l'écriture ajoute la forme lue en variante (graphie) (lot 2 ter, 2026-12-17, § 11) |
+| Pièces d'une ligne de crédit | **Article et parties** : un crédit principal (texte, scénario, entretien) donne une pièce « Article » ; les autres crédits de la ligne (dessin, photo) en sont des parties ; une ligne sans crédit principal donne des pièces à part (lot 2 ter) |
+| Suggestions depuis le texte | Une **page par fonds ou par collection**, la même pour un item, et la CLI (`index suggerer`) ; un nom inconnu se crée ou se **rattache** à une personne, dont il devient une variante (signature) (lot 2 ter) |
 
 **Corpus d'essai.** ColleC n'est pas encore en service : il mûrit d'abord
 (précisé par Hugo le 2026-12-16). Por Favor (`10.34847/nkl.716dhx95`, PDF à
@@ -228,7 +231,7 @@ forme lue sur la pièce), `role` (vocabulaire contrôlé : dessin, texte,
 photographie, traduction…), `certitude` (`signee`, `attribuee`, `douteuse`).
 
 **`lot_index`** : un import, une fusion ou une suppression (`forme` :
-`tableau`, `ours`, `personnes`, `fusion`, `suppression`), sa source, son
+`tableau`, `ours`, `personnes`, `texte`, `fusion`, `suppression`), sa source, son
 bilan, qui et quand ; `annule_le`. Les pièces, participations, personnes et
 variantes créées portent son `lot_id`. Une fusion ou une suppression y garde
 l'état d'avant (`donnees`) pour se défaire.
@@ -438,15 +441,24 @@ Annotorious, qui formait avec lui le lot 2 du premier ordre.
    fait partie d'une autre (`piece.partie_de_id`, migration `tra1_partie_de`)
    et l'index de l'item les montre en arbre. Sans zone : un emplacement
    désigne encore une image entière.
-2 ter. **Suggestions depuis le texte** (ajouté le 2026-12-17, après la sonde
-   du § 12) : les lignes de crédit de la couche texte (« Textos: … »,
-   « Dibujos: … », « Fotos: … ») proposent des participations sur l'image de
-   leur page. Les motifs vont dans un profil propre à chaque revue ; un
-   aperçu, par item ou par fonds, montre ce qui serait écrit, ce qui est déjà
-   dans l'index et les noms inconnus, qu'on rattache à une personne ou qu'on
-   crée, jamais d'office ; l'écriture forme un lot annulable, certitude
-   « attribuée », avec la page d'origine. Une signature « por X » n'est
-   proposée que si le nom est déjà connu. Sans zone, comme le lot 2 bis.
+2 ter. **Suggestions depuis le texte** — *livré le 2026-12-17* (ajouté le
+   même jour, après la sonde du § 12) : les lignes de crédit de la couche
+   texte (« Textos: … », « Dibujos: … », « Fotos: … ») proposent des
+   participations sur l'image de leur page. Les motifs (intitulé lu → rôle,
+   en espagnol, catalan, français et anglais par défaut) vont dans un profil
+   `forme: texte`, propre à chaque revue au besoin. La page « Suggestions
+   depuis le texte » (`/index/texte`, pour un fonds, une collection ou un
+   item ; liens depuis l'index filtré et depuis l'index d'un item) et
+   `archives-tool index suggerer` montrent ce qui serait écrit, ce qui est
+   déjà dans l'index, les rapprochements tolérés et les noms inconnus ; sur
+   la page, un nom inconnu se crée ou se rattache à une personne (il en
+   devient une variante, signature), jamais d'office ; la CLI n'écrit que les
+   noms connus. Une ligne à crédit principal donne un article et ses parties
+   (§ 1). L'écriture forme un lot `texte` annulable, certitude « attribuée »,
+   chaque pièce gardant sa ligne d'origine (fichier, page, texte) : relancer
+   ne crée pas de doublon. Une signature « por X » n'est proposée que si le
+   nom est déjà connu. Les tolérances du rapprochement valent aussi pour les
+   imports. Sans zone, comme le lot 2 bis. Éprouvé sur Por Favor (§ 12).
 3. **Annotorious 3 et zones** : la page de test, la migration, les zones sur
    les emplacements, les pages de PDF sans image rendues et annotables.
 4. **Commentaires sur un passage** : ancrage par citation et réancrage.
@@ -487,7 +499,8 @@ Annotorious, qui formait avec lui le lot 2 du premier ordre.
 
   Tranché au lot 2 bis sur de vraies pages de Por Favor indexées à la main,
   avant les zones (voie 2).
-- **Tolérances du rapprochement** (2026-12-17) : la sonde du § 12 rapproche
+- **Tolérances du rapprochement** (2026-12-17) — *tranché à l'ouverture du
+  lot 2 ter : partout, marquées* (§ 1). La question : la sonde du § 12 rapproche
   45 crédits de plus en ignorant les espaces (« O S K I ») et l'ordre des
   mots (« Jaime Perich » pour « Perich, Jaime »), sans faux rapprochement
   relevé. Les suggestions du texte en ont besoin ; les imports, en
@@ -745,3 +758,33 @@ homonymes, donc tout passe par un aperçu ; une dizaine de personnes ajoutées
 à la table couvrirait l'essentiel des inconnus, d'où la création ou le
 rattachement d'un nom depuis l'aperçu. Les signatures dessinées dans l'image
 lui échappent : ce n'est pas du texte (lot 5, ou la saisie).
+
+### Les suggestions appliquées à Por Favor (2026-12-17)
+
+Le lot 2 ter sur une copie de la base de la sonde (texte de tout le fonds,
+index importé), profil par défaut, sans décision : `index suggerer --fonds
+PF` lit 6415 pages de 178 numéros en moins de 4 s (5 numéros sans texte de
+page) et y trouve 461 lignes de crédit ou de signature.
+
+- **264 participations à écrire**, 6 déjà dans l'index (les dessins de Cesc
+  de la sonde) : 146 dessins, 3 textes, 3 scénarios et 112 signatures « por
+  X » de noms connus. 140 noms le sont par tolérance (102 par l'ordre des
+  mots, 38 sans les espaces).
+- **Les dessins que le `.xls` ne liste pas** sont proposés : Perich 44, Oski
+  15, Forges 14, Vallés 11, Martinmorales 9, Tex 9, Tom 7…
+- **231 noms inconnus**, en tête « Manolo V el Empecinado » (73), « EL
+  PERICH » (16, l'article), Jordi Socías (12, et 6 en lettres espacées),
+  Carlos Bosch (6). Restent inconnus les noms aux lettres espacées **et**
+  inversés (« JA IM E P E R IC H ») : les deux tolérances ne se cumulent pas.
+  Quelques morceaux de phrase passent le filtre (« Mns. Escrivá de
+  Balaguer ») : l'aperçu les montre, rien ne s'écrit sans décision.
+- **L'écriture** : 263 pièces, 264 participations, 30 variantes (les formes
+  tolérées), 4 dessins rattachés à leur article ; aucune personne créée.
+  L'annulation rend les comptes exacts d'avant.
+- **Une relance** propose encore 27 participations : les variantes ajoutées
+  rapprochent d'autres graphies et des signatures jusque-là ignorées. C'est
+  voulu (chaque passe reste un aperçu) ; ce n'est pas un doublon.
+
+Sur la page d'un numéro, créer « Manolo V » et rattacher « EL PERICH » à
+Perich écrit un article et son dessin (« ↳ Dessin ») et une variante de
+signature ; l'index de l'item les montre en arbre.

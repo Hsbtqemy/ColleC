@@ -52,7 +52,10 @@ l'item.
 2. **« Voir l'aperçu »** : ligne par ligne, ce qui serait écrit, ce qui est
    déjà là, ce qui n'est pas compris (image introuvable, nom vide, nom
    ambigu, rôle inconnu), les noms rapprochés et les personnes nouvelles.
-   Celles qui ressemblent à une personne de l'index sont signalées.
+   Celles qui ressemblent à une personne de l'index sont signalées. Un nom
+   rapproché **par tolérance** (sans les espaces : « O S K I » ; sans l'ordre
+   des mots : « Jaime Perich » pour « Perich, Jaime ») est marqué ; à
+   l'écriture, la forme lue s'ajoute à la personne en variante.
 3. **« Écrire »** : l'import forme un **lot**, annulable tout de suite
    (« Annuler ce lot ») ou plus tard depuis la page des lots
    (`/index/lots`).
@@ -61,6 +64,33 @@ Pour tout un fonds en une fois (chaque item et son annexe), ou pour un index
 unique de tout le fonds, passer par la [CLI](cli/index-personnes.md), avec un
 [profil d'index](../reference/profils.md#profil-dindex-de-personnes-tra-1)
 en YAML.
+
+## Suggestions depuis le texte
+
+Quand les pages ont un texte (couche texte d'un PDF, OCR, saisie), ses
+lignes de crédit proposent des participations : « Textos: Manolo V »,
+« Dibujos: Perich », « Texto y dibujos: Kim ». Une signature « por X »
+n'est proposée que si le nom est déjà dans l'index.
+
+- **Où** : depuis l'index filtré sur un fonds ou une collection, le lien
+  « Suggestions depuis le texte » ; depuis l'index d'un item, « Voir les
+  suggestions ».
+- **Ce que montre la page** : les comptes (à écrire, déjà dans l'index,
+  inconnus), puis les **noms inconnus**, puis chaque ligne de crédit, item
+  par item, avec un lien vers sa page dans la liseuse. Un nom rapproché par
+  tolérance est marqué.
+- **Un nom inconnu** : « ignorer » (défaut), « créer » la personne, ou
+  « rattacher » à une personne de l'index (la forme lue devient sa variante,
+  signature). « Revoir l'aperçu » montre l'effet avant d'écrire.
+- **Les pièces** : une ligne qui crédite un texte (ou un scénario, un
+  entretien) donne un article, et ses dessins ou photos en sont des parties ;
+  sinon, une pièce par crédit. Chaque pièce est sur l'image de sa page.
+- **« Écrire »** forme un lot (« texte »), annulable comme un import ; les
+  participations sont « attribuées ». Relancer ne crée pas de doublon.
+
+Les intitulés reconnus (espagnol, catalan, français, anglais) se règlent
+dans « Profil » ; pour tout un fonds en une commande :
+[`archives-tool index suggerer`](cli/index-personnes.md#index-suggerer).
 
 ## La page d'une personne
 

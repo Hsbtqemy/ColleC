@@ -248,7 +248,7 @@ script en ligne et d'un CDN, restent hors politique.
 | `metric_card`          | `metric_card.html`                     | Carte de métrique (chiffre + label, dashboard).          |
 | `collection_header`    | `collection_header.html`               | Bandeau d'en-tête d'une collection.                      |
 | `collection_row`       | `collection_row.html`                  | Ligne d'une collection (legacy V0.6, conservé).          |
-| `choix_disposition`    | `choix_disposition.html`               | Sélecteur « Image · Image et texte · Texte » d'un écran de lecture (TRA-1, lot 4) ; `dispositions.js` applique le choix sur la zone `[data-disposition]` et le retient dans un cookie que le serveur relit (`disposition_ecran`). |
+| `choix_disposition`    | `choix_disposition.html`               | Sélecteur « Image · Image et texte · Texte » d'un écran de lecture (TRA-1, lot 4) ; `dispositions.js` applique le choix sur la zone `[data-disposition]` et le retient dans un cookie que le serveur relit (`disposition_ecran`). Le sélecteur porte aussi le bouton des panneaux latéraux, montré en « Texte » seulement (`data-panneaux-montres`, `panneaux_montres`). Même fichier : `bascule_image`, le bouton « Montrer l'image » de la disposition « Texte » (attribut `data-image-montree` de la zone, cookie relu par `image_montree`). |
 
 ### Spécifique par entité
 

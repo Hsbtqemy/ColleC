@@ -225,6 +225,10 @@ QA : `pilotage/qa/tra-1-dispositions.md`.
 - [x] Hors de « Image », le texte de la page est une colonne toujours ouverte, qui dit
   « Pas de texte pour cette page » s'il n'y en a pas ; la barre « Annoter » reste sur
   l'image (tests)
+- [x] En « Texte », le texte prend toute la largeur de la page : la notice et les
+  fichiers sont repliés, l'image cachée ; « Notice et fichiers » (« Notice » au
+  catalogage) et « Montrer l'image » les rouvrent, l'image à droite du texte, et ces
+  choix se retiennent par écran au rechargement (tests, dont deux en navigateur)
 
 ### Commentaires
 - [ ] Un commentaire s'ancre sur un passage du texte d'une page ; après une correction

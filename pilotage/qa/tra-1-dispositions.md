@@ -34,8 +34,16 @@ cookie de ColleC (fenêtre privée).
   cette page »
 - [ ] Recharger la page (F5) : elle revient d'emblée en « Image et texte », sans
   passer par « Image »
-- [ ] « Texte » : le texte en grand, en colonne de lecture ; l'image en bande étroite à
-  gauche, encore zoomable à la molette
+- [ ] « Texte » : le texte seul, sur toute la largeur de la page, en grand corps ; la
+  notice (à gauche) et la liste des fichiers (à droite) sont repliées, l'image
+  n'apparaît pas ; un bouton « Montrer l'image » en haut à droite du texte, un bouton
+  « Notice et fichiers » à côté du sélecteur
+- [ ] « Notice et fichiers » : la notice et les fichiers reviennent de part et d'autre
+  du texte, le bouton reste enfoncé ; un second clic les replie ; « Page › » les garde
+  dans leur état
+- [ ] « Montrer l'image » : l'image s'ouvre à droite du texte, zoomable à la molette ;
+  le bouton devient « Cacher l'image » ; recharger (F5) la garde ouverte ; « Cacher
+  l'image » la referme
 - [ ] Revenir à « Image » : l'image reprend toute la place ; sur une page sans texte,
   pas de panneau
 - [ ] La console du navigateur ne montre aucune erreur ni violation de CSP
@@ -49,7 +57,9 @@ cookie de ColleC (fenêtre privée).
   la colonne de texte ; tracer une annotation marche comme avant
 - [ ] Modifier le texte, « Enregistrer » : la page revient dans la même disposition,
   le texte enregistré
-- [ ] « Texte » : la zone de saisie en grand, « Annoter » disparaît de la bande d'image
+- [ ] « Texte » : la zone de saisie en grand, sur toute la largeur, sans la notice ni
+  l'image ; « Notice » rouvre la notice ; « Montrer l'image » ouvre l'image à droite,
+  sans la barre « Annoter » ; ces choix sont indépendants de ceux de la liseuse
 - [ ] Ouvrir le PDF du numéro (panneau des fichiers) : en « Image et texte », PDF.js à
   gauche, le texte de la page à droite ; le choix de la page du texte marche
 
@@ -57,3 +67,8 @@ cookie de ColleC (fenêtre privée).
 
 - [ ] Réduire la fenêtre sous 1100 px de large, en « Image et texte » : le texte passe
   sous l'image, les deux restent lisibles
+- [ ] Toujours sous 1100 px, en « Texte » avec l'image montrée : le texte en haut,
+  l'image en dessous
+- [ ] Sous 1100 px, en « Texte », « Notice et fichiers » : le texte garde toute la
+  largeur, la notice et les fichiers passent dessous, côte à côte (ou l'un sous
+  l'autre si la fenêtre est très étroite) ; même chose pour « Notice » au catalogage

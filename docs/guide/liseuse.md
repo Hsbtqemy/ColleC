@@ -153,15 +153,23 @@ disposition de l'écran, selon l'usage (TRA-1, lot 4) :
 | --- | --- | --- |
 | **Image** (défaut de la liseuse) | consulter | l'image ; le texte dans un panneau flottant en bas à gauche, ouvert pour une image, replié pour un PDF ; pas de panneau sur une page sans texte |
 | **Image et texte** (défaut de la visionneuse de catalogage) | vérifier, corriger | l'image et le texte côte à côte |
-| **Texte** | lire | le texte en grand, en colonne de lecture ; l'image réduite à une bande étroite, toujours zoomable |
+| **Texte** | lire | le texte d'abord, sur toute la largeur de la page, en grand corps ; la notice et la liste des fichiers repliées, que le bouton **« Notice et fichiers »** du bandeau rouvre ; l'image cachée, que le bouton **« Montrer l'image »** ouvre à droite du texte (et « Cacher l'image » referme) |
 
 Hors de « Image », le texte est une colonne toujours ouverte ; une page sans
 texte y dit « Pas de texte pour cette page ». Le choix vaut pour un écran
 (la liseuse d'un côté, la visionneuse de catalogage de l'autre), se retient
 dans le navigateur (cookie `collec_disposition_liseuse`,
 `collec_disposition_catalogage`) et survit au changement de page comme au
-rechargement. Sans JavaScript, le sélecteur n'apparaît pas et l'écran garde
-sa disposition par défaut. Sur un écran étroit, le texte passe sous l'image.
+rechargement. En « Texte », montrer l'image ou rouvrir les panneaux se retient
+de même, par écran (cookies `collec_image_<écran>`, `collec_panneaux_<écran>`) ;
+dans la visionneuse de catalogage, le bouton s'appelle « Notice ». Les pièces de
+l'index sur l'image, rangées sous la notice, se replient avec elle. Un PDF lu en
+entier (PDF.js) dont l'image est cachée montre son texte à la suite, page par
+page, au lieu de suivre la page visible. Sans JavaScript, le sélecteur
+n'apparaît pas et l'écran garde sa disposition par défaut. Sur un écran
+étroit (moins de 1100 px), le texte passe sous l'image en « Image et
+texte » ; en « Texte », l'image demandée passe sous le texte, et les panneaux
+rouverts aussi.
 
 Le texte se saisit dans la visionneuse de catalogage
 (`/item/<cote>/visionneuse`), dans le même panneau, qui y suit les mêmes

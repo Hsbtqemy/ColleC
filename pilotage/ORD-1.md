@@ -15,8 +15,9 @@ lecture, si. Décidé le 2026-12-16 : chantier à part, cadré avant tout code.
 
 **Arrêté sur** — cadrage (`docs/developpeurs/ordre-pages-cadrage.md`) et mise en œuvre
 du 2026-12-17, commit `9f25bb1` : aperçu, remise en ordre par lot annulable, ordre tenu dans ColleC
-face à la mise à jour, ordre poussé avec les fichiers. Reste la sonde apitest sur une
-donnée publiée (`scripts/explorer_ordre_fichiers_nakala.py`, clé d'un compte de test).
+face à la mise à jour, ordre poussé avec les fichiers. Sonde apitest du 2026-12-18
+(`scripts/explorer_ordre_fichiers_nakala.py`, donnée publiée `nkl.111biasj`) : réordonner
+`files[]` est accepté et se fait en place, sans nouvelle version.
 Passe de QA : `pilotage/qa/ord-1-ordre-pages.md`.
 
 ## Reste
@@ -26,7 +27,7 @@ Passe de QA : `pilotage/qa/ord-1-ordre-pages.md`.
   l'ordre proposé (numéro final des noms d'images, quand il range toutes les pages sans
   doublon), ce qui est réordonné (les pages ; documents et annexes à part), où vit
   l'ordre (couche ColleC ou `Fichier.ordre` repoussé vers Nakala)
-- [ ] Une sonde sur apitest relève si l'ordre de `files[]` se change sur une donnée
+- [x] Une sonde sur apitest relève si l'ordre de `files[]` se change sur une donnée
   existante, et si cela crée une nouvelle version
 
 ### Ordre proposé

@@ -179,7 +179,10 @@ découverts en live et qui structurent tout le reste :
   (confirmé sur 8 essais dont 4–7 décisifs où un tri par sha1 aurait prédit
   l'inverse — l'ordre est indépendant du sha1). Pour fixer l'ordre
   d'affichage, **finir par un `PUT files[]`** qui, lui, respecte l'ordre
-  envoyé (H5).
+  envoyé (H5). **Nuance** (live apitest 2026-12-18, `nkl.111biasj`, un fichier
+  au départ) : le premier ajout s'est rangé **derrière** (`.v4` = existant,
+  ajout 1), le second **devant** (`.v5` = ajout 2, existant, ajout 1) — la place
+  d'un ajout n'est donc pas garantie ; la règle « finir par un `PUT` » tient.
 - **`DELETE /datas/{id}/files/{fileIdentifier}`** : le `{fileIdentifier}`
   **est le sha1** — la donnée fichier n'expose aucun id distinct du sha1.
   DELETE par sha1 → **204**, retrait ciblé, les autres fichiers intacts.
@@ -905,7 +908,7 @@ Conclusions **confirmées** :
 | **H2A** | `PUT` sans clé `metas` | Métadonnées **préservées** (les clés omises du corps ne sont pas touchées) |
 | **H3** | `PUT files=[]` (liste vide) | **Silencieusement ignoré** — impossible de vider un dépôt de ses fichiers via PUT ; il faut `DELETE` |
 | **H4** | `PUT` avec un sha1 inconnu (jamais uploadé, ou « fantôme ») | **HTTP 404 explicite** (≠ le **500** du `POST …/files`, asymétrie entre endpoints) |
-| **H5** | Ordre des fichiers dans `files[]` | **Préservé** tel qu'envoyé → on contrôle l'ordre d'affichage côté Nakala. **Non sondé** (ORD-1, 2026-12-17) : un `PUT` qui ne change que l'ordre sur une donnée **publiée** (accepté ? nouvelle version ?) ; sonde prête, `scripts/explorer_ordre_fichiers_nakala.py` |
+| **H5** | Ordre des fichiers dans `files[]` | **Préservé** tel qu'envoyé → on contrôle l'ordre d'affichage côté Nakala. **Sondé sur une donnée publiée** (ORD-1, live apitest 2026-12-18, `nkl.111biasj`, `scripts/explorer_ordre_fichiers_nakala.py`) : un `PUT files[]` qui ne change que l'ordre → **204**, ordre relu = ordre envoyé, **aucune nouvelle version** (reste `.v5`) : modification **en place**, seule `modDate` bouge ; un `PUT` identique non plus ne crée pas de version (mais pose `modDate`). Conséquence : le DOI versionné courant (`.v5`) montre le nouvel ordre, l'ancien ordre n'est gardé dans aucune version |
 | **H6** | Re-`PUT` identique | **Idempotent**, no-op silencieux → reprise après crash sans risque de doublon |
 | **H7** | Même sha1, `name` différent | **Renommage gratuit** : Nakala propage le nouveau nom sans re-upload du binaire |
 | **H10** | Lecture immédiate après `PUT` | **Consistant** (read-after-write) → on peut chaîner `PUT` → lecture sans sleep |

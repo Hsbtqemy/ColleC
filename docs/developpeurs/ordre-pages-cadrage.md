@@ -1,7 +1,7 @@
 # Ordre des pages d'un item — note de cadrage (ORD-1)
 
 **Statut** : cadrage et mise en œuvre, 2026-12-17. Décisions prises avec
-l'utilisateur le même jour ; reste la sonde du § 5.
+l'utilisateur le même jour ; sonde du § 5 faite le 2026-12-18.
 Fiche : `pilotage/ORD-1.md`.
 
 ## 1. Le constat
@@ -91,13 +91,23 @@ retrouve un ordre qui suit Nakala.
   l'ordre envoyé, au dépôt comme au `PUT`.
 - **Établi** (§ 7) : ajouter ou retirer un fichier d'une donnée publiée crée une
   version `.vN` ; les métadonnées s'éditent en place.
-- **À sonder** (`scripts/explorer_ordre_fichiers_nakala.py`, sur une donnée
-  publiée d'un compte de test) : un `PUT files[]` qui ne change que l'ordre
-  est-il accepté sur une donnée publiée, crée-t-il une version, et un `PUT`
-  identique en crée-t-il une ?
+- **Sondé** (live apitest 2026-12-18, `scripts/explorer_ordre_fichiers_nakala.py`,
+  donnée publiée `nkl.111biasj` du compte unakala1, trois fichiers) :
+  - un `PUT files[]` qui ne change que l'ordre est accepté (204) et l'ordre
+    relu est celui envoyé ;
+  - il ne crée **aucune version** : la donnée reste en `.v5`, seule `modDate`
+    change. Réordonner se fait **en place**, comme les métadonnées ;
+  - un `PUT` identique (même ordre) ne crée pas de version non plus ;
+  - donc l'ancien ordre n'est gardé dans aucune version : le DOI versionné
+    courant montre le nouvel ordre. Annuler un lot puis repousser remet
+    l'ancien ordre de la même façon, sans version.
+- **Reste supposé** : que la règle vaille pour de nombreux fichiers sur une
+  donnée publiée (la sonde en avait trois ; H5 en avait vingt, non publiés), et
+  qu'elle vaille en production comme sur apitest.
 
 Le push d'une donnée publiée reste derrière son garde-fou (`DepotPublie`,
-confirmation explicite) : la sonde dira seulement ce qu'il en coûte.
+confirmation explicite) : il ne coûte pas de version quand seul l'ordre change,
+mais il modifie en place ce que montre la version citée.
 
 ## 6. Mise en œuvre (2026-12-17)
 

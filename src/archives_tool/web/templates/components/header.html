@@ -1,4 +1,8 @@
-<header class="flex items-center justify-between mb-8 pb-4 border-b border-border-tertiary gap-4">
+{#- En écran étroit (sous 1 280 px), l'en-tête ne garde que le logo, la
+    recherche et le bouton « Menu », qui déplie le bloc de droite
+    (menu_entete.js, CSS .entete-*). Cadrage : interface-cadrage.md § 3. #}
+<header class="entete flex items-center justify-between mb-8 pb-4 border-b border-border-tertiary gap-4"
+        data-entete>
   {# Logo / nom produit à gauche, cliquable vers `/`. Pattern webapp
      classique : le « logo » sert de bouton home persistant sur toutes
      les pages. Plus parlant que le nom de fichier `.db` qu'on avait
@@ -10,7 +14,7 @@
      pour bookmark URL friendly. Raccourci `/` ou `Cmd+K` focus le
      champ — handler dans recherche_globale.js. #}
   <form method="get" action="/recherche"
-        class="flex-1 max-w-md mx-4"
+        class="entete-recherche flex-1 max-w-md mx-4"
         role="search">
     <input type="search" name="q"
            id="recherche-globale-input"
@@ -22,10 +26,22 @@
   {# Bloc contextuel droit : base utilisée + utilisateur + bouton mode
      consultation. La base est en mono pour signaler le fichier, mais
      non-cliquable (le retour home passe par le logo ColleC à gauche). #}
-  <div class="flex items-center gap-3 shrink-0">
-    <div class="flex items-center gap-2 text-xs text-gray-500"
-         title="Base de travail courante · utilisateur configuré">
-      <span class="font-mono text-gray-600">{{ nom_base }}</span>
+  <button type="button"
+          class="bouton entete-menu-bouton"
+          data-entete-bouton
+          aria-expanded="false"
+          aria-controls="entete-actions">
+    <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
+      <path d="M2 3.5 H12 M2 7 H12 M2 10.5 H12" stroke="currentColor"
+            stroke-width="1.4" stroke-linecap="round"/>
+    </svg>
+    Menu
+  </button>
+
+  <div id="entete-actions" class="entete-actions" data-entete-panneau>
+    <div class="entete-base flex items-center gap-2 text-xs text-gray-500"
+         title="Base de travail courante ({{ nom_base }}) · utilisateur configuré">
+      <span class="entete-nom-base font-mono text-gray-600">{{ nom_base }}</span>
       <span aria-hidden="true">·</span>
       <span>{{ utilisateur }}</span>
     </div>

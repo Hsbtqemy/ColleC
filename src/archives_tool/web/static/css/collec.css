@@ -1170,6 +1170,68 @@ form[data-envoi-unique] button:disabled {
   border-radius: var(--arrondi);
 }
 
+/* Bloc de droite de l'en-tête : base, utilisateur, navigation. */
+.entete-actions {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: var(--espace-12);
+}
+
+/* Bouton « Menu » : visible seulement sous la bascule (1 280 px). */
+.entete-menu-bouton {
+  display: none;
+}
+
+/* Nom de la base borné : un nom long ne repousse pas l'en-tête (le nom
+   complet reste dans l'infobulle du bloc). */
+.entete-nom-base {
+  max-width: 16ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Sous 1 280 px, l'en-tête complet ne tient plus : sur une fiche (avec
+   « Mode consultation »), la recherche y tombe sous 200 px, puis déborde.
+   Logo, recherche et « Menu » sur une ligne ; le reste se déplie dessous,
+   en colonne. */
+@media (max-width: 1279.98px) {
+  .entete {
+    flex-wrap: wrap;
+    gap: var(--espace-8);
+  }
+  .entete .entete-recherche {
+    min-width: 0;
+    margin: 0;
+  }
+  .entete-menu-bouton {
+    display: inline-flex;
+    flex-shrink: 0;
+  }
+  .entete-actions {
+    display: none;
+  }
+  .entete-ouvert .entete-actions {
+    display: flex;
+    flex-basis: 100%;
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--espace-8);
+    padding-top: var(--espace-8);
+  }
+  .entete-ouvert .entete-base {
+    flex-wrap: wrap;
+  }
+  .entete-ouvert .entete-actions .menu > .bouton {
+    width: 100%;
+  }
+  .entete-ouvert .entete-actions .menu-panneau {
+    position: static;
+    min-width: 0;
+  }
+}
+
 .bandeau-lecture-seule {
   padding: var(--espace-8) var(--espace-24);
   font-size: var(--texte-courant);

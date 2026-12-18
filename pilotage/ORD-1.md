@@ -22,7 +22,8 @@ du 2026-12-18 : ses deux constats sur l'aperçu (phrase de garantie en gris 400,
 sans envoi unique) corrigés, commit `71e6db8`. Retours de la passe de QA en cours
 (2026-12-18) : liens « Revenir à la fiche » et « Ouvrir la liseuse » après une remise en
 ordre, « Voir ou annuler » sur la fiche d'un item remis en ordre, commit `11caafe` ;
-liens « voir : fiche · liseuse » sur chaque item de l'aperçu, commit `a0ed8f2` ; et
+liens « voir : fiche · liseuse » sur chaque item de l'aperçu, commit `a0ed8f2` ;
+titres et tri naturel par titre dans l'aperçu, commit `f863e4c` ; et
 le surlignage de la recherche rendu discret et retirable (`5ebd87a`, hors ORD-1).
 Passe de QA : `pilotage/qa/ord-1-ordre-pages.md`.
 

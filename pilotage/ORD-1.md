@@ -19,7 +19,10 @@ face à la mise à jour, ordre poussé avec les fichiers. Sonde apitest du 2026-
 (`scripts/explorer_ordre_fichiers_nakala.py`, donnée publiée `nkl.111biasj`) : réordonner
 `files[]` est accepté et se fait en place, sans nouvelle version. Audit de l'interface
 du 2026-12-18 : ses deux constats sur l'aperçu (phrase de garantie en gris 400, « Annuler »
-sans envoi unique) corrigés, commit `71e6db8`.
+sans envoi unique) corrigés, commit `71e6db8`. Retours de la passe de QA en cours
+(2026-12-18) : liens « Revenir à la fiche » et « Ouvrir la liseuse » après une remise en
+ordre, « Voir ou annuler » sur la fiche d'un item remis en ordre, commit `11caafe` ; et
+le surlignage de la recherche rendu discret et retirable (`5ebd87a`, hors ORD-1).
 Passe de QA : `pilotage/qa/ord-1-ordre-pages.md`.
 
 ## Reste

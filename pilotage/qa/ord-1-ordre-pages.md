@@ -24,8 +24,8 @@ migrée (`uv run alembic -x db=<copie> upgrade head`), le serveur lancé sur ell
   « Lecture seule sur Nakala » ; rien n'a changé tant qu'on n'a pas confirmé (la
   liseuse montre encore la couverture en dernier)
 - [ ] « Remettre en ordre » : bandeau « 1 item(s) remis en ordre » avec « Annuler » ;
-  la liseuse ouvre sur la couverture, les pages se suivent 1 à 36 ; le PDF et le
-  tableur restent sous « Autres fichiers »
+  la liseuse ouvre sur la couverture, les pages se suivent 1 à 36 ; le PDF, le
+  tableur et le JSON restent sous « Autres fichiers »
 - [ ] « Annuler » : bandeau « Remise en ordre annulée » ; la couverture revient en
   dernier
 
@@ -40,8 +40,9 @@ migrée (`uv run alembic -x db=<copie> upgrade head`), le serveur lancé sur ell
   les autres sont rangés ; l'aperçu du fonds ne propose plus que les deux décochés
 - [ ] Page de la collection PF : le bouton « Ordre des pages » mène au même aperçu
   (portée « Collection PF (et ses sous-collections) »)
-- [ ] Sous « remise(s) en ordre précédente(s) », la remise du fonds est listée (date,
-  portée, nombre d'items) ; « Annuler » rend l'ordre d'avant à tous ses items
+- [ ] Sous « remise(s) en ordre précédente(s) » (liste repliée, à déplier), la remise
+  du fonds est listée (date, portée, nombre d'items) ; « Annuler » rend l'ordre d'avant
+  à tous ses items
 
 ### Tenue de l'écran
 

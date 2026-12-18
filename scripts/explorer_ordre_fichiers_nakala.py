@@ -22,6 +22,17 @@ version d'avant ; `PUT` de l'ordre d'origine pour finir.
 Lancer (apitest seulement ; clé par l'environnement, jamais affichée) :
     NAKALA_CLE=... NAKALA_DONNEE=10.34847/nkl.xxxx \\
         uv run python -X utf8 scripts/explorer_ordre_fichiers_nakala.py
+
+Conclusions (2026-12-18, donnée publiée nkl.111biasj du compte unakala1,
+versions 3 → 5 par les deux ajouts) :
+
+- `PUT` du même ordre → 204, version 5 inchangée, `modDate` posée ;
+- `PUT` de l'ordre inversé → 204, ordre relu = ordre envoyé, version 5
+  inchangée : réordonner se fait en place, sans version (l'étape 3 ne
+  s'affiche pas) ; `.v5` relu par son DOI versionné montre l'ordre courant ;
+- `PUT` de l'ordre d'origine → 204, ordre rétabli ;
+- au passage, les deux `POST …/files` ont rangé le premier ajout derrière
+  l'existant et le second devant : la place d'un ajout n'est pas garantie.
 """
 
 from __future__ import annotations

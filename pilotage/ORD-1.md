@@ -24,7 +24,8 @@ sans envoi unique) corrigés, commit `71e6db8`. Retours de la passe de QA en cou
 ordre, « Voir ou annuler » sur la fiche d'un item remis en ordre, commit `11caafe` ;
 liens « voir : fiche · liseuse » sur chaque item de l'aperçu, commit `a0ed8f2` ;
 titres et tri naturel par titre dans l'aperçu, commit `f863e4c` ; bouton « Ordre des
-pages » sur toute fiche d'item, commit `2441b2e` ; et
+pages » sur toute fiche d'item, commit `2441b2e` ; ligne d'item lisible à 400 px,
+commit `f85bb16` ; et
 le surlignage de la recherche rendu discret et retirable (`5ebd87a`, hors ORD-1).
 Passe de QA : `pilotage/qa/ord-1-ordre-pages.md`.
 

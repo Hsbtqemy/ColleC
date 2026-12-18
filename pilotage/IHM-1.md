@@ -36,7 +36,8 @@ approfondir.
 
 ### Écrans étroits
 - [ ] À 320 px de large, l'en-tête ne fait plus défiler la page horizontalement, sur
-  aucune page (UI-04)
+  aucune page : sous une largeur à fixer, ses boutons se replient dans un menu « burger »
+  (UI-04)
 - [ ] À 400 px, les tableaux défilent dans leur cadre et les barres d'actions passent à
   la ligne, sans défilement horizontal de la page (UI-06)
 

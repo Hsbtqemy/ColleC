@@ -87,12 +87,19 @@
   ✓ Dépôt publié sur Nakala (DOI définitif minté).
 </div>
 {% endif %}
-{# ORD-1 : pages rangées autrement que leurs numéros. #}
+{# ORD-1 : pages rangées autrement que leurs numéros ; ou déjà remises en
+   ordre, ce qu'on doit pouvoir revoir et annuler depuis l'item. #}
+{% set _url_ordre = '/item/' ~ (item.cote | urlencode) ~ '/ordre?fonds=' ~ (fonds.cote | urlencode) %}
 {% if ordre_pages and ordre_pages.a_reordonner %}
 <div role="status" class="message message-avert" data-ordre-pages>
   Les pages ne suivent pas leurs numéros (rangées {{ ordre_pages.actuel }}).
-  <a href="/item/{{ item.cote | urlencode }}/ordre?fonds={{ fonds.cote | urlencode }}">Voir l'ordre proposé</a>
+  <a href="{{ _url_ordre }}">Voir l'ordre proposé</a>
 </div>
+{% elif item.ordre_local_le %}
+<p class="mention-discrete" data-ordre-tenu>
+  Pages remises en ordre dans ColleC le {{ item.ordre_local_le.strftime('%d/%m/%Y') }} ·
+  <a href="{{ _url_ordre }}">Voir ou annuler</a>
+</p>
 {% endif %}
 {% set nakala_erreur = request.query_params.get('nakala_erreur') %}
 {% if nakala_erreur %}

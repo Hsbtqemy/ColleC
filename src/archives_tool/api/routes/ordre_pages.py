@@ -52,10 +52,20 @@ class Portee:
     url: str  # l'aperçu
     retour: str  # la page de l'item, de la collection ou du fonds
     items: list[Item]
+    liseuse: str | None = None  # item seulement : vérifier l'ordre en lisant
 
     @property
     def nom(self) -> str:
         return f"{self.genre} {self.cote}"
+
+    @property
+    def retour_libelle(self) -> str:
+        """Le lien de retour, nommé : « Revenir à la fiche », « au fonds »…"""
+        return {
+            "item": "Revenir à la fiche",
+            "collection": "Revenir à la collection",
+            "fonds": "Revenir au fonds",
+        }[self.genre]
 
 
 def _portee_item(db: Session, cote: str, fonds: str) -> Portee:
@@ -68,6 +78,7 @@ def _portee_item(db: Session, cote: str, fonds: str) -> Portee:
         f"/item/{quote(item.cote)}/ordre{q}",
         f"/item/{quote(item.cote)}{q}",
         items_de_portee(db, item_id=item.id),
+        liseuse=f"/lire/{quote(fonds_obj.cote)}/{quote(item.cote)}",
     )
 
 

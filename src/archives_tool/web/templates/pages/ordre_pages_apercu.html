@@ -15,9 +15,16 @@
   {{ nombres[:12] | join(', ') }}{% if nombres | length > 12 %}… (+{{ nombres | length - 12 }}){% endif %}
 {%- endmacro %}
 
+{% macro _liens_retour() -%}
+  <span class="inline-flex gap-2 flex-wrap" data-ordre-retour>
+    <a href="{{ portee.retour }}" class="bouton">{{ portee.retour_libelle }}</a>
+    {% if portee.liseuse %}<a href="{{ portee.liseuse }}" class="bouton">Ouvrir la liseuse</a>{% endif %}
+  </span>
+{%- endmacro %}
+
 {% block content %}
 <div class="mb-4">
-  <a href="{{ portee.retour }}" class="text-sm lien-retour">← {{ portee.genre | capitalize }}</a>
+  <a href="{{ portee.retour }}" class="text-sm lien-retour">← {{ portee.genre | capitalize }} {{ portee.cote }}</a>
 </div>
 
 <h1 class="titre-etape mb-1">Remettre les pages dans l'ordre</h1>
@@ -39,6 +46,7 @@
       <button type="submit" class="bouton">Annuler</button>
     </form>
     {% endif %}
+    {{ _liens_retour() }}
   </div>
   {% else %}
   <div role="status" class="message mb-4">Rien n'a été remis en ordre : aucun item coché n'en avait besoin.</div>
@@ -51,6 +59,7 @@
   {% if laisses %}
     Laissé(s) tel(s) quel(s), leur ordre ayant changé depuis : {% for c in laisses %}<code>{{ c }}</code>{% if not loop.last %}, {% endif %}{% endfor %}.
   {% endif %}
+  {{ _liens_retour() }}
 </div>
 {% endif %}
 
@@ -107,7 +116,7 @@
 {% endif %}
 
 {% if lots %}
-<details class="details-liste mt-4" id="ordre-lots">
+<details class="details-liste mt-4" id="ordre-lots"{% if portee.genre == 'item' %} open{% endif %}>
   <summary>{{ lots | length }} remise(s) en ordre précédente(s), annulable(s)</summary>
   <ul>
     {% for l in lots %}

@@ -98,8 +98,17 @@ def test_confirmer_puis_annuler_depuis_l_item(client: TestClient, base: Path) ->
     assert r.status_code == 303 and "lot=" in r.headers["location"]
     page = client.get(r.headers["location"])
     assert "data-ordre-fait" in page.text and "1 item(s) remis en ordre" in page.text
+    # Revenir à ce qu'on consultait, sans détour (retour de QA du 2026-12-18).
+    assert "← Item PF-1" in page.text
+    assert 'href="/item/PF-1?fonds=PF" class="bouton">Revenir à la fiche' in page.text
+    assert 'href="/lire/PF/PF-1" class="bouton">Ouvrir la liseuse' in page.text
     assert _noms(base, "PF-1")[2:8] == _pages([1, 2, 3, 4, 5, 6])
-    assert "data-ordre-pages" not in client.get("/item/PF-1?fonds=PF").text
+    fiche = client.get("/item/PF-1?fonds=PF").text
+    assert "data-ordre-pages" not in fiche
+    # Remis en ordre : la fiche garde un chemin vers l'aperçu, pour annuler.
+    assert "data-ordre-tenu" in fiche
+    assert 'href="/item/PF-1/ordre?fonds=PF">Voir ou annuler' in fiche
+    assert 'id="ordre-lots" open' in client.get("/item/PF-1/ordre?fonds=PF").text
 
     with creer_session_factory(creer_engine(base))() as s:
         lot = s.scalar(select(LotOrdre))
@@ -111,7 +120,9 @@ def test_confirmer_puis_annuler_depuis_l_item(client: TestClient, base: Path) ->
     )
     assert r.status_code == 303
     assert r.headers["location"].startswith("/item/PF-1/ordre?fonds=PF&annule=")
-    assert "data-ordre-annule" in client.get(r.headers["location"]).text
+    annulee = client.get(r.headers["location"]).text
+    assert "data-ordre-annule" in annulee and "Ouvrir la liseuse" in annulee
+    assert "data-ordre-tenu" not in client.get("/item/PF-1?fonds=PF").text
     assert _noms(base, "PF-1") == avant
     again = client.post(f"/ordre-pages/lots/{lot.id}/annuler", data={"retour": "/"})
     assert again.status_code == 409
@@ -133,6 +144,8 @@ def test_la_collection_et_ses_lots_annulables(client: TestClient, base: Path) ->
         "/collection/PF-1974/ordre?fonds=PF",
         data={"items": [str(_id(base, "PF-1"))]},
     )
+    fait = client.get("/collection/PF-1974/ordre?fonds=PF&lot=x").text
+    assert "← Collection PF-1974" in fait
     # Le lot de la collection se retrouve, annulable, depuis le fonds.
     assert "remise(s) en ordre précédente(s)" in client.get("/fonds/PF/ordre").text
     assert (

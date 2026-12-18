@@ -25,7 +25,7 @@
   {{ portee.libelle }}. L'ordre proposé est celui des numéros à la fin des noms des
   pages (<code>…_01.jpg</code>, <code>…_02.jpg</code>…). Seules les pages bougent :
   le PDF complet et les annexes gardent leur place.
-  <span class="text-gray-400">Rien n'est écrit tant que vous n'avez pas confirmé.</span>
+  Rien n'est écrit tant que vous n'avez pas confirmé.
 </p>
 
 {% if 'lot' in request.query_params %}
@@ -34,7 +34,7 @@
     {{ lot.donnees['items'] | length }} item(s) remis en ordre. L'ordre est désormais tenu
     dans ColleC : une mise à jour depuis Nakala ne le défait plus.
     {% if not lot.annule and not est_lecture_seule() %}
-    <form method="post" action="/ordre-pages/lots/{{ lot.id }}/annuler" class="inline">
+    <form method="post" action="/ordre-pages/lots/{{ lot.id }}/annuler" class="inline" data-envoi-unique>
       <input type="hidden" name="retour" value="{{ portee.url }}">
       <button type="submit" class="bouton">Annuler</button>
     </form>
@@ -114,7 +114,7 @@
     <li class="flex items-center gap-2 text-sm">
       {{ l.cree_le.strftime('%d/%m/%Y %H:%M') }} — {{ l.portee }}, {{ l.donnees['items'] | length }} item(s){% if l.cree_par %}, par {{ l.cree_par }}{% endif %}
       {% if not est_lecture_seule() %}
-      <form method="post" action="/ordre-pages/lots/{{ l.id }}/annuler" class="inline">
+      <form method="post" action="/ordre-pages/lots/{{ l.id }}/annuler" class="inline" data-envoi-unique>
         <input type="hidden" name="retour" value="{{ portee.url }}">
         <button type="submit" class="bouton">Annuler</button>
       </form>

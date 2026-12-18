@@ -3,6 +3,7 @@ collection et fonds, confirmation, annulation."""
 
 from __future__ import annotations
 
+import re
 from pathlib import Path
 
 import pytest
@@ -150,6 +151,25 @@ def test_un_retour_hors_application_est_refuse(client: TestClient, base: Path) -
         follow_redirects=False,
     )
     assert r.headers["location"].startswith("/?annule=")
+
+
+def test_annuler_part_une_fois_et_la_garantie_se_lit(
+    client: TestClient, base: Path
+) -> None:
+    """Audit IHM-1 : UI-09 (double clic sur « Annuler ») et UI-01 (phrase de
+    garantie en gris 400, 2,5:1)."""
+    r = client.post(
+        "/fonds/PF/ordre",
+        data={"items": [str(_id(base, "PF-1"))]},
+        follow_redirects=False,
+    )
+    page = client.get(r.headers["location"]).text
+    # Le bandeau du lot et la liste des remises précédentes : deux « Annuler ».
+    formulaires = re.findall(r'<form[^>]*action="/ordre-pages/lots/[^"]+"[^>]*>', page)
+    assert len(formulaires) == 2
+    assert all("data-envoi-unique" in f for f in formulaires)
+    assert "Rien n'est écrit tant que vous n'avez pas confirmé." in page
+    assert "text-gray-400" not in page.split("<main", 1)[1]
 
 
 def test_inconnus_en_404(client: TestClient) -> None:

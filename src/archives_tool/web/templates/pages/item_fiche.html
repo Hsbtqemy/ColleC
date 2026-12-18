@@ -58,6 +58,13 @@
      title="Personnes de l'item : pièces indexées, saisie, import d'une annexe">
     Index
   </a>
+  {# ORD-1 : l'aperçu de l'ordre des pages, toujours atteignable (rien n'est
+     écrit avant confirmation ; on y retrouve aussi les remises précédentes). #}
+  <a href="/item/{{ item.cote | urlencode }}/ordre?fonds={{ fonds.cote | urlencode }}"
+     class="bouton"
+     title="Ranger les pages dans l'ordre de leurs numéros, ou revoir et annuler une remise en ordre (aperçu d'abord)">
+    Ordre des pages
+  </a>
   <a href="{{ visionneuse_url }}"
      class="bouton">
     Visionneuse →

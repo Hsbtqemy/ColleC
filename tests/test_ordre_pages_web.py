@@ -76,7 +76,11 @@ def test_la_fiche_signale_des_pages_hors_ordre(client: TestClient) -> None:
     assert r.status_code == 200
     assert "data-ordre-pages" in r.text and "rangées 2–6, 1" in r.text
     assert "/item/PF-1/ordre?fonds=PF" in r.text
-    assert "data-ordre-pages" not in client.get("/item/PF-2?fonds=PF").text
+    en_ordre = client.get("/item/PF-2?fonds=PF").text
+    assert "data-ordre-pages" not in en_ordre
+    # Le bouton « Ordre des pages » est là même quand tout est en ordre.
+    assert 'href="/item/PF-2/ordre?fonds=PF"' in en_ordre
+    assert "Ordre des pages" in en_ordre
 
 
 def test_l_apercu_du_fonds_montre_sans_ecrire(client: TestClient, base: Path) -> None:

@@ -1,6 +1,6 @@
 ---
 chantier: ORD-1
-statut: à venir
+statut: livré
 ---
 
 # ORD-1 — ordre des pages d'un item
@@ -27,7 +27,9 @@ titres et tri naturel par titre dans l'aperçu, commit `f863e4c` ; bouton « Ord
 pages » sur toute fiche d'item, commit `2441b2e` ; ligne d'item lisible à 400 px,
 commit `f85bb16` ; items de l'aperçu séparés, commit `bedb87a` ; et
 le surlignage de la recherche rendu discret et retirable (`5ebd87a`, hors ORD-1).
-Passe de QA : `pilotage/qa/ord-1-ordre-pages.md`.
+Passe de QA `pilotage/qa/ord-1-ordre-pages.md` jouée le 2026-12-18 : 12/12 (commit
+`871969e`) ; les cases ajoutées ensuite sur ces retours attendent la prochaine partie.
+**Livré le 2026-12-18.**
 
 ## Reste
 

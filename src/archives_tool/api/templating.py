@@ -189,7 +189,9 @@ def _surligner_q(text: object, q: str | None) -> str:
     """Surligne les mots de `q` dans `text` via des balises `<mark>`.
 
     Utilisé par les pages d'entité (item/fonds/collection) quand on
-    y arrive depuis la page de recherche avec `?q=...` propagé. Le
+    y arrive depuis la page de recherche avec `?q=...` propagé ; la
+    mention `components/mention_recherche.html` dit ce qui est surligné
+    et offre de le retirer. Le
     surlignage aide l'utilisateur à voir tout de suite *où* le mot
     cherché apparaît dans la notice.
 
@@ -219,7 +221,7 @@ def _surligner_q(text: object, q: str | None) -> str:
     # est la seule balise réelle dans la sortie.
     escaped = str(escape(text_str))
     pattern = re.compile("(" + "|".join(tokens) + ")", re.IGNORECASE)
-    return Markup(pattern.sub(r"<mark>\1</mark>", escaped))
+    return Markup(pattern.sub(r'<mark class="terme-cherche">\1</mark>', escaped))
 
 
 def _url_safe(value: object) -> str:

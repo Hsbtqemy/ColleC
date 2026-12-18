@@ -9,6 +9,7 @@
 #}
 {% extends "base.html" %}
 {% from 'components/bandeau_item.html' import bandeau_item %}
+{% from 'components/mention_recherche.html' import mention_recherche %}
 {% from 'components/cartouche_metadonnees.html' import cartouche_metadonnees %}
 {% from 'components/panneau_fichiers.html' import panneau_fichiers %}
 {% from 'components/visionneuse_consultation.html' import visionneuse_consultation %}
@@ -22,6 +23,7 @@
 {% block title %}{{ item.titre or item.cote }} — archives-tool{% endblock %}
 
 {% block content %}
+{{ mention_recherche(q_surligne, request.url) }}
 {{ bandeau_item(item, fonds, detail.nb_fichiers, detail.navigation, detail.collections, q_surligne=q_surligne) }}
 
 {# Barre d'actions visionneuse : bouton retour Notice + navigation

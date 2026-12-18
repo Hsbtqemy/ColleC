@@ -18,6 +18,8 @@
 {% block title %}{{ detail.fonds.titre }} — archives-tool{% endblock %}
 
 {% block content %}
+{% from 'components/mention_recherche.html' import mention_recherche %}
+{{ mention_recherche(q_surligne, request.url) }}
 {# Édition en ligne (htmx 4) : routes /fonds/<cote>/champ/<cle>. #}
 {% set _url_champ = url_champ('fonds', detail.fonds.cote) %}
 

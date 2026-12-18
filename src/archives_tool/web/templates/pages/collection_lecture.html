@@ -33,6 +33,8 @@
 {% block title %}{{ col.titre }} — archives-tool{% endblock %}
 
 {% block content %}
+{% from 'components/mention_recherche.html' import mention_recherche %}
+{{ mention_recherche(q_surligne, request.url) }}
 
 {# Erreur Nakala (redirigée par la mise à jour depuis Nakala, ORG-1). #}
 {% set nakala_erreur = request.query_params.get('nakala_erreur') %}

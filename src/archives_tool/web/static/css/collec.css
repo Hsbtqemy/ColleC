@@ -1797,6 +1797,27 @@ aside.panneau-fichiers[data-pinned="true"] .panneau-fichiers-label-vertical {
   display: none;
 }
 
+/* Termes d'une recherche surlignés sur la page atteinte depuis ses
+   résultats (`surligner_q`) : bleu pâle, pour ne pas se confondre avec les
+   passages commentés (ambre). */
+mark.terme-cherche {
+  color: inherit;
+  background: var(--bleu-100);
+  border-radius: 2px;
+}
+
+/* Ligne d'information discrète en tête de page : termes de recherche
+   surlignés, ordre des pages tenu dans ColleC (ORD-1). */
+.mention-discrete {
+  margin-bottom: var(--espace-12);
+  font-size: var(--texte-secondaire);
+  color: var(--gris-600);
+}
+
+.mention-discrete a {
+  color: var(--lien);
+}
+
 mark.passage {
   color: inherit;
   cursor: pointer;

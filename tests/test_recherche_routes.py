@@ -697,8 +697,12 @@ def test_route_item_surligne_q_dans_titre(
     de surlignage. Le test demo a HK-001 titré « Numéro 1 de Hara-Kiri »."""
     sans = client_demo.get("/item/HK-001?fonds=HK").text
     avec = client_demo.get("/item/HK-001?fonds=HK&q=Hara").text
-    assert "<mark>Hara</mark>" not in sans
-    assert "<mark>Hara</mark>" in avec
+    assert '<mark class="terme-cherche">Hara</mark>' not in sans
+    assert '<mark class="terme-cherche">Hara</mark>' in avec
+    # La mention dit ce qui est surligné et mène à la même page sans `q`.
+    assert "data-mention-recherche" not in sans
+    assert "data-mention-recherche" in avec
+    assert 'href="/item/HK-001?fonds=HK">Retirer le surlignage' in avec
 
 
 def test_route_recherche_charge_script_raccourcis(
@@ -723,16 +727,19 @@ def test_surligner_q_helper_unitaire() -> None:
     assert str(_surligner_q("Hello", "")) == "Hello"
     assert str(_surligner_q("Hello", None)) == "Hello"
     assert str(_surligner_q(None, "x")) == ""
-    assert str(_surligner_q("Hello world", "hello")) == "<mark>Hello</mark> world"
+    assert (
+        str(_surligner_q("Hello world", "hello"))
+        == '<mark class="terme-cherche">Hello</mark> world'
+    )
     # Multi-tokens : matche n'importe lequel
     out = str(_surligner_q("Hello world", "world hello"))
-    assert "<mark>Hello</mark>" in out
-    assert "<mark>world</mark>" in out
+    assert '<mark class="terme-cherche">Hello</mark>' in out
+    assert '<mark class="terme-cherche">world</mark>' in out
     # Sécurité XSS : balises dans le texte échappées avant injection
     out = str(_surligner_q("<script>alert(1)</script>", "alert"))
     assert "<script>" not in out  # bien échappé en &lt;script&gt;
     assert "&lt;script&gt;" in out
-    assert "<mark>alert</mark>" in out
+    assert '<mark class="terme-cherche">alert</mark>' in out
 
 
 def test_filtres_recherche_nb_filtres_actifs() -> None:

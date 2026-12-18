@@ -1,0 +1,18 @@
+{# Mention « termes cherchés surlignés » en tête d'une page d'entité (item,
+   fonds, collection) atteinte depuis la recherche avec `?q=`.
+
+   Le surlignage (filtre `surligner_q`) restait sans explication ni moyen de
+   l'enlever : la mention dit ce qui est surligné et mène à la même page sans
+   `q` (retour de QA du 2026-12-18).
+
+   - q : les termes cherchés (vide : rien n'est rendu)
+   - url : `request.url` de la page #}
+{% macro mention_recherche(q, url) -%}
+{% if q and q.strip() %}
+{% set sans_q = url.remove_query_params('q') %}
+<p class="mention-discrete" data-mention-recherche>
+  Recherche « <mark class="terme-cherche">{{ q.strip() }}</mark> » surlignée sur cette page ·
+  <a href="{{ sans_q.path }}{% if sans_q.query %}?{{ sans_q.query }}{% endif %}">Retirer le surlignage</a>
+</p>
+{% endif %}
+{%- endmacro %}

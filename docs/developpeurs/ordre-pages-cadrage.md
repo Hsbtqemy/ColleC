@@ -38,7 +38,9 @@ Le document (PDF complet), les annexes (tableur, JSON) et les fichiers inactifs
 gardent leur place. Sur Por Favor, l'ordre `tableur, PDF, pages, JSON` reste
 tel quel.
 
-Le tri à la main (glisser une page) n'est pas dans ce chantier.
+Le tri à la main (glisser une page) n'est pas dans ce chantier. Il revient à ORD-2
+(`pilotage/ORD-2.md`), avec l'ordre des items d'un corpus et son usage pour renommer
+et attribuer des cotes.
 
 ## 3. Où vit l'ordre
 

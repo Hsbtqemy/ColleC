@@ -15,6 +15,17 @@
   {{ nombres[:12] | join(', ') }}{% if nombres | length > 12 %}… (+{{ nombres | length - 12 }}){% endif %}
 {%- endmacro %}
 
+{# Vérifier un item avant de cocher : sa fiche (vignettes dans l'ordre actuel) ou
+   la liseuse, dans un nouvel onglet pour garder les cases de l'aperçu. #}
+{% macro _voir(item) -%}
+  {%- set f = item.fonds.cote | urlencode -%}
+  <span class="text-xs" data-ordre-voir>voir :
+    <a href="/item/{{ item.cote | urlencode }}?fonds={{ f }}" target="_blank" rel="noopener" class="lien-discret">fiche</a> ·
+    <a href="/lire/{{ f }}/{{ item.cote | urlencode }}" target="_blank" rel="noopener" class="lien-discret">liseuse</a>
+    <span class="sr-only">(nouvel onglet)</span>
+  </span>
+{%- endmacro %}
+
 {% macro _liens_retour() -%}
   <span class="inline-flex gap-2 flex-wrap" data-ordre-retour>
     <a href="{{ portee.retour }}" class="bouton">{{ portee.retour_libelle }}</a>
@@ -88,7 +99,7 @@
         </label>
         <ul class="liste-items ml-5">
           <li>pages rangées <span class="valeur-avant">{{ p.actuel }}</span> →
-            <span class="valeur-apres">{{ p.propose }}</span></li>
+            <span class="valeur-apres">{{ p.propose }}</span> · {{ _voir(p.item) }}</li>
           {% if p.manquants %}<li class="texte-avert">numéros absents : {{ _numeros(p.manquants) }} (rien n'est inventé)</li>{% endif %}
         </ul>
       </li>
@@ -110,7 +121,7 @@
   <summary data-ton="avert">{{ apercu.sans_proposition | length }} item(s) sans ordre proposé</summary>
   <p class="text-xs text-gray-500">La règle ne tient pas : l'ordre est à revoir à la main.</p>
   <ul data-ton="avert">
-    {% for p in apercu.sans_proposition[:500] %}<li><code>{{ p.item.cote }}</code> — {{ p.raison }}</li>{% endfor %}
+    {% for p in apercu.sans_proposition[:500] %}<li><code>{{ p.item.cote }}</code> — {{ p.raison }} · {{ _voir(p.item) }}</li>{% endfor %}
   </ul>
 </details>
 {% endif %}

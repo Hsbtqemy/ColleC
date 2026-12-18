@@ -84,6 +84,10 @@ def test_l_apercu_du_fonds_montre_sans_ecrire(client: TestClient, base: Path) ->
     assert r.status_code == 200
     assert "<code>PF-1</code>" in r.text and "2–6, 1" in r.text and "1–6" in r.text
     assert "PF-3</code> — page sans numéro final" in r.text
+    # Chaque item se vérifie avant de cocher, dans un nouvel onglet.
+    for cote in ("PF-1", "PF-3"):
+        assert f'href="/item/{cote}?fonds=PF" target="_blank"' in r.text
+        assert f'href="/lire/PF/{cote}" target="_blank"' in r.text
     assert _noms(base, "PF-1") == avant
     assert "/fonds/PF/ordre" in client.get("/fonds/PF").text
 

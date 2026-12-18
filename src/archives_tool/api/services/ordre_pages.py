@@ -155,7 +155,11 @@ def items_de_portee(
 ) -> list[Item]:
     """Les items d'un item, d'une collection (sous-collections comprises) ou
     d'un fonds, avec leurs fichiers, par cote."""
-    requete = select(Item).options(selectinload(Item.fichiers)).order_by(Item.cote)
+    requete = (
+        select(Item)
+        .options(selectinload(Item.fichiers), selectinload(Item.fonds))
+        .order_by(Item.cote)
+    )
     if item_id is not None:
         requete = requete.where(Item.id == item_id)
     elif collection_id is not None:

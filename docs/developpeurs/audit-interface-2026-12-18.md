@@ -34,7 +34,7 @@ Pastilles : 🟠 P1 (bloque un usage ou enfreint WCAG AA), 🟡 P2 (gêne, conto
 
 | Code | Sév. | Constat | Preuve |
 |---|---|---|---|
-| UI-01 | 🟠 | Texte en gris 400 (#9ca3af) à 2,5:1 sur blanc, sous le seuil de 4,5:1 (WCAG 1.4.3) | 32 `text-gray-400` dans les gabarits ; `h2.surtitre`, `span.phase-chantier`, `div.tableau-sous-ligne` ; texte indicatif de la recherche globale sur 41 pages ; `ordre_pages_apercu.html:28` |
+| UI-01 | 🟠 | Texte en gris 400 (#9ca3af) à 2,5:1 sur blanc, sous le seuil de 4,5:1 (WCAG 1.4.3) | 32 `text-gray-400` dans les gabarits ; `h2.surtitre`, `span.phase-chantier`, `div.tableau-sous-ligne` ; texte indicatif de la recherche globale sur 41 pages (la phrase de garantie de l'aperçu d'ordre des pages, `ordre_pages_apercu.html:28`, corrigée le 2026-12-18 avec ORD-1) |
 | UI-02 | 🟠 | Champs sans nom accessible (WCAG 1.3.1, 4.1.2) | `items_picker.html:87` (une case par ligne) ; filtres d'année à simple texte indicatif (`panneau_filtres.html:62`, `recherche.html:233`) ; `select_colonne` de `import_etape_mapping_simple.html` ; fichier et feuille de l'étape tableur ; étape fichiers ; zone de texte de la visionneuse ; champs désactivés (cote, fonds, année) des formulaires de modification |
 | UI-03 | 🟠 | `id` en double : les libellés du second formulaire désignent les champs du premier | `/vocabulaires/{id}` : `_champ_form.html` rendu deux fois, `champ-code`, `champ-libelle`, `champ-description_interne` |
 | UI-04 | 🟠 | En-tête sans reflow : défilement horizontal à 400 et 320 px sur toutes les pages (WCAG 1.4.10) | `base.html`, barre de boutons : largeur de défilement 968 px (1 114 sur les pages de fonds et d'item) |
@@ -42,7 +42,7 @@ Pastilles : 🟠 P1 (bloque un usage ou enfreint WCAG AA), 🟡 P2 (gêne, conto
 | UI-06 | 🟡 | Tableaux et barres qui débordent à 400 px | tableaux sans conteneur à défilement : tableau de bord, lots d'index, index du texte, vocabulaires (liste et détail), texte d'un item ; barres d'actions du fonds et de la collection, filtre des personnes, frise des étapes de l'import, barre de la liseuse |
 | UI-07 | 🟡 | Message de validation en anglais | étape « fonds » de l'import soumise vide : « Field required » sous la cote et le titre (`import_web.py:369` reprend `err["msg"]` de pydantic) ; les autres formulaires disent « La cote est obligatoire. » |
 | UI-08 | 🟡 | Erreur d'un POST de formulaire affichée en JSON brut | annulation d'un lot d'ordre ou d'index déjà annulé (409) ou introuvable (404) : `{"detail": …}` (`ordre_pages.py`, `index_personnes.py`) |
-| UI-09 | 🟡 | « Annuler » d'ORD-1 sans `data-envoi-unique` : un double clic mène au JSON de UI-08 | `ordre_pages_apercu.html:37` et `:116` ; `index_lots.html:30` porte l'attribut |
+| UI-09 | ✅ | « Annuler » d'ORD-1 sans `data-envoi-unique` : un double clic mène au JSON de UI-08 | `ordre_pages_apercu.html:37` et `:116` ; `index_lots.html:30` porte l'attribut. Corrigé le 2026-12-18 avec ORD-1 (test `test_annuler_part_une_fois_et_la_garantie_se_lit`) |
 | UI-10 | 🟡 | Niveaux de titre sautés (WCAG 1.3.1) | collection (h1 → h3 « Période »), liseuse et visionneuse (h1 → h3 « Sur cette image », « Fichiers ») |
 | UI-11 | 🟡 | Index du texte lent | `/index/texte?fonds=PF` : 3,2 s et 7 565 nœuds pour 178 items |
 | UI-12 | 🟢 | Texte de 11 px et lignes trop longues | 11 px : surtitres de synthèse, pastille d'embargo, aides (4 pages) ; introductions de 100 à 190 caractères par ligne (9 pages) |

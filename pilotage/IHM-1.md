@@ -45,7 +45,7 @@ approfondir.
   « Le titre est obligatoire. », pas « Field required » (test) (UI-07)
 - [ ] Un POST de formulaire qui échoue en 404 ou 409 rend une page HTML lisible avec un
   lien de retour, pas du JSON (test) (UI-08)
-- [ ] Les deux « Annuler » de l'aperçu d'ordre des pages portent `data-envoi-unique` :
+- [x] Les deux « Annuler » de l'aperçu d'ordre des pages portent `data-envoi-unique` :
   un double clic n'envoie qu'une requête (UI-09)
 
 ### Performance
@@ -68,10 +68,10 @@ session d'import créées pour l'occasion. Treize gabarits n'ont pas été rendu
 Nakala et l'import ShareDocs demandent un appel réseau ou des identifiants. Les rendre
 sur apitest ferait partie de la vérification finale.
 
-La plupart des constats sont antérieurs à ORD-1 et touchent toute l'application. Deux
-viennent d'ORD-1 et peuvent se régler avec lui, avant de le passer en `livré` : la phrase
-« Rien n'est écrit tant que vous n'avez pas confirmé » en gris 400 (comprise dans UI-01)
-et UI-09.
+La plupart des constats sont antérieurs à ORD-1 et touchent toute l'application. Les
+deux qui venaient d'ORD-1 ont été réglés avec lui le 2026-12-18 : la phrase « Rien n'est
+écrit tant que vous n'avez pas confirmé » n'est plus en gris 400 (le reste de UI-01
+demeure) et UI-09 est clos.
 
 Ce qui rend le chantier plus large que des retouches :
 - **Deux vocabulaires de couleur.** Les jetons CSS (`--gris-500`…) et les classes

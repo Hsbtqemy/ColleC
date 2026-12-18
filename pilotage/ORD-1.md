@@ -17,7 +17,9 @@ lecture, si. Décidé le 2026-12-16 : chantier à part, cadré avant tout code.
 du 2026-12-17, commit `9f25bb1` : aperçu, remise en ordre par lot annulable, ordre tenu dans ColleC
 face à la mise à jour, ordre poussé avec les fichiers. Sonde apitest du 2026-12-18
 (`scripts/explorer_ordre_fichiers_nakala.py`, donnée publiée `nkl.111biasj`) : réordonner
-`files[]` est accepté et se fait en place, sans nouvelle version.
+`files[]` est accepté et se fait en place, sans nouvelle version. Audit de l'interface
+du 2026-12-18 : ses deux constats sur l'aperçu (phrase de garantie en gris 400, « Annuler »
+sans envoi unique) corrigés, commit `71e6db8`.
 Passe de QA : `pilotage/qa/ord-1-ordre-pages.md`.
 
 ## Reste

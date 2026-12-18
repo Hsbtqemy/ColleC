@@ -33,6 +33,7 @@ def _base(tmp_path: Path) -> Path:
     with creer_session_factory(engine)() as s:
         fonds = creer_fonds(s, FormulaireFonds(cote="PF", titre="Por Favor"))
         un = _item(s, fonds, "PF-1", _pages(DESORDRE))
+        un.titre = "Por Favor (1975) Num.1"
         _item(s, fonds, "PF-2", _pages([1, 2, 3]))
         _item(s, fonds, "PF-3", [*_pages([2, 1]), "couverture.jpg"])
         col = creer_collection_libre(
@@ -83,7 +84,9 @@ def test_l_apercu_du_fonds_montre_sans_ecrire(client: TestClient, base: Path) ->
     r = client.get("/fonds/PF/ordre")
     assert r.status_code == 200
     assert "<code>PF-1</code>" in r.text and "2–6, 1" in r.text and "1–6" in r.text
-    assert "PF-3</code> — page sans numéro final" in r.text
+    assert "PF-3</code> PF-3 — page sans numéro final" in r.text
+    # Le titre aide à se repérer quand la cote est opaque (PF-d993wy90…).
+    assert "<span>Por Favor (1975) Num.1</span>" in r.text
     # Chaque item se vérifie avant de cocher, dans un nouvel onglet.
     for cote in ("PF-1", "PF-3"):
         assert f'href="/item/{cote}?fonds=PF" target="_blank"' in r.text

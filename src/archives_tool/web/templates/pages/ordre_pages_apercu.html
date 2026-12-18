@@ -95,6 +95,7 @@
         <label class="flex items-center gap-2 text-sm">
           <input type="checkbox" name="items" value="{{ p.item.id }}" checked>
           <code>{{ p.item.cote }}</code>
+          {% if p.item.titre %}<span>{{ p.item.titre }}</span>{% endif %}
           {% if p.item.nakala_en_lecture_seule %}<span class="pastille-consultation">Lecture seule sur Nakala</span>{% endif %}
         </label>
         <ul class="liste-items ml-5">
@@ -121,7 +122,7 @@
   <summary data-ton="avert">{{ apercu.sans_proposition | length }} item(s) sans ordre proposé</summary>
   <p class="text-xs text-gray-500">La règle ne tient pas : l'ordre est à revoir à la main.</p>
   <ul data-ton="avert">
-    {% for p in apercu.sans_proposition[:500] %}<li><code>{{ p.item.cote }}</code> — {{ p.raison }} · {{ _voir(p.item) }}</li>{% endfor %}
+    {% for p in apercu.sans_proposition[:500] %}<li><code>{{ p.item.cote }}</code>{% if p.item.titre %} {{ p.item.titre }}{% endif %} — {{ p.raison }} · {{ _voir(p.item) }}</li>{% endfor %}
   </ul>
 </details>
 {% endif %}

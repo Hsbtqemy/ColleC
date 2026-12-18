@@ -11,6 +11,7 @@ sur chaque item réordonné la marque `Item.ordre_local_le` (§ 3).
 from __future__ import annotations
 
 import re
+import unicodedata
 import uuid
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field
@@ -133,9 +134,23 @@ class Apercu:
     nb_en_ordre: int = 0
 
 
+def _cle_titre(item: Item) -> tuple[tuple[int, int | str], ...]:
+    """Tri naturel par titre (la cote à défaut), sans casse : « Num.2 »
+    avant « Num.10 ». Une cote opaque (`PF-d993wy90`) ne dit rien du rang
+    d'un numéro ; le titre, si."""
+    texte = unicodedata.normalize("NFC", item.titre or item.cote).casefold()
+    return tuple(
+        (0, int(bout)) if bout.isdigit() else (1, bout)
+        for bout in re.split(r"(\d+)", texte)
+        if bout
+    )
+
+
 def apercu(items: Iterable[Item]) -> Apercu:
+    """Classe les items : à remettre en ordre, sans proposition, en ordre.
+    Les listes suivent le titre (tri naturel), pour qu'on s'y retrouve."""
     resultat = Apercu()
-    for item in items:
+    for item in sorted(items, key=_cle_titre):
         prop = proposer(item)
         if prop.raison is not None:
             resultat.sans_proposition.append(prop)

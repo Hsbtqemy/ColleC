@@ -111,6 +111,21 @@ def test_couverture_en_dernier_proposee_en_tete_sans_bouger_le_reste(
     ]
 
 
+def test_l_apercu_suit_les_titres_en_tri_naturel(
+    session: Session, fonds: Fonds
+) -> None:
+    """Cotes opaques (comme celles tirées des DOI) : la liste suit les
+    titres, les nombres comme des nombres ; la cote sert à défaut de titre."""
+    titres = {"PF-zz": "Num.2", "PF-aa": "num.10", "PF-mm": "Num.1", "PF-bb": None}
+    items = []
+    for cote, titre in titres.items():
+        it = _item(session, fonds, cote, _pages(DESORDRE))
+        it.titre = titre
+        items.append(it)
+    ordre = [p.item.cote for p in apercu(items).a_reordonner]
+    assert ordre == ["PF-mm", "PF-zz", "PF-aa", "PF-bb"]
+
+
 def test_l_apercu_n_ecrit_rien(session: Session, item: Item) -> None:
     avant = _noms(item)
     resultat = apercu([item])

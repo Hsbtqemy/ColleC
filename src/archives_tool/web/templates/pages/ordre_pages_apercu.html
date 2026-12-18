@@ -92,11 +92,13 @@
     <ul>
       {% for p in apercu.a_reordonner %}
       <li class="mb-2">
-        <label class="flex items-center gap-2 text-sm">
+        {# Écran étroit : la ligne passe à la ligne, la cote et la pastille
+           restent d'un seul tenant. #}
+        <label class="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
           <input type="checkbox" name="items" value="{{ p.item.id }}" checked>
-          <code>{{ p.item.cote }}</code>
+          <code class="cellule-insecable">{{ p.item.cote }}</code>
           {% if p.item.titre %}<span>{{ p.item.titre }}</span>{% endif %}
-          {% if p.item.nakala_en_lecture_seule %}<span class="pastille-consultation">Lecture seule sur Nakala</span>{% endif %}
+          {% if p.item.nakala_en_lecture_seule %}<span class="pastille-consultation cellule-insecable">Lecture seule sur Nakala</span>{% endif %}
         </label>
         <ul class="liste-items ml-5">
           <li>pages rangées <span class="valeur-avant">{{ p.actuel }}</span> →

@@ -87,10 +87,15 @@ def test_l_apercu_du_fonds_montre_sans_ecrire(client: TestClient, base: Path) ->
     avant = _noms(base, "PF-1")
     r = client.get("/fonds/PF/ordre")
     assert r.status_code == 200
-    assert "<code>PF-1</code>" in r.text and "2–6, 1" in r.text and "1–6" in r.text
+    assert (
+        '<code class="cellule-insecable">PF-1</code>' in r.text
+        and "2–6, 1" in r.text
+        and "1–6" in r.text
+    )
     assert "PF-3</code> PF-3 — page sans numéro final" in r.text
     # Le titre aide à se repérer quand la cote est opaque (PF-d993wy90…).
     assert "<span>Por Favor (1975) Num.1</span>" in r.text
+    assert '<code class="cellule-insecable">PF-1</code>' in r.text
     # Chaque item se vérifie avant de cocher, dans un nouvel onglet.
     for cote in ("PF-1", "PF-3"):
         assert f'href="/item/{cote}?fonds=PF" target="_blank"' in r.text
@@ -149,7 +154,9 @@ def test_une_case_decochee_rien_ne_change(client: TestClient, base: Path) -> Non
 
 def test_la_collection_et_ses_lots_annulables(client: TestClient, base: Path) -> None:
     r = client.get("/collection/PF-1974/ordre?fonds=PF")
-    assert r.status_code == 200 and "<code>PF-1</code>" in r.text
+    assert (
+        r.status_code == 200 and '<code class="cellule-insecable">PF-1</code>' in r.text
+    )
     assert "PF-2" not in r.text  # hors de la collection
     client.post(
         "/collection/PF-1974/ordre?fonds=PF",

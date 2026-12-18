@@ -35,8 +35,7 @@ de thème sombre).
 
 ## 3. En-tête en écran étroit (UI-04)
 
-Sous une largeur proche de celle de l'en-tête complet (environ 1 024 px, à ajuster à la
-mesure), l'en-tête ne garde que :
+Sous 1 280 px, l'en-tête ne garde que :
 - le logo ;
 - la recherche ;
 - un bouton « Menu ».
@@ -54,6 +53,13 @@ Le dépliage suit le patron du menu « Importer » (`menu_importer.js`) :
 
 C'est un script de fichier, conforme à la CSP stricte. Au-dessus de la largeur de
 bascule, l'en-tête ne change pas.
+
+Mesuré le 2026-12-18 sur la base de démo : sur une fiche, avec « Mode consultation »,
+l'en-tête complet réduit la recherche à 26 px à 1 100 px, puis déborde. À 1 280 px, la
+recherche garde 207 px (166 px dans la liseuse, dont le bouton est plus long). Le
+nom de la base est borné à 16 caractères, le nom complet restant dans l'infobulle : un
+nom long ne repousse plus l'en-tête. Dans le menu, Échap ferme d'abord le sous-menu
+« Importer » s'il est ouvert, et rend le focus au bouton « Menu ».
 
 Écarté :
 - replier aussi la recherche derrière une loupe : un clic de plus pour une fonction

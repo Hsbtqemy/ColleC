@@ -1,17 +1,22 @@
 ---
 chantier: IHM-1
-statut: à venir
+statut: interrompu
 audit: docs/developpeurs/audit-interface-2026-12-18.md
 ---
 
 # IHM-1 — accessibilité et tenue de l'interface
 
-**Point de départ** — audit impeccable de toutes les pages web, le 2026-12-18 :
-13/20 (acceptable), aucun P0, quatre P1, sept P2, un P3. Constats, preuves et
-méthode : `docs/developpeurs/audit-interface-2026-12-18.md`.
+**Arrêté sur** — lot 1, moitié en-tête : menu « burger » sous 1 280 px (UI-04 clos),
+commit `17e45dc`, 2026-12-18 ; 2 777 tests et 55 e2e verts. Reste du lot 1 : UI-06
+(tableaux, liseuse et visionneuse en écran étroit). Passe de QA :
+`pilotage/qa/ihm-1-entete.md`.
+
+Point de départ : audit impeccable de toutes les pages web, le 2026-12-18 : 13/20
+(acceptable), aucun P0, quatre P1, sept P2, un P3. Constats, preuves et méthode :
+`docs/developpeurs/audit-interface-2026-12-18.md`.
 
 Cadrage du 2026-12-18 (`docs/developpeurs/interface-cadrage.md`) : gris 500 pour le
-texte secondaire ; menu « burger » (logo, recherche, « Menu ») sous environ 1 024 px, au
+texte secondaire ; menu « burger » (logo, recherche, « Menu ») sous 1 280 px (mesuré), au
 patron du menu « Importer » ; balayage en test e2e ; quatre lots. L'en-tête passe en
 premier : tant qu'il déborde, aucune page ne se juge en écran étroit.
 
@@ -38,9 +43,9 @@ premier : tant qu'il déborde, aucune page ne se juge en écran étroit.
   visionneuse (UI-10)
 
 ### Écrans étroits
-- [ ] À 320 px de large, l'en-tête ne fait plus défiler la page horizontalement, sur
-  aucune page : sous une largeur à fixer, ses boutons se replient dans un menu « burger »
-  (UI-04)
+- [x] À 320 px de large, l'en-tête ne fait plus défiler la page horizontalement, sur
+  aucune page : sous 1 280 px, ses boutons se replient dans un menu « burger » (test
+  e2e de 320 à 1 280 px sur sept pages) (UI-04)
 - [ ] À 400 px, les tableaux défilent dans leur cadre et les barres d'actions passent à
   la ligne, sans défilement horizontal de la page (UI-06)
 

@@ -25,8 +25,6 @@ cadré.
 ### Pages d'un item
 - [ ] Les pages d'un item se rangent à la main (glisser une page) depuis son aperçu
   d'ordre, en un lot annulable comme ceux d'ORD-1 (test)
-- [ ] La fiche de tout item porte un lien « Ordre des pages », même quand la règle
-  d'ORD-1 ne trouve rien à redire
 - [ ] Le modèle de nom du renommeur a une variable de rang parmi les pages : sur le
   n° 57 de Por Favor remis en ordre, la couverture reçoit 1, et non 3, son `{ordre}`
   (test)
@@ -60,6 +58,9 @@ Ce qui existe au 2026-12-18 :
   (année, numéro).
 - **Ordre des items** : aucun. La table `item_collection` ne garde pas de rang ; les
   listes trient par colonne.
+
+Le lien « Ordre des pages » permanent sur la fiche d'item, d'abord prévu ici, est venu
+avec ORD-1 (commit `2441b2e`).
 
 Ce qu'ORD-1 fournit et qui se réutilise : le journal par lot (`lot_ordre`), la marque
 `Item.ordre_local_le` (ordre tenu dans ColleC, que la mise à jour depuis Nakala ne défait

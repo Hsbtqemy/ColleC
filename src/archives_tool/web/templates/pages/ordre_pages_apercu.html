@@ -91,7 +91,8 @@
     </p>
     <ul>
       {% for p in apercu.a_reordonner %}
-      <li class="mb-2">
+      {# Un item par bloc séparé : avec une longue liste, on s'y retrouve. #}
+      <li class="py-2 border-b border-gray-100">
         {# Écran étroit : la ligne passe à la ligne, la cote et la pastille
            restent d'un seul tenant. #}
         <label class="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">

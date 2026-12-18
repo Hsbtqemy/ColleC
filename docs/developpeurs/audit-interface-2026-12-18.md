@@ -22,7 +22,7 @@ n'ont eu que l'analyse de fichiers, qui n'y relève rien.
 |---|---|---|
 | Accessibilité | 2/4 | gris 400 à 2,5:1 partout ; champs sans nom sur 12 pages ; en-tête sans reflow |
 | Performance | 3/4 | serveur sous 0,4 s, sauf l'index du texte (3,2 s, 7 565 nœuds) |
-| Thème | 3/4 | 1 607 `var(--…)` pour 18 couleurs en dur, mais 374 classes Tailwind de gris en parallèle |
+| Thème | 3/4 | 1 607 `var(--…)` pour 18 couleurs en dur ; les classes de gris renvoient aux variables |
 | Écrans étroits | 2/4 | en-tête à 968 px de large sur toutes les pages ; 6 tableaux sans défilement |
 | Cohérence | 3/4 | système propre et français ; un message anglais ; erreurs de formulaire en JSON |
 | **Total** | **13/20** | **Acceptable** |
@@ -49,9 +49,10 @@ Pastilles : 🟠 P1 (bloque un usage ou enfreint WCAG AA), 🟡 P2 (gêne, conto
 
 ## Motifs d'ensemble
 
-- **Deux vocabulaires de couleur** : les jetons CSS (`--gris-500`…) et les classes
-  Tailwind (`text-gray-500`…, 374 emplois), de mêmes valeurs. Tant qu'ils coexistent,
-  une correction de contraste se fait à deux endroits (UI-01, UI-05).
+- **Classes de couleur et variables** : les classes `text-gray-*` (374 emplois) sont des
+  raccourcis écrits à la main dans `collec.css`, qui renvoient aux variables `--gris-*`.
+  Il n'y a qu'une source de couleurs. *Corrigé le 2026-12-18 : l'audit y voyait à tort
+  deux vocabulaires parallèles (`interface-cadrage.md` § 1).*
 - **Jetons d'état** (`--state-*`, prévus pour les points et les pastilles) repris
   comme couleur de texte (UI-05).
 - **Libellés posés au-dessus d'un champ** sans `for`/`id` ni `aria-labelledby` (UI-02).

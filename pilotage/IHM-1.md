@@ -8,14 +8,17 @@ audit: docs/developpeurs/audit-interface-2026-12-18.md
 
 **Point de départ** — audit impeccable de toutes les pages web, le 2026-12-18 :
 13/20 (acceptable), aucun P0, quatre P1, sept P2, un P3. Constats, preuves et
-méthode : `docs/developpeurs/audit-interface-2026-12-18.md`. Rien n'est encore
-cadré : la fiche liste ce qu'il faudra corriger, l'ordre et les arbitrages restent à
-approfondir.
+méthode : `docs/developpeurs/audit-interface-2026-12-18.md`.
+
+Cadrage du 2026-12-18 (`docs/developpeurs/interface-cadrage.md`) : gris 500 pour le
+texte secondaire ; menu « burger » (logo, recherche, « Menu ») sous environ 1 024 px, au
+patron du menu « Importer » ; balayage en test e2e ; quatre lots. L'en-tête passe en
+premier : tant qu'il déborde, aucune page ne se juge en écran étroit.
 
 ## Reste
 
 ### Cadrage
-- [ ] Une note tranche, avant toute correction de couleur, la source unique des
+- [x] Une note tranche, avant toute correction de couleur, la source unique des
   couleurs de texte (jetons `--gris-*` ou classes `text-gray-*`) et le gris du texte
   secondaire, en vue de UI-01 et UI-05
 - [ ] Le balayage de l'audit (champs sans nom, `id` en double, titres sautés,
@@ -75,10 +78,9 @@ deux qui venaient d'ORD-1 ont été réglés avec lui le 2026-12-18 : la phrase 
 demeure) et UI-09 est clos.
 
 Ce qui rend le chantier plus large que des retouches :
-- **Deux vocabulaires de couleur.** Les jetons CSS (`--gris-500`…) et les classes
-  Tailwind (`text-gray-500`…, 374 emplois) ont les mêmes valeurs. Basculer le gris 400
-  vers le 500 peut se faire en un endroit si les classes renvoient aux jetons ; sinon,
-  dans 32 gabarits. C'est l'arbitrage de la première case.
+- **Couleurs.** Les classes `text-gray-*` renvoient déjà aux variables `--gris-*`
+  (l'audit croyait à deux vocabulaires). Décidé : le texte passe au gris 500 dans les
+  32 gabarits et les règles CSS concernées ; le gris 400 reste au décor.
 - **Jetons d'état.** Les `--state-*` (points, pastilles) servent aussi de couleur de
   texte, alors que des jetons de texte existent (`--info-texte`, `--succes-texte`).
 - **En-tête.** La barre de boutons de `base.html` est commune à toutes les pages :
@@ -86,7 +88,3 @@ Ce qui rend le chantier plus large que des retouches :
 - **Erreurs de formulaire.** Les routes de formulaire lèvent `HTTPException`, rendue en
   JSON. Une page d'erreur HTML pour les requêtes de navigateur relève des règles
   d'écriture de l'interface (`refondation.md` § 5), à respecter dans la correction.
-
-À approfondir avant de commencer : l'ordre des corrections (UI-01 et UI-02 sont larges
-mais mécaniques ; UI-04 demande une décision de navigation), et ce qui mérite un test
-automatique plutôt qu'une passe de QA.
